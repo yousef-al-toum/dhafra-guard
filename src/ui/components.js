@@ -58,7 +58,7 @@ export function mediaBoxStyle(asset) {
 
 /** Evidence viewer with annotation overlay. */
 export function evidenceViewer(s, obs, opts = {}) {
-  const { overlay = true, focusId = null, drawing = false, showRejected = true, onlyAccepted = false } = opts;
+  const { overlay = true, side = false, focusId = null, drawing = false, showRejected = true, onlyAccepted = false } = opts;
   const asset = byId(s.assets, obs.evidenceAssetId);
   const dets = s.detections.filter((d) => d.observationId === obs.id && (!onlyAccepted || ['accepted', 'relabelled'].includes(d.reviewStatus)));
   const boxes = overlay
@@ -71,11 +71,15 @@ export function evidenceViewer(s, obs, opts = {}) {
           return html`<button type="button" class="box k-${d.kind} r-${d.reviewStatus} ${d.id === focusId ? 'is-focus' : ''}" style="${style}" data-det="${d.id}" aria-label="Annotation ${humanise(d.label)}, ${d.reviewStatus}"><span class="tag">${humanise(d.label)}</span></button>`;
         })
     : [];
-  const cls = asset?.kind === 'synthetic_scene' ? 'scene' : '';
+  const synthetic = asset?.kind === 'synthetic_scene';
+  const cls = synthetic ? 'scene' : '';
+  // On-screen watermark (never burned into the image): synthetic scenes must not read as live detections.
+  const wm = synthetic ? html`<span class="wm" aria-hidden="true">Illustrative scenario · not a live detection</span>` : '';
+  const pane = (withBoxes, caption) => html`<div class="media ${cls}" style="${mediaBoxStyle(asset)}">${assetMedia(asset)}
+      ${withBoxes ? html`<div class="ov ${drawing ? 'drawing' : ''}" data-ov="${obs.id}">${boxes}</div>` : ''}${wm}
+      ${caption ? html`<span class="pane-cap">${caption}</span>` : ''}</div>`;
   return html`<div class="evidence">
-    <div class="media ${cls}" style="${mediaBoxStyle(asset)}">${assetMedia(asset)}
-      <div class="ov ${drawing ? 'drawing' : ''}" data-ov="${obs.id}">${boxes}</div>
-    </div>
+    ${side ? html`<div class="side-by-side">${pane(false, 'Original')}${pane(true, 'Overlay')}</div>` : pane(overlay, null)}
     <div class="evidence-bar">
       <span class="disclose">${asset ? ASSET_CLASS_LABEL[asset.assetClass] ?? asset.assetClass : 'No media'}</span>
       ${asset?.kind === 'synthetic_scene' ? html`<span>Not a photograph. Not real Al Dhafra footage.</span>` : ''}

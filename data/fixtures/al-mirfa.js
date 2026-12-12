@@ -12,7 +12,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 4;
+export const FIXTURE_VERSION = 5;
 
 export const fixture = {
   meta: {
@@ -282,17 +282,17 @@ export const fixture = {
 
   detections: [
     // obs_001: four human annotations awaiting review.
-    { id: 'det_001_a', observationId: 'obs_001', debrisRef: 'd1', kind: 'human_annotation', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
-    { id: 'det_001_b', observationId: 'obs_001', debrisRef: 'd2', kind: 'human_annotation', label: 'possible_litter_cluster', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
-    { id: 'det_001_c', observationId: 'obs_001', debrisRef: 'd3', kind: 'human_annotation', label: 'possible_net_fragment', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_001_a', observationId: 'obs_001', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_001_b', observationId: 'obs_001', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter_cluster', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_001_c', observationId: 'obs_001', debrisRef: 'd3', kind: 'illustrative_overlay', label: 'possible_net_fragment', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
     { id: 'det_001_d', observationId: 'obs_001', debrisRef: 'd4', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
     // obs_002: one annotation.
-    { id: 'det_002_a', observationId: 'obs_002', debrisRef: 'd1', kind: 'human_annotation', label: 'possible_litter_cluster', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_002_a', observationId: 'obs_002', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'possible_litter_cluster', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
     // obs_003: already reviewed.
-    { id: 'det_003_a', observationId: 'obs_003', debrisRef: 'd1', kind: 'human_annotation', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Clear bag cluster', reviewedAt: '2026-12-12T16:40:00+04:00' },
-    { id: 'det_003_b', observationId: 'obs_003', debrisRef: 'd2', kind: 'human_annotation', label: 'bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Bottles visible', reviewedAt: '2026-12-12T16:41:00+04:00' },
+    { id: 'det_003_a', observationId: 'obs_003', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Clear bag cluster', reviewedAt: '2026-12-12T16:40:00+04:00' },
+    { id: 'det_003_b', observationId: 'obs_003', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Bottles visible', reviewedAt: '2026-12-12T16:41:00+04:00' },
     // obs_004: rejected.
-    { id: 'det_004_a', observationId: 'obs_004', debrisRef: 'd1', kind: 'human_annotation', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'rejected', reviewerId: 'usr_reviewer', reviewReason: 'Natural seaweed wrack', reviewedAt: '2026-12-12T09:40:00+04:00' },
+    { id: 'det_004_a', observationId: 'obs_004', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'rejected', reviewerId: 'usr_reviewer', reviewReason: 'Natural seaweed wrack', reviewedAt: '2026-12-12T09:40:00+04:00' },
   ],
 
   cases: [

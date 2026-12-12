@@ -19,7 +19,7 @@ const ui = {
   caseFilter: 'open',
   caseSort: { key: 'priority', dir: -1 },
   obsFilter: 'needs_review',
-  overlay: true,
+  view: 'overlay', // overlay | original | side
   focusDet: null,
   drawing: false,
   activityFilter: 'all',
@@ -128,7 +128,7 @@ function viewOverview(s) {
           <ul class="timeline">${recent.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name ?? e.actorId}</div></span></li>`)}</ul></div>
         <div class="card"><div class="card-h"><h2>Data honesty</h2></div><div class="card-b small">
           Every record shows its data mode. In this scenario the shoreline images are ${modeChip('synthetic')} scenes generated in code,
-          annotations are ${modeChip('human_annotation')} with no confidence score, zone attributes are ${modeChip('proposed')} assumptions,
+          seeded boxes are ${modeChip('illustrative_overlay')} and boxes you draw are ${modeChip('human_annotation')}, neither with a confidence score, zone attributes are ${modeChip('proposed')} assumptions,
           and access windows are ${modeChip('forecast')}. Photos taken in the field app are ${modeChip('measured')}.
           <div style="margin-top:8px"><a href="#/sources">See every source and licence</a></div></div></div>
       </div>
@@ -212,9 +212,10 @@ function viewObservations(s, id) {
   else if (unreviewed) caseReason = `Review ${unreviewed} remaining annotation${unreviewed === 1 ? '' : 's'} first.`;
   else if (!accepted) caseReason = 'No annotation was accepted. Reject the observation instead.';
 
-  const controls = html`<span style="margin-left:auto" class="seg" role="group" aria-label="Overlay">
-      <button type="button" data-overlay="on" aria-pressed="${ui.overlay}">Overlay</button>
-      <button type="button" data-overlay="off" aria-pressed="${!ui.overlay}">Original</button></span>
+  const controls = html`<span style="margin-left:auto" class="seg" role="group" aria-label="Evidence view">
+      <button type="button" data-view="original" aria-pressed="${ui.view === 'original'}">Original</button>
+      <button type="button" data-view="overlay" aria-pressed="${ui.view === 'overlay'}">Overlay</button>
+      <button type="button" data-view="side" aria-pressed="${ui.view === 'side'}">Side by side</button></span>
     ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
 
   const annotations = dets.length ? dets.map((d) => {
@@ -223,7 +224,7 @@ function viewObservations(s, id) {
     return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
       <div class="small muted" style="margin-top:4px">Score: ${d.score === null ? 'none (not a model output)' : d.score}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
-      ${d.kind === 'illustrative_overlay' ? html`<div class="why">Illustrative overlay: drawn for the demo, not produced by a model. Review it like any other candidate.</div>` : ''}
+      ${d.kind === 'illustrative_overlay' ? html`<div class="why">Illustrative overlay: placed by the demo team on a synthetic scene, not produced by a model. Review it like any other candidate.</div>` : ''}
       ${!locked ? (canReview.ok ? html`<div class="btn-row">
           <button class="btn sm primary" data-review="accept" data-id="${d.id}">Accept</button>
           <button class="btn sm" data-review="relabel" data-id="${d.id}">Relabel</button>
@@ -238,7 +239,7 @@ function viewObservations(s, id) {
       ${queue}
       <div class="stack">
         <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
-          <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.overlay, focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
+          <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
@@ -418,7 +419,7 @@ function viewSources(s) {
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
     <div class="card"><div class="card-h"><h3>Data modes used in Dhafra Guard</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:170px 1fr">
-      ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.']]
+      ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.'], ['illustrative_overlay', 'Placed by the demo team on a synthetic scene to show the workflow; not a detection.']]
         .map(([m, d]) => html`<dt>${modeChip(m)}</dt><dd>${d}</dd>`)}
     </dl></div></div>`;
 }
@@ -611,8 +612,8 @@ function bind() {
     if (rev) { onReview(rev); return; }
     const box = t.closest('.box[data-det]');
     if (box) { ui.focusDet = box.dataset.det; render(); $(`[data-det-row="${CSS.escape(box.dataset.det)}"]`)?.scrollIntoView({ block: 'nearest' }); return; }
-    const ov = t.closest('[data-overlay]');
-    if (ov) { ui.overlay = ov.dataset.overlay === 'on'; render(); return; }
+    const vw = t.closest('[data-view]');
+    if (vw) { ui.view = vw.dataset.view; if (ui.view === 'original') ui.drawing = false; render(); return; }
     const of = t.closest('[data-obsfilter]');
     if (of) { ui.obsFilter = of.dataset.obsfilter; render(); return; }
     const cf = t.closest('[data-casefilter]');
