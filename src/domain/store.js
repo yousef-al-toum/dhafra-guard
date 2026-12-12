@@ -84,12 +84,28 @@ export function recomputePriority(s, kase, now) {
 
 // ---------- initial state ----------
 
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Shift every ISO timestamp in the fixture so the scenario's "now" is the reset time. */
+function shiftTimes(node, deltaMs) {
+  if (Array.isArray(node)) return node.map((n) => shiftTimes(n, deltaMs));
+  if (node && typeof node === 'object') {
+    for (const k of Object.keys(node)) node[k] = shiftTimes(node[k], deltaMs);
+    return node;
+  }
+  if (typeof node === 'string' && ISO_RE.test(node)) return new Date(Date.parse(node) + deltaMs).toISOString();
+  return node;
+}
+
 export function createInitialState(fixture, now = fixture.meta.anchorTime) {
-  const s = clone(fixture);
+  const anchor = fixture.meta.anchorTime;
+  const s = shiftTimes(clone(fixture), Date.parse(now) - Date.parse(anchor));
+  s.meta.anchorTime = anchor;
+  s.meta.scenarioNow = now;
   s.session = { userId: 'usr_reviewer' };
   s.counters = { case: 8, event: 1, observation: 5, asset: 1, detection: 1 };
   for (const kase of s.cases) {
-    if (!kase.priority) kase.priority = recomputePriority(s, kase, fixture.meta.anchorTime);
+    if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
   }
   s.meta.createdAt = now;
   return s;

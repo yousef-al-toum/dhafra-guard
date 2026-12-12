@@ -12,7 +12,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 3;
+export const FIXTURE_VERSION = 4;
 
 export const fixture = {
   meta: {
