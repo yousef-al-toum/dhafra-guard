@@ -1,0 +1,652 @@
+// Desktop command centre. Reads canonical state, renders the current route,
+// and sends every change through persist.act() -> domain dispatch().
+
+import { load, getState, act, reset, subscribe, takeNotice } from './persist.js';
+import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
+import { createMap } from './map.js';
+import {
+  modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, LOGO, MODE_LABEL,
+} from './components.js';
+import {
+  byId, currentUser, caseOfObservation, detectionsOf, taskOfCase, activeTasksOfCrew, crewSuggestions,
+} from '../domain/store.js';
+import { can } from '../domain/permissions.js';
+import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
+import { travelEstimateMin } from '../domain/geo.js';
+
+const ui = {
+  caseFilter: 'open',
+  caseSort: { key: 'priority', dir: -1 },
+  obsFilter: 'needs_review',
+  overlay: true,
+  focusDet: null,
+  drawing: false,
+  activityFilter: 'all',
+};
+let mapInstance = null;
+
+const MIRFA_CENTER = [53.452, 24.097];
+const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
+
+// ---------------- routing ----------------
+
+function route() {
+  const [, view = 'overview', id = null] = (location.hash || '#/overview').split('/');
+  return { view, id: id ? decodeURIComponent(id) : null };
+}
+const go = (hash) => { if (location.hash !== hash) location.hash = hash; else render(); };
+
+// ---------------- shell ----------------
+
+function counts(s) {
+  return {
+    review: s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).length,
+    open: s.cases.filter((c) => OPEN.includes(c.status)).length,
+    verify: s.cases.filter((c) => c.status === 'AWAITING_VERIFICATION').length,
+  };
+}
+
+const ICON = {
+  overview: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  observations: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>',
+  cases: '<path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3"/>',
+  crews: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  sources: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+};
+const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
+
+function renderShell(s) {
+  const r = route();
+  const c = counts(s);
+  const user = currentUser(s);
+  const item = (view, label, count, attn) => html`<a class="nav-item" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(view)}<span class="label">${label}</span>${count ? html`<span class="count ${attn ? 'attn' : ''}">${count}</span>` : ''}</a>`;
+  mount($('#nav'), html`
+    <a class="brand" href="#/overview"><span class="brand-mark">${LOGO}</span><span><div class="brand-name">Dhafra Guard</div><div class="brand-sub">Clean Coast · Al Mirfa</div></span></a>
+    <div class="nav-section">Operate</div>
+    ${item('overview', 'Overview')}
+    ${item('observations', 'Review queue', c.review, c.review > 0)}
+    ${item('cases', 'Cases', c.open, false)}
+    ${item('crews', 'Crews & tasks')}
+    ${item('map', 'Map')}
+    <div class="nav-section">Trust</div>
+    ${item('sources', 'Sources & data modes')}
+    ${item('activity', 'Audit log')}
+    <div class="nav-foot">Prototype for Tatweer Hackathon Edition 2.<br>Scenario data is fictional. <a href="field.html" target="_blank" rel="noopener">Open field app ↗</a></div>`);
+
+  mount($('#top'), html`
+    <span class="demo-badge" title="${s.meta.disclaimer}">DEMO MODE</span>
+    <div class="search">${raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>')}
+      <input id="q" type="search" placeholder="Search cases, observations, zones" autocomplete="off" aria-label="Search">
+      <div class="search-results" id="qres" role="listbox"></div></div>
+    <div class="spacer"></div>
+    <label class="identity" for="who">Acting as
+      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name} · ${s.roles[u.role].label}</option>`)}</select></label>
+    <a class="btn sm" href="field.html" target="_blank" rel="noopener">Field app</a>
+    <button type="button" class="btn sm ghost" id="resetBtn" title="Restore the deterministic demo scenario">Reset demo</button>`);
+}
+
+// ---------------- views ----------------
+
+function viewOverview(s) {
+  const c = counts(s);
+  const open = s.cases.filter((k) => OPEN.includes(k.status));
+  const crewsFree = s.crews.filter((cr) => cr.onShift && activeTasksOfCrew(s, cr.id).length < cr.capacity).length;
+  const closed = s.cases.filter((k) => k.status === 'CLOSED');
+  const attention = [
+    ...s.cases.filter((k) => k.status === 'AWAITING_VERIFICATION').map((k) => ({ k, what: 'Verify field work and close', href: `#/cases/${k.id}`, rank: 0 })),
+    ...s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).map((o) => ({ o, what: o.status === 'REVIEWED' ? 'Reviewed: create a case or reject' : 'Review annotations', href: `#/observations/${o.id}`, rank: 1 })),
+    ...s.cases.filter((k) => k.status === 'CONFIRMED').map((k) => ({ k, what: 'Confirm priority', href: `#/cases/${k.id}`, rank: 2 })),
+    ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
+  ].sort((a, b) => a.rank - b.rank);
+  const recent = [...s.activity].reverse().slice(0, 8);
+  return html`
+    <div class="page-head"><div><h1>Al Mirfa coastline</h1><div class="sub">What needs attention now, where it is, and what happened after action.</div></div>
+      <div class="actions"><button class="btn" data-action="new-observation">Log observation</button><a class="btn primary" href="#/observations">Open review queue</a></div></div>
+    <div class="kpis">
+      <div class="card kpi ${c.review ? 'attn' : ''}"><div class="label">Observations to review</div><div class="value">${c.review}</div><div class="hint">Human review before any action</div></div>
+      <div class="card kpi"><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${open.filter((k) => (k.priority.override?.band ?? k.priority.band) === 'HIGH').length} high priority</div></div>
+      <div class="card kpi ${c.verify ? 'attn' : ''}"><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div>
+      <div class="card kpi"><div class="label">Crews with capacity</div><div class="value">${crewsFree}<span class="muted small"> / ${s.crews.length}</span></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed in this session</div></div>
+    </div>
+    <div class="dash">
+      <div class="stack">
+        <div class="card"><div class="card-h"><h2>Needs attention</h2><span class="meta">${attention.length} item${attention.length === 1 ? '' : 's'}</span></div>
+          ${attention.length ? html`<ul class="attn-list">${attention.map((a) => {
+            const title = a.k ? `${a.k.ref} · ${byId(s.zones, a.k.zoneId).name}` : `${a.o.id} · ${a.o.title}`;
+            const chip = a.k ? html`${statusChip(a.k.status, CASE_STATUS_LABEL[a.k.status])} ${bandChip(a.k.priority)}` : statusChip(a.o.status);
+            return html`<li><div class="what"><b>${title}</b><span class="small muted">${a.what}</span></div>${chip}<a class="btn sm" href="${a.href}">Open</a></li>`;
+          })}</ul>` : html`<div class="empty"><strong>Nothing waiting.</strong>New observations will appear here.</div>`}
+        </div>
+        <div class="card"><div class="card-h"><h2>Map</h2><span class="meta">Observations, cases and crew bases</span></div>
+          <div id="miniMap" style="height:320px;border-radius:0 0 10px 10px"></div></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="card-h"><h2>Recent activity</h2><a class="meta" href="#/activity">Full audit log</a></div>
+          <ul class="timeline">${recent.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name ?? e.actorId}</div></span></li>`)}</ul></div>
+        <div class="card"><div class="card-h"><h2>Data honesty</h2></div><div class="card-b small">
+          Every record shows its data mode. In this scenario the shoreline images are ${modeChip('synthetic')} scenes generated in code,
+          annotations are ${modeChip('human_annotation')} with no confidence score, zone attributes are ${modeChip('proposed')} assumptions,
+          and access windows are ${modeChip('forecast')}. Photos taken in the field app are ${modeChip('measured')}.
+          <div style="margin-top:8px"><a href="#/sources">See every source and licence</a></div></div></div>
+      </div>
+    </div>`;
+}
+
+function mapMarkers(s, { includeClosed = false } = {}) {
+  const m = [];
+  for (const o of s.observations) {
+    if (caseOfObservation(s, o.id) || o.status === 'REJECTED') continue;
+    m.push({ id: `obs:${o.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: 'obs', glyph: 'O', label: `${o.id}: ${o.title} (awaiting review)` });
+  }
+  for (const k of s.cases) {
+    if (!includeClosed && !OPEN.includes(k.status)) continue;
+    const o = byId(s.observations, k.observationIds[0]);
+    m.push({ id: `case:${k.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: k.status === 'CLOSED' ? 'closed' : 'case', band: k.priority.override?.band ?? k.priority.band, glyph: 'C', label: `${k.ref}: ${CASE_STATUS_LABEL[k.status]}` });
+  }
+  for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', glyph: cr.name.split(' ')[1]?.[0] ?? 'K', label: `${cr.name} base` });
+  return m;
+}
+
+function onMapSelect(id) {
+  const [kind, rid] = id.split(':');
+  if (kind === 'obs') go(`#/observations/${rid}`);
+  else if (kind === 'case') go(`#/cases/${rid}`);
+  else go('#/crews');
+}
+
+function viewMap(s) {
+  return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
+    <div class="actions"><label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Show closed cases</label></div></div>
+    <div class="card"><div id="bigMap" style="height:calc(100vh - 230px);min-height:420px;border-radius:10px 10px 0 0"></div>
+    <div class="map-legend"><span><i style="background:var(--blue)"></i>Observation awaiting review</span><span><i style="background:var(--red)"></i>Case, high</span><span><i style="background:var(--amber)"></i>Case, medium</span><span><i style="background:var(--green)"></i>Case, low</span><span><i style="background:#8b958f"></i>Closed</span><span><i style="background:var(--ink-700);border-radius:2px"></i>Crew base</span>
+    <span class="muted">Basemap: ${modeChip('published')} OpenStreetMap. Pins: ${modeChip('synthetic')} scenario.</span></div></div>`;
+}
+
+// ----- observations / review -----
+
+function obsList(s) {
+  const f = ui.obsFilter;
+  return s.observations
+    .filter((o) => {
+      const inCase = !!caseOfObservation(s, o.id);
+      if (f === 'needs_review') return !inCase && o.status !== 'REJECTED';
+      if (f === 'done') return inCase || o.status === 'REJECTED';
+      return true;
+    })
+    .sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
+}
+
+function viewObservations(s, id) {
+  const list = obsList(s);
+  const obs = byId(s.observations, id) ?? list[0] ?? null;
+  if (obs && obs.id !== id) history.replaceState(null, '', `#/observations/${obs.id}`);
+  const user = currentUser(s);
+  const queue = html`<div class="card queue"><div class="filters">
+      <div class="seg" role="group" aria-label="Filter observations">
+        ${[['needs_review', 'To review'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-obsfilter="${k}" aria-pressed="${ui.obsFilter === k}">${l}</button>`)}
+      </div><button class="btn sm" data-action="new-observation" style="margin-left:auto">+ Log</button></div>
+    ${list.length ? list.map((o) => {
+      const k = caseOfObservation(s, o.id);
+      return html`<a class="queue-item" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
+        <div class="t">${o.title}</div>
+        <div class="m"><span class="mono">${o.id}</span>${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}${modeChip(o.sourceMode)}<span>${fmtAgo(o.ingestedAt)}</span></div></a>`;
+    }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
+
+  if (!obs) return html`<div class="page-head"><div><h1>Review queue</h1></div></div><div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
+
+  const kase = caseOfObservation(s, obs.id);
+  const dets = detectionsOf(s, obs.id);
+  const zone = byId(s.zones, obs.zoneId);
+  const source = byId(s.sources, obs.sourceId);
+  const locked = !!kase || obs.status === 'REJECTED';
+  const unreviewed = dets.filter((d) => d.reviewStatus === 'unreviewed').length;
+  const accepted = dets.filter((d) => ['accepted', 'relabelled'].includes(d.reviewStatus)).length;
+
+  let caseReason = null;
+  if (kase) caseReason = `Already part of ${kase.ref}.`;
+  else if (obs.status === 'REJECTED') caseReason = 'This observation was rejected.';
+  else if (!dets.length) caseReason = 'Draw at least one annotation first.';
+  else if (unreviewed) caseReason = `Review ${unreviewed} remaining annotation${unreviewed === 1 ? '' : 's'} first.`;
+  else if (!accepted) caseReason = 'No annotation was accepted. Reject the observation instead.';
+
+  const controls = html`<span style="margin-left:auto" class="seg" role="group" aria-label="Overlay">
+      <button type="button" data-overlay="on" aria-pressed="${ui.overlay}">Overlay</button>
+      <button type="button" data-overlay="off" aria-pressed="${!ui.overlay}">Original</button></span>
+    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
+
+  const annotations = dets.length ? dets.map((d) => {
+    const canReview = can(user, 'REVIEW_DETECTION', s.roles);
+    const kindLabel = d.kind === 'human_annotation' ? 'human_annotation' : d.kind === 'illustrative_overlay' ? 'illustrative_overlay' : 'model_output';
+    return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
+      <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
+      <div class="small muted" style="margin-top:4px">Score: ${d.score === null ? 'none (not a model output)' : d.score}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
+      ${d.kind === 'illustrative_overlay' ? html`<div class="why">Illustrative overlay: drawn for the demo, not produced by a model. Review it like any other candidate.</div>` : ''}
+      ${!locked ? (canReview.ok ? html`<div class="btn-row">
+          <button class="btn sm primary" data-review="accept" data-id="${d.id}">Accept</button>
+          <button class="btn sm" data-review="relabel" data-id="${d.id}">Relabel</button>
+          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>`
+        : html`<div class="why">${canReview.reason} ${canReview.suggestion}</div>`) : ''}
+    </div>`;
+  }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
+
+  return html`
+    <div class="page-head"><div><h1>Review queue</h1><div class="sub">Check each candidate, then turn accepted evidence into a case.</div></div></div>
+    <div class="review">
+      ${queue}
+      <div class="stack">
+        <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
+          <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.overlay, focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
+          ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
+        <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
+          <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
+          <dt>Reported by</dt><dd>${obs.reportedBy}</dd>
+          <dt>Event time</dt><dd>${fmtTime(obs.eventTime)} <span class="muted small">(ingested ${fmtTime(obs.ingestedAt)})</span></dd>
+          <dt>Zone</dt><dd>${zone?.name}</dd>
+          <dt>Location</dt><dd class="mono">${obs.location.coordinates[1].toFixed(4)}, ${obs.location.coordinates[0].toFixed(4)} <span class="muted">± ${obs.location.uncertaintyM} m · ${humanise(obs.location.precision)}</span></dd>
+          <dt>Quality flags</dt><dd>${obs.qualityFlags.map((q) => html`<span class="chip plain" style="background:var(--sand-200);margin:0 4px 4px 0">${humanise(q)}</span>`)}</dd>
+          ${obs.notes ? html`<dt>Notes</dt><dd>${obs.notes}</dd>` : ''}
+          ${obs.rejectReason ? html`<dt>Rejected because</dt><dd>${obs.rejectReason}</dd>` : ''}
+        </dl><div class="why">${source?.note}</div></div></div>
+      </div>
+      <div class="stack side">
+        <div class="card"><div class="card-h"><h3>Annotations</h3><span class="meta">${accepted} accepted · ${unreviewed} to review</span></div><div class="card-b tight">${annotations}</div></div>
+        <div class="card"><div class="card-h"><h3>Decision</h3></div><div class="card-b" style="display:grid;gap:10px">
+          ${kase ? html`<div class="note">Part of <a href="#/cases/${kase.id}">${kase.ref}</a> (${CASE_STATUS_LABEL[kase.status]}).</div>` : ''}
+          ${actionButton(s, user, 'CREATE_CASE', { label: 'Create case from accepted evidence', action: 'create-case', cls: 'primary', extra: `data-id="${obs.id}"`, stateReason: caseReason })}
+          ${!locked ? actionButton(s, user, 'REJECT_OBSERVATION', { label: 'Reject observation', action: 'reject-obs', cls: 'danger', extra: `data-id="${obs.id}"` }) : ''}
+        </div></div>
+      </div>
+    </div>`;
+}
+
+// ----- cases -----
+
+function caseRows(s) {
+  const f = ui.caseFilter;
+  const rows = s.cases.filter((k) => (f === 'open' ? OPEN.includes(k.status) : f === 'verify' ? k.status === 'AWAITING_VERIFICATION' : f === 'closed' ? k.status === 'CLOSED' : true));
+  const { key, dir } = ui.caseSort;
+  const val = (k) => (key === 'priority' ? k.priority.score : key === 'created' ? Date.parse(k.createdAt) : key === 'ref' ? k.ref : CASE_STATUS_LABEL[k.status]);
+  return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
+}
+
+function viewCases(s, id) {
+  if (id) return viewCase(s, id);
+  const rows = caseRows(s);
+  const th = (key, label) => html`<th aria-sort="${ui.caseSort.key === key ? (ui.caseSort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}">${label}${ui.caseSort.key === key ? (ui.caseSort.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
+  return html`<div class="page-head"><div><h1>Cases</h1><div class="sub">Every case links back to reviewed evidence and forward to a verified outcome.</div></div></div>
+    <div class="card"><div class="filters"><div class="seg" role="group" aria-label="Filter cases">
+      ${[['open', 'Open'], ['verify', 'Awaiting verification'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-casefilter="${k}" aria-pressed="${ui.caseFilter === k}">${l}</button>`)}
+      </div><span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span></div>
+    ${rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
+      ${rows.map((k) => {
+        const crew = byId(s.crews, k.crewId);
+        const task = taskOfCase(s, k.id);
+        return html`<tr class="row" data-href="#/cases/${k.id}" tabindex="0"><td><b>${k.ref}</b></td><td>${byId(s.zones, k.zoneId).name}</td>
+          <td>${statusChip(k.status, CASE_STATUS_LABEL[k.status])}</td><td>${bandChip(k.priority)} <span class="num muted small">${k.priority.score}</span></td>
+          <td>${crew ? crew.name : html`<span class="muted">Unassigned</span>`}${task ? html` <span class="muted small">· ${TASK_STATUS_LABEL[task.status]}</span>` : ''}</td>
+          <td class="small">${k.observationIds.length} obs · ${task?.afterAssetIds.length ?? 0} after</td><td class="small muted">${fmtTime(k.createdAt)}</td></tr>`;
+      })}</tbody></table>` : html`<div class="empty"><strong>No cases here.</strong>Create one from the review queue.</div>`}</div>`;
+}
+
+const STEPS = [
+  ['CONFIRMED', 'Confirmed', 'Evidence reviewed'],
+  ['PRIORITISED', 'Prioritised', 'Priority confirmed'],
+  ['ASSIGNED', 'Assigned', 'Crew assigned'],
+  ['IN_PROGRESS', 'In progress', 'Field work'],
+  ['AWAITING_VERIFICATION', 'Verification', 'Check after evidence'],
+  ['CLOSED', 'Closed', 'Outcome recorded'],
+];
+
+function viewCase(s, id) {
+  const k = byId(s.cases, id);
+  if (!k) return html`<div class="card"><div class="empty"><strong>Case not found.</strong><a href="#/cases">Back to cases</a></div></div>`;
+  const user = currentUser(s);
+  const zone = byId(s.zones, k.zoneId);
+  const task = taskOfCase(s, k.id);
+  const crew = byId(s.crews, k.crewId);
+  const primaryObs = byId(s.observations, k.observationIds[0]);
+  const idx = STEPS.findIndex(([st]) => st === k.status);
+  const p = k.priority;
+  const effBand = p.override?.band ?? p.band;
+
+  const stepper = html`<div class="stepper" aria-label="Case progress">${STEPS.map(([st, l, sub], i) => html`<div class="step ${k.status === 'ON_HOLD' ? '' : i < idx ? 'done' : i === idx ? 'now' : ''}"><b>${i < idx ? '✓ ' : ''}${l}</b>${sub}</div>`)}</div>`;
+
+  const afterAssets = (task?.afterAssetIds ?? []).map((aid) => byId(s.assets, aid));
+  const evidence = html`<div class="card"><div class="card-h"><h3>Before and after</h3><span class="meta">${k.observationIds.length} linked observation${k.observationIds.length === 1 ? '' : 's'}</span></div><div class="card-b">
+    <div class="compare">
+      <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}
+        <figcaption>Before · <a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> ${modeChip(primaryObs.sourceMode)}</figcaption></figure>
+      <figure>${afterAssets.length ? html`<div class="evidence"><div class="media ${afterAssets[0].kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(afterAssets[0])}">${assetMedia(afterAssets[0])}</div>
+          <div class="evidence-bar"><span class="disclose">${ASSET_CLASS_LABEL[afterAssets[0].assetClass]}</span><span>${fmtTime(afterAssets[0].capturedAt)}</span></div></div>
+        <figcaption>After · ${afterAssets[0].kind === 'upload' ? modeChip('measured') : modeChip('synthetic')} ${afterAssets.length > 1 ? html`+${afterAssets.length - 1} more` : ''}</figcaption>`
+        : html`<div class="thumb-scene" style="display:grid;place-items:center;background:var(--sand-200)"><div class="empty"><strong>No after evidence yet</strong>The field crew adds it from the field app.</div></div><figcaption>After</figcaption>`}</figure>
+    </div>
+    ${k.observationIds.length > 1 ? html`<div class="small" style="margin-top:10px">Also linked: ${k.observationIds.slice(1).map((oid) => html`<a href="#/observations/${oid}">${oid}</a> `)}(duplicate reports)</div>` : ''}
+  </div></div>`;
+
+  const priority = html`<div class="card"><div class="card-h"><h3>Priority</h3><span class="meta">${p.method} · computed ${fmtTime(p.computedAt)}</span></div><div class="card-b">
+    <div class="score"><span class="n">${p.score}</span><span class="muted">/ 100</span>${bandChip(p)}</div>
+    <div class="small" style="margin:4px 0 10px">${p.explanation}${p.override ? html` <b>Overridden to ${p.override.band.toLowerCase()}</b> by ${byId(s.users, p.override.by)?.name}: “${p.override.reason}”.` : ''}</div>
+    ${p.factors.map((f) => html`<div class="factor"><div class="lbl">${f.label}<div class="sub">${f.input}</div></div>
+      <div><div class="bar" role="img" aria-label="${f.label} ${Math.round(f.value * 100)} percent of weight ${f.weight}"><i style="width:${f.value * 100}%"></i></div><div class="sub small muted" style="margin-top:3px">${modeChip(f.mode)} ${f.note}</div></div>
+      <div class="c">${f.contribution}<span class="muted small">/${f.weight}</span></div></div>`)}
+    <div class="why">A weighted index to order work. It is not a calibrated probability of harm.</div>
+  </div></div>`;
+
+  const taskCard = task ? html`<div class="card"><div class="card-h"><h3>Field task</h3><span class="meta mono">${task.id}</span></div><div class="card-b"><dl class="kv">
+      <dt>Crew</dt><dd>${crew?.name}</dd>
+      <dt>Status</dt><dd>${statusChip(task.status, TASK_STATUS_LABEL[task.status])}</dd>
+      <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
+      <dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>
+      ${task.completionException ? html`<dt>Exception</dt><dd>${task.completionException}</dd>` : ''}
+      ${task.returnedReason ? html`<dt>Returned</dt><dd>${task.returnedReason}</dd>` : ''}
+    </dl></div></div>` : '';
+
+  // Next-action panel derives from status and role.
+  let next;
+  if (k.status === 'CONFIRMED') {
+    next = html`<p class="small">Check the factors, then confirm the priority or override it with a reason.</p><div class="btn-row">
+      ${actionButton(s, user, 'CONFIRM_PRIORITY', { label: `Confirm ${p.bandLabel.toLowerCase()} priority`, action: 'confirm-priority', cls: 'primary', extra: `data-id="${k.id}"` })}
+      ${can(user, 'CONFIRM_PRIORITY', s.roles).ok ? html`<button class="btn" data-action="override-priority" data-id="${k.id}">Override…</button>` : ''}</div>`;
+  } else if (k.status === 'PRIORITISED') {
+    const sugg = crewSuggestions(s, k.id);
+    const canAssign = can(user, 'ASSIGN_CREW', s.roles);
+    next = html`<p class="small">Crews ranked by availability, then estimated travel from base (estimate, not a routed time).</p>
+      ${sugg.map((o, i) => html`<div class="crew-opt ${o.blocked ? 'blocked' : ''}"><div><b>${o.crew.name}</b>${i === 0 && !o.blocked ? html` <span class="chip plain" style="background:var(--accent-50);color:var(--accent-600)">Suggested</span>` : ''}
+        <div class="cap">${o.blocked ?? `${o.free} of ${o.crew.capacity} slots free`} · ~${travelEstimateMin(o.crew.base, zone.centre)} min · ${(o.metres / 1000).toFixed(1)} km</div></div>
+        ${o.blocked ? html`<span class="small muted">Unavailable</span>` : canAssign.ok ? html`<button class="btn sm primary" data-action="assign" data-id="${k.id}" data-crew="${o.crew.id}">Assign</button>` : ''}</div>`)}
+      ${!canAssign.ok ? html`<div class="why">${canAssign.reason} ${canAssign.suggestion}</div>` : ''}`;
+  } else if (k.status === 'ASSIGNED' || k.status === 'IN_PROGRESS') {
+    next = html`<p class="small">Waiting for ${crew?.name}. Their lead progresses the task in the field app and adds after evidence.</p>
+      <a class="btn primary" href="field.html#/task/${task.id}" target="_blank" rel="noopener">Open field app ↗</a>
+      <div class="why">Tip: in the field app, choose the crew lead identity (${byId(s.users, crew?.leadUserId)?.name ?? 'crew lead'}).</div>`;
+  } else if (k.status === 'AWAITING_VERIFICATION') {
+    const hasAfter = (task?.afterAssetIds.length ?? 0) > 0;
+    next = html`<p class="small">${hasAfter ? 'Compare before and after, then record the outcome.' : 'No after photo was provided. Closing needs a written exception, or return the task to the field.'}</p><div class="btn-row">
+      ${actionButton(s, user, 'VERIFY_CLOSE', { label: 'Verify & close…', action: 'verify', cls: 'primary', extra: `data-id="${k.id}"` })}
+      ${actionButton(s, user, 'RETURN_TO_FIELD', { label: 'Return to field…', action: 'return', extra: `data-id="${k.id}"` })}</div>`;
+  } else if (k.status === 'CLOSED') {
+    const v = k.verification;
+    next = html`<dl class="kv"><dt>Outcome</dt><dd>${statusChip('CLOSED', humanise(v.outcome))}</dd><dt>Verified by</dt><dd>${byId(s.users, v.by)?.name}</dd><dt>When</dt><dd>${fmtTime(v.at)}</dd>
+      ${v.note ? html`<dt>Note</dt><dd>${v.note}</dd>` : ''}${v.exceptionReason ? html`<dt>Exception</dt><dd>${v.exceptionReason}</dd>` : ''}<dt>Evidence</dt><dd>${v.evidenceAssetIds.length} after asset${v.evidenceAssetIds.length === 1 ? '' : 's'}</dd></dl>`;
+  } else if (k.status === 'ON_HOLD') {
+    next = html`<div class="note warn">On hold: ${k.holdReason}</div><div class="btn-row" style="margin-top:8px">${actionButton(s, user, 'HOLD_CASE', { label: 'Resume', action: 'resume', extra: `data-id="${k.id}"` })}</div>`;
+  }
+
+  const events = s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)).slice().reverse();
+  return html`
+    <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}</h1>
+      <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
+      <div class="actions">${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
+    ${stepper}
+    <div class="case-layout">
+      <div class="stack">${evidence}${priority}</div>
+      <div class="stack">
+        <div class="card"><div class="card-h"><h3>Next action</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
+        ${taskCard}
+        <div class="card"><div class="card-h"><h3>Case history</h3></div><ul class="timeline">${events.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name}</div></span></li>`)}</ul></div>
+      </div>
+    </div>`;
+}
+
+// ----- crews -----
+
+function viewCrews(s) {
+  return html`<div class="page-head"><div><h1>Crews & tasks</h1><div class="sub">Capacity is enforced when assigning. Crew leads work from the field app.</div></div>
+    <div class="actions"><a class="btn primary" href="field.html" target="_blank" rel="noopener">Open field app ↗</a></div></div>
+    <div class="crews">${s.crews.map((cr) => {
+      const active = activeTasksOfCrew(s, cr.id);
+      const done = s.tasks.filter((t) => t.crewId === cr.id && t.status === 'completed');
+      const lead = byId(s.users, cr.leadUserId);
+      return html`<div class="card"><div class="card-h"><h3>${cr.name}</h3><span class="meta">${cr.onShift ? statusChip('assigned', 'On shift') : statusChip('REJECTED', 'Off shift')}</span></div><div class="card-b">
+        <div class="small muted">Lead: ${lead?.name ?? 'none'} · capacity ${cr.capacity}</div>
+        <div class="capbar" aria-label="${active.length} of ${cr.capacity} task slots used">${Array.from({ length: cr.capacity }, (_, i) => html`<i class="${i < active.length ? 'on' : ''}"></i>`)}</div>
+        ${active.length ? active.map((t) => { const k = byId(s.cases, t.caseId); return html`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1ebdf"><a href="#/cases/${k.id}"><b>${k.ref}</b></a>${statusChip(t.status, TASK_STATUS_LABEL[t.status])}<span class="small muted" style="margin-left:auto">${fmtAgo(t.assignedAt)}</span></div>`; }) : html`<div class="small muted">No active tasks.</div>`}
+        <div class="small muted" style="margin-top:6px">${done.length} completed</div></div></div>`;
+    })}</div>`;
+}
+
+// ----- sources -----
+
+function viewSources(s) {
+  const usage = (id) => s.observations.filter((o) => o.sourceId === id).length + s.assets.filter((a) => a.sourceId === id).length;
+  return html`<div class="page-head"><div><h1>Sources & data modes</h1><div class="sub">What each piece of data is, where it came from, and how far to trust it.</div></div></div>
+    <div class="card" style="margin-bottom:14px"><table class="grid"><thead><tr><th>Source</th><th>Mode</th><th>Provider</th><th>Licence</th><th>Used by</th><th>Note</th></tr></thead><tbody>
+    ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
+    </tbody></table></div>
+    <div class="card"><div class="card-h"><h3>Data modes used in Dhafra Guard</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:170px 1fr">
+      ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.']]
+        .map(([m, d]) => html`<dt>${modeChip(m)}</dt><dd>${d}</dd>`)}
+    </dl></div></div>`;
+}
+
+// ----- activity -----
+
+function viewActivity(s) {
+  const types = [...new Set(s.activity.map((e) => e.type))];
+  const rows = s.activity.filter((e) => ui.activityFilter === 'all' || e.type === ui.activityFilter).slice().reverse();
+  return html`<div class="page-head"><div><h1>Audit log</h1><div class="sub">Every material change is appended here with who and when. Entries are never edited.</div></div>
+    <div class="actions"><button class="btn" data-action="export">Export JSON</button></div></div>
+    <div class="card"><div class="filters"><label class="small" for="atype">Type</label>
+      <select id="atype" class="btn sm" style="font-weight:400"><option value="all">All types</option>${types.map((t) => html`<option value="${t}" ${raw(ui.activityFilter === t ? 'selected' : '')}>${humanise(t).toLowerCase()}</option>`)}</select>
+      <span class="muted small" style="margin-left:auto">${rows.length} event${rows.length === 1 ? '' : 's'}</span></div>
+    <table class="grid"><thead><tr><th>When</th><th>Who</th><th>Type</th><th>Record</th><th>Summary</th></tr></thead><tbody>
+    ${rows.map((e) => html`<tr><td class="small num">${fmtTime(e.at)}</td><td class="small">${byId(s.users, e.actorId)?.name ?? e.actorId}</td><td><span class="mono">${e.type}</span></td><td class="mono">${e.entity}</td><td>${e.summary}</td></tr>`)}
+    </tbody></table></div>`;
+}
+
+// ---------------- render ----------------
+
+function render() {
+  const s = getState();
+  renderShell(s);
+  const { view, id } = route();
+  const main = $('#main');
+  if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
+  const views = { overview: () => viewOverview(s), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  mount(main, (views[view] ?? views.overview)());
+  const mapEl = $('#miniMap') ?? $('#bigMap');
+  if (mapEl) {
+    mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed }), onSelect: onMapSelect });
+  }
+  document.title = `Dhafra Guard · ${view[0].toUpperCase()}${view.slice(1)}`;
+}
+
+// ---------------- events ----------------
+
+async function onAction(btn) {
+  const s = getState();
+  const a = btn.dataset.action;
+  const id = btn.dataset.id;
+  if (a === 'create-case') {
+    const r = act({ type: 'CREATE_CASE', observationId: id });
+    if (r.ok) { toast(`Created ${byId(getState().cases, r.data.caseId).ref}.`); go(`#/cases/${r.data.caseId}`); return; }
+    if (r.code === 'POSSIBLE_DUPLICATE') {
+      const dup = byId(s.cases, r.details.caseId);
+      toast(r.error, { error: true, suggestion: r.suggestion, buttons: [
+        { label: `Link to ${dup.ref}`, onClick: () => { if (reportResult(act({ type: 'LINK_DUPLICATE', observationId: id, caseId: dup.id }), `Linked to ${dup.ref}.`)) go(`#/cases/${dup.id}`); } },
+        { label: 'Create separate case…', onClick: async () => {
+          const v = await formDialog({ title: 'Create a separate case', intro: `${dup.ref} is open nearby. Say why this needs its own case.`, fields: [{ name: 'reason', label: 'Reason', type: 'textarea', min: 5 }], submitLabel: 'Create case' });
+          if (!v) return;
+          const r2 = act({ type: 'CREATE_CASE', observationId: id, overrideDuplicateReason: v.reason });
+          if (reportResult(r2, 'Created a separate case.')) go(`#/cases/${r2.data.caseId}`);
+        } },
+      ] });
+      return;
+    }
+    reportResult(r);
+  } else if (a === 'reject-obs') {
+    const v = await formDialog({ title: 'Reject observation', intro: 'Rejected observations stay in the audit log.', fields: [{ name: 'reason', label: 'Reason', type: 'textarea', min: 3, hint: 'For example: natural seaweed wrack, not litter.' }], submitLabel: 'Reject', danger: true });
+    if (v) reportResult(act({ type: 'REJECT_OBSERVATION', observationId: id, reason: v.reason }), 'Observation rejected.');
+  } else if (a === 'confirm-priority') {
+    reportResult(act({ type: 'CONFIRM_PRIORITY', caseId: id }), 'Priority confirmed. Next: assign a crew.');
+  } else if (a === 'override-priority') {
+    const v = await formDialog({ title: 'Override priority', intro: 'The index stays visible; your band and reason are recorded beside it.', fields: [
+      { name: 'band', label: 'Priority band', type: 'select', value: 'HIGH', options: [{ value: 'HIGH', label: 'High' }, { value: 'MEDIUM', label: 'Medium' }, { value: 'LOW', label: 'Low' }] },
+      { name: 'reason', label: 'Reason', type: 'textarea', min: 5 }], submitLabel: 'Confirm with override' });
+    if (v) reportResult(act({ type: 'CONFIRM_PRIORITY', caseId: id, overrideBand: v.band, overrideReason: v.reason }), 'Priority confirmed with override.');
+  } else if (a === 'assign') {
+    const crew = byId(s.crews, btn.dataset.crew);
+    reportResult(act({ type: 'ASSIGN_CREW', caseId: id, crewId: crew.id }), `Assigned to ${crew.name}. The task is now in their field app.`);
+  } else if (a === 'verify') {
+    const k = byId(s.cases, id);
+    const task = taskOfCase(s, id);
+    const hasAfter = (task?.afterAssetIds.length ?? 0) > 0;
+    const fields = [
+      { name: 'outcome', label: 'Outcome', type: 'select', value: 'cleared', options: [{ value: 'cleared', label: 'Cleared' }, { value: 'partially_cleared', label: 'Partially cleared' }, { value: 'not_cleared', label: 'Not cleared' }] },
+      { name: 'note', label: 'Verification note', type: 'textarea', hint: 'What you checked. Required if not cleared.' },
+    ];
+    if (!hasAfter) fields.push({ name: 'exceptionReason', label: 'Exception: why close without an after photo?', type: 'textarea', min: 5 });
+    const v = await formDialog({ title: `Verify and close ${k.ref}`, fields, submitLabel: 'Verify & close' });
+    if (v) reportResult(act({ type: 'VERIFY_CLOSE', caseId: id, ...v }), `${k.ref} verified and closed.`);
+  } else if (a === 'return') {
+    const v = await formDialog({ title: 'Return to field', fields: [{ name: 'reason', label: 'What still needs doing?', type: 'textarea', min: 5 }], submitLabel: 'Return task' });
+    if (v) reportResult(act({ type: 'RETURN_TO_FIELD', caseId: id, reason: v.reason }), 'Returned to the field crew.');
+  } else if (a === 'hold') {
+    const v = await formDialog({ title: 'Put case on hold', fields: [{ name: 'reason', label: 'Reason', type: 'textarea', min: 5 }], submitLabel: 'Put on hold' });
+    if (v) reportResult(act({ type: 'HOLD_CASE', caseId: id, reason: v.reason }), 'Case on hold.');
+  } else if (a === 'resume') {
+    reportResult(act({ type: 'HOLD_CASE', caseId: id, resume: true }), 'Case resumed.');
+  } else if (a === 'toggle-draw') {
+    ui.drawing = !ui.drawing;
+    render();
+  } else if (a === 'new-observation') {
+    const v = await formDialog({ title: 'Log an observation', intro: 'Logged from the desktop without a photo. Field users can attach photos in the field app.', fields: [
+      { name: 'title', label: 'What was seen', min: 4 },
+      { name: 'zoneId', label: 'Zone', type: 'select', value: s.zones[0].id, options: s.zones.map((z) => ({ value: z.id, label: z.name })) },
+      { name: 'note', label: 'Notes', type: 'textarea', required: false }], submitLabel: 'Log observation' });
+    if (!v) return;
+    const r = act({ type: 'CREATE_OBSERVATION', ...v });
+    if (reportResult(r, `Logged ${r.data?.observationId}.`)) go(`#/observations/${r.data.observationId}`);
+  } else if (a === 'export') {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), scenario: s.meta, activity: s.activity }, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `dhafra-guard-audit-${Date.now()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+}
+
+async function onReview(btn) {
+  const decision = btn.dataset.review;
+  const id = btn.dataset.id;
+  const det = byId(getState().detections, id);
+  if (decision === 'accept') {
+    reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision: 'accept' }), `Accepted "${humanise(det.label)}".`);
+    return;
+  }
+  const fields = decision === 'relabel'
+    ? [{ name: 'label', label: 'Correct label', value: det.label, min: 3, hint: 'For example: fishing_net, plastic_bags, bottles' }, { name: 'reason', label: 'Reason', type: 'textarea', min: 3 }]
+    : [{ name: 'reason', label: 'Why reject?', type: 'textarea', min: 3, hint: 'For example: shells, natural debris, shadow.' }];
+  const v = await formDialog({ title: decision === 'relabel' ? 'Relabel annotation' : 'Reject annotation', fields, submitLabel: decision === 'relabel' ? 'Relabel' : 'Reject', danger: decision === 'reject' });
+  if (v) reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision, ...v }), decision === 'relabel' ? 'Relabelled.' : 'Rejected annotation.');
+}
+
+function bindDrawing() {
+  document.addEventListener('pointerdown', (e) => {
+    const ov = e.target.closest('.ov.drawing');
+    if (!ov) return;
+    e.preventDefault();
+    const rect = ov.getBoundingClientRect();
+    const start = { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
+    const draft = document.createElement('div');
+    draft.className = 'box draft';
+    ov.appendChild(draft);
+    const clamp = (n) => Math.max(0, Math.min(1, n));
+    let box = null;
+    const move = (ev) => {
+      const x = clamp((ev.clientX - rect.left) / rect.width);
+      const y = clamp((ev.clientY - rect.top) / rect.height);
+      box = [Math.min(start.x, x), Math.min(start.y, y), Math.max(start.x, x), Math.max(start.y, y)];
+      Object.assign(draft.style, { left: `${box[0] * 100}%`, top: `${box[1] * 100}%`, width: `${(box[2] - box[0]) * 100}%`, height: `${(box[3] - box[1]) * 100}%` });
+    };
+    const up = async () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (!box) { draft.remove(); return; }
+      const v = await formDialog({ title: 'Label this annotation', intro: 'This is recorded as a human annotation with no confidence score.', fields: [{ name: 'label', label: 'Label', value: 'possible_litter', min: 3 }], submitLabel: 'Add annotation' });
+      draft.remove();
+      if (!v) return;
+      const r = act({ type: 'ADD_ANNOTATION', observationId: ov.dataset.ov, bbox: box.map((n) => Math.round(n * 1000) / 1000), label: v.label.trim().replace(/\s+/g, '_') });
+      if (reportResult(r, 'Annotation added. Review it to continue.')) { ui.drawing = false; ui.focusDet = r.data.detectionId; render(); }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  });
+}
+
+function bindSearch() {
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'q') return;
+    const q = e.target.value.trim().toLowerCase();
+    const res = $('#qres');
+    if (!q) { res.classList.remove('open'); res.innerHTML = ''; return; }
+    const s = getState();
+    const hits = [
+      ...s.cases.filter((k) => `${k.ref} ${k.id} ${byId(s.zones, k.zoneId).name}`.toLowerCase().includes(q)).map((k) => ({ href: `#/cases/${k.id}`, label: `${k.ref} · ${byId(s.zones, k.zoneId).name} · ${CASE_STATUS_LABEL[k.status]}` })),
+      ...s.observations.filter((o) => `${o.id} ${o.title}`.toLowerCase().includes(q)).map((o) => ({ href: `#/observations/${o.id}`, label: `${o.id} · ${o.title}` })),
+      ...s.zones.filter((z) => z.name.toLowerCase().includes(q)).map((z) => ({ href: '#/map', label: `Zone · ${z.name}` })),
+    ].slice(0, 10);
+    res.innerHTML = hits.length ? hits.map((h) => `<a href="${esc(h.href)}" role="option">${esc(h.label)}</a>`).join('') : '<div class="empty small">No matches</div>';
+    res.classList.add('open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search')) $('#qres')?.classList.remove('open');
+    if (e.target.closest('#qres a')) { $('#qres').classList.remove('open'); $('#q').value = ''; }
+  });
+}
+
+function bind() {
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const disabled = t.closest('[aria-disabled="true"]');
+    if (disabled) { toast(disabled.dataset.why ?? 'Not available.', { error: true }); return; }
+    const actionBtn = t.closest('[data-action]');
+    if (actionBtn) { onAction(actionBtn); return; }
+    const rev = t.closest('[data-review]');
+    if (rev) { onReview(rev); return; }
+    const box = t.closest('.box[data-det]');
+    if (box) { ui.focusDet = box.dataset.det; render(); $(`[data-det-row="${CSS.escape(box.dataset.det)}"]`)?.scrollIntoView({ block: 'nearest' }); return; }
+    const ov = t.closest('[data-overlay]');
+    if (ov) { ui.overlay = ov.dataset.overlay === 'on'; render(); return; }
+    const of = t.closest('[data-obsfilter]');
+    if (of) { ui.obsFilter = of.dataset.obsfilter; render(); return; }
+    const cf = t.closest('[data-casefilter]');
+    if (cf) { ui.caseFilter = cf.dataset.casefilter; render(); return; }
+    const sort = t.closest('[data-sort]');
+    if (sort) { const k = sort.dataset.sort; ui.caseSort = { key: k, dir: ui.caseSort.key === k ? -ui.caseSort.dir : -1 }; render(); return; }
+    const row = t.closest('tr[data-href]');
+    if (row) { go(row.dataset.href); return; }
+    if (t.id === 'resetBtn') {
+      formDialog({ title: 'Reset the demo?', intro: 'This restores the deterministic Al Mirfa scenario in every open tab. Your changes and uploaded photos will be removed.', fields: [], submitLabel: 'Reset demo', danger: true })
+        .then((v) => { if (v) { reset(); ui.focusDet = null; ui.drawing = false; toast('Demo scenario reset.'); go('#/overview'); } });
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.drawing) { ui.drawing = false; render(); }
+    const row = e.target.closest?.('tr[data-href]');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(row.dataset.href); }
+    if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); $('#q')?.focus(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'who') {
+      const r = act({ type: 'SET_IDENTITY', userId: e.target.value });
+      if (r.ok) { const u = currentUser(getState()); toast(`Now acting as ${u.name} (${getState().roles[u.role].label}).`); }
+    } else if (e.target.id === 'atype') { ui.activityFilter = e.target.value; render(); }
+    else if (e.target.id === 'showClosed') { ui.showClosed = e.target.checked; render(); }
+  });
+  window.addEventListener('hashchange', () => { ui.focusDet = null; ui.drawing = false; render(); $('#main').scrollTop = 0; });
+  bindDrawing();
+  bindSearch();
+}
+
+load();
+bind();
+subscribe(() => render());
+render();
+const n = takeNotice();
+if (n) toast(n, { error: true });
