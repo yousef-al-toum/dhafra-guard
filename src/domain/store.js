@@ -1,0 +1,556 @@
+// Canonical application state and the only place it changes.
+//
+// `dispatch(state, action, ctx)` is pure: it never mutates its input. It
+// returns { ok: true, state, event } or { ok: false, code, error, suggestion?, details? }.
+// Role checks, workflow rules and evidence rules are enforced here, so the
+// desktop and field views cannot bypass them by hiding or showing buttons.
+
+import { can } from './permissions.js';
+import { computePriority } from './priority.js';
+import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
+import { distanceM, isValidLonLat } from './geo.js';
+
+export const DUPLICATE_RADIUS_M = 150;
+export const MAX_UPLOAD_BYTES = 900_000;
+export const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+const OPEN_CASE_STATUSES = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
+const ACCEPTED_REVIEW = ['accepted', 'relabelled'];
+const SOURCE_MODE_RANK = ['measured', 'human_annotation', 'replayed', 'published', 'model_output', 'synthetic', 'forecast', 'proposed'];
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const fail = (code, error, extra = {}) => ({ ok: false, code, error, ...extra });
+
+// ---------- selectors (read-only helpers shared with the UI) ----------
+
+export const byId = (list, id) => list.find((x) => x.id === id) ?? null;
+export const currentUser = (s) => byId(s.users, s.session.userId);
+export const caseOfObservation = (s, obsId) => s.cases.find((c) => c.observationIds.includes(obsId)) ?? null;
+export const detectionsOf = (s, obsId) => s.detections.filter((d) => d.observationId === obsId);
+export const taskOfCase = (s, caseId) => s.tasks.find((t) => t.caseId === caseId) ?? null;
+export const activeTasksOfCrew = (s, crewId) =>
+  s.tasks.filter((t) => t.crewId === crewId && ACTIVE_TASK_STATUSES.includes(t.status));
+
+/** Area (fraction of image) of a detection, derived from its debris box or its own bbox. */
+export function detectionBox(s, det) {
+  if (det.bbox) return det.bbox;
+  const obs = byId(s.observations, det.observationId);
+  const asset = obs && byId(s.assets, obs.evidenceAssetId);
+  const d = asset?.scene?.debris?.find((x) => x.id === det.debrisRef);
+  if (!d) return null;
+  // Scene debris is stored by centre; boxes are [x0, y0, x1, y1] normalised.
+  return [d.x - d.w / 2, d.y - d.h / 2, d.x + d.w / 2, d.y + d.h / 2];
+}
+
+export function crewSuggestions(s, caseId) {
+  const kase = byId(s.cases, caseId);
+  const zone = kase && byId(s.zones, kase.zoneId);
+  if (!zone) return [];
+  return s.crews
+    .map((crew) => {
+      const active = activeTasksOfCrew(s, crew.id).length;
+      const free = crew.capacity - active;
+      const metres = distanceM(crew.base, zone.centre);
+      let blocked = null;
+      if (!crew.onShift) blocked = 'Off shift';
+      else if (free <= 0) blocked = `At capacity (${active}/${crew.capacity})`;
+      return { crew, active, free, metres, blocked };
+    })
+    .sort((a, b) => (a.blocked ? 1 : 0) - (b.blocked ? 1 : 0) || a.metres - b.metres);
+}
+
+function priorityInputFor(s, kase, now) {
+  const obsList = kase.observationIds.map((id) => byId(s.observations, id)).filter(Boolean);
+  const accepted = s.detections
+    .filter((d) => kase.observationIds.includes(d.observationId) && ACCEPTED_REVIEW.includes(d.reviewStatus))
+    .map((d) => {
+      const b = detectionBox(s, d);
+      return { ...d, areaFraction: b ? Math.max(0, (b[2] - b[0]) * (b[3] - b[1])) : 0 };
+    });
+  const modes = obsList.map((o) => o.sourceMode);
+  const sourceMode = SOURCE_MODE_RANK.find((m) => modes.includes(m)) ?? 'proposed';
+  return {
+    acceptedDetections: accepted,
+    zone: byId(s.zones, kase.zoneId),
+    sourceMode,
+    history: s.history,
+    accessWindow: s.accessWindows.find((w) => w.zoneId === kase.zoneId) ?? null,
+    now,
+  };
+}
+
+export function recomputePriority(s, kase, now) {
+  return computePriority(priorityInputFor(s, kase, now));
+}
+
+// ---------- initial state ----------
+
+export function createInitialState(fixture, now = fixture.meta.anchorTime) {
+  const s = clone(fixture);
+  s.session = { userId: 'usr_reviewer' };
+  s.counters = { case: 8, event: 1, observation: 5, asset: 1, detection: 1 };
+  for (const kase of s.cases) {
+    if (!kase.priority) kase.priority = recomputePriority(s, kase, fixture.meta.anchorTime);
+  }
+  s.meta.createdAt = now;
+  return s;
+}
+
+// ---------- dispatch ----------
+
+function nextId(s, counter, prefix, pad = 4) {
+  const n = s.counters[counter]++;
+  return `${prefix}${String(n).padStart(pad, '0')}`;
+}
+
+function logEvent(s, now, actorId, type, entity, summary, data) {
+  const ev = { id: nextId(s, 'event', 'evt_', 5), at: now, actorId, type, entity, summary };
+  if (data) ev.data = data;
+  s.activity.push(ev);
+  return ev;
+}
+
+function requireText(value, min, field) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (v.length < min) return fail('VALIDATION', `${field} needs at least ${min} characters.`);
+  return null;
+}
+
+export function dispatch(state, action, ctx = {}) {
+  const now = ctx.now ?? new Date().toISOString();
+  const s = clone(state);
+  const user = currentUser(s);
+  const handler = HANDLERS[action?.type];
+  if (!handler) return fail('UNKNOWN_ACTION', `Unknown action ${action?.type}.`);
+  const result = handler(s, action, { now, user });
+  if (!result.ok) return result;
+  return { ok: true, state: s, event: result.event ?? null, data: result.data };
+}
+
+function guard(user, capability, s) {
+  const r = can(user, capability, s.roles);
+  return r.ok ? null : fail('FORBIDDEN', r.reason, { suggestion: r.suggestion });
+}
+
+const HANDLERS = {
+  SET_IDENTITY(s, { userId }, { now }) {
+    const u = byId(s.users, userId);
+    if (!u) return fail('NOT_FOUND', 'Unknown identity.');
+    s.session.userId = userId;
+    return { ok: true, event: null };
+  },
+
+  CREATE_OBSERVATION(s, a, { now, user }) {
+    const g = guard(user, 'CREATE_OBSERVATION', s);
+    if (g) return g;
+    const bad = requireText(a.title, 4, 'Title');
+    if (bad) return bad;
+    const zone = byId(s.zones, a.zoneId);
+    if (!zone) return fail('VALIDATION', 'Choose the zone where litter was seen.');
+    let coordinates = zone.centre;
+    let precision = 'zone_centre';
+    let uncertaintyM = 400;
+    if (a.coordinates) {
+      if (!isValidLonLat(a.coordinates)) return fail('VALIDATION', 'Coordinates are not valid longitude/latitude.');
+      coordinates = a.coordinates;
+      precision = a.precision ?? 'device_reported';
+      uncertaintyM = Number.isFinite(a.uncertaintyM) ? a.uncertaintyM : 50;
+    }
+    let assetId = null;
+    let sourceMode = 'synthetic';
+    let sourceId = 'src_demo_report';
+    if (a.upload) {
+      const v = validateUpload(a.upload);
+      if (v) return v;
+      assetId = nextId(s, 'asset', 'ast_up_');
+      s.assets.push({
+        id: assetId,
+        kind: 'upload',
+        sourceId: 'src_field_upload',
+        assetClass: 'TEAM_CAPTURED',
+        mime: a.upload.mime,
+        bytes: a.upload.bytes,
+        width: a.upload.width,
+        height: a.upload.height,
+        dataUrl: a.upload.dataUrl,
+        capturedAt: now,
+        uploadedBy: user.id,
+        caption: 'Photo uploaded in Dhafra Guard by a field user.',
+      });
+      sourceMode = 'measured';
+      sourceId = 'src_field_upload';
+    }
+    const id = nextId(s, 'observation', 'obs_', 3);
+    s.observations.push({
+      id,
+      title: a.title.trim(),
+      observationType: 'shoreline_litter',
+      sourceId,
+      sourceMode,
+      eventTime: now,
+      ingestedAt: now,
+      zoneId: zone.id,
+      location: { coordinates, precision, uncertaintyM },
+      evidenceAssetId: assetId,
+      reportedBy: `${user.name}`,
+      qualityFlags: [assetId ? 'user_photo' : 'no_photo', precision === 'zone_centre' ? 'location_zone_only' : 'location_reported'],
+      status: 'NEW',
+      notes: (a.note ?? '').trim(),
+    });
+    const event = logEvent(s, now, user.id, 'OBSERVATION_CREATED', id, `Logged ${id}: ${a.title.trim()}.`);
+    return { ok: true, event, data: { observationId: id } };
+  },
+
+  ADD_ANNOTATION(s, a, { now, user }) {
+    const g = guard(user, 'REVIEW_DETECTION', s);
+    if (g) return g;
+    const obs = byId(s.observations, a.observationId);
+    if (!obs) return fail('NOT_FOUND', 'Observation not found.');
+    if (caseOfObservation(s, obs.id)) return fail('STATE', 'This observation is already part of a case.');
+    if (obs.status === 'REJECTED') return fail('STATE', 'This observation was rejected.');
+    const b = a.bbox;
+    const okBox = Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && b[2] - b[0] >= 0.01 && b[3] - b[1] >= 0.01;
+    if (!okBox) return fail('VALIDATION', 'Draw a box at least 1% of the image wide and tall.');
+    const label = (a.label ?? '').trim() || 'possible_litter';
+    const id = nextId(s, 'detection', 'det_new_', 3);
+    s.detections.push({
+      id, observationId: obs.id, bbox: b, kind: 'human_annotation', label, score: null,
+      modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null,
+      annotatedBy: user.id, annotatedAt: now,
+    });
+    if (obs.status === 'NEW') obs.status = 'IN_REVIEW';
+    const event = logEvent(s, now, user.id, 'ANNOTATION_ADDED', obs.id, `Added a human annotation "${label}" to ${obs.id}.`);
+    return { ok: true, event, data: { detectionId: id } };
+  },
+
+  REVIEW_DETECTION(s, a, { now, user }) {
+    const g = guard(user, 'REVIEW_DETECTION', s);
+    if (g) return g;
+    const det = byId(s.detections, a.detectionId);
+    if (!det) return fail('NOT_FOUND', 'Annotation not found.');
+    const obs = byId(s.observations, det.observationId);
+    if (caseOfObservation(s, obs.id)) return fail('STATE', 'Annotations are locked once a case exists.');
+    if (obs.status === 'REJECTED') return fail('STATE', 'The observation was rejected.');
+    if (!['accept', 'reject', 'relabel'].includes(a.decision)) return fail('VALIDATION', 'Unknown review decision.');
+    if (a.decision !== 'accept') {
+      const bad = requireText(a.reason, 3, 'Reason');
+      if (bad) return bad;
+    }
+    if (a.decision === 'relabel') {
+      const bad = requireText(a.label, 3, 'New label');
+      if (bad) return bad;
+      det.previousLabel = det.label;
+      det.label = a.label.trim();
+    }
+    det.reviewStatus = { accept: 'accepted', reject: 'rejected', relabel: 'relabelled' }[a.decision];
+    det.reviewerId = user.id;
+    det.reviewReason = (a.reason ?? '').trim() || null;
+    det.reviewedAt = now;
+    const all = detectionsOf(s, obs.id);
+    obs.status = all.every((d) => d.reviewStatus !== 'unreviewed') ? 'REVIEWED' : 'IN_REVIEW';
+    const event = logEvent(s, now, user.id, 'ANNOTATION_REVIEWED', obs.id,
+      `${det.reviewStatus[0].toUpperCase()}${det.reviewStatus.slice(1)} "${det.label}" on ${obs.id}${det.reviewReason ? `: ${det.reviewReason}` : ''}.`);
+    return { ok: true, event };
+  },
+
+  REJECT_OBSERVATION(s, a, { now, user }) {
+    const g = guard(user, 'REJECT_OBSERVATION', s);
+    if (g) return g;
+    const obs = byId(s.observations, a.observationId);
+    if (!obs) return fail('NOT_FOUND', 'Observation not found.');
+    if (caseOfObservation(s, obs.id)) return fail('STATE', 'This observation is already part of a case.');
+    if (obs.status === 'REJECTED') return fail('STATE', 'Already rejected.');
+    const bad = requireText(a.reason, 3, 'Reason');
+    if (bad) return bad;
+    obs.status = 'REJECTED';
+    obs.rejectReason = a.reason.trim();
+    const event = logEvent(s, now, user.id, 'OBSERVATION_REJECTED', obs.id, `Rejected ${obs.id}: ${obs.rejectReason}.`);
+    return { ok: true, event };
+  },
+
+  CREATE_CASE(s, a, { now, user }) {
+    const g = guard(user, 'CREATE_CASE', s);
+    if (g) return g;
+    const obs = byId(s.observations, a.observationId);
+    if (!obs) return fail('NOT_FOUND', 'Observation not found.');
+    const existing = caseOfObservation(s, obs.id);
+    if (existing) return fail('STATE', `Already part of ${existing.ref}.`, { details: { caseId: existing.id } });
+    if (obs.status === 'REJECTED') return fail('STATE', 'A rejected observation cannot become a case.');
+    const dets = detectionsOf(s, obs.id);
+    if (dets.length === 0) return fail('STATE', 'Add and review at least one annotation first.', { suggestion: 'Draw a box around the litter in the evidence image.' });
+    if (dets.some((d) => d.reviewStatus === 'unreviewed')) return fail('STATE', 'Review every annotation before creating a case.');
+    if (!dets.some((d) => ACCEPTED_REVIEW.includes(d.reviewStatus))) return fail('STATE', 'No annotation was accepted, so there is nothing to clean.', { suggestion: 'Reject the observation instead.' });
+
+    if (!a.overrideDuplicateReason) {
+      const dup = s.cases.find((c) => {
+        if (!OPEN_CASE_STATUSES.includes(c.status) || c.zoneId !== obs.zoneId) return false;
+        return c.observationIds.some((oid) => {
+          const o = byId(s.observations, oid);
+          return o && distanceM(o.location.coordinates, obs.location.coordinates) <= DUPLICATE_RADIUS_M;
+        });
+      });
+      if (dup) {
+        return fail('POSSIBLE_DUPLICATE', `An open case ${dup.ref} is within ${DUPLICATE_RADIUS_M} m in the same zone.`, {
+          suggestion: `Link this observation to ${dup.ref}, or create a separate case with a reason.`,
+          details: { caseId: dup.id },
+        });
+      }
+    } else {
+      const bad = requireText(a.overrideDuplicateReason, 5, 'Reason for a separate case');
+      if (bad) return bad;
+    }
+
+    const n = s.counters.case;
+    const id = nextId(s, 'case', 'cas_');
+    const kase = {
+      id,
+      ref: `DG-${String(n).padStart(4, '0')}`,
+      observationIds: [obs.id],
+      zoneId: obs.zoneId,
+      status: 'CONFIRMED',
+      createdAt: now,
+      createdBy: user.id,
+      priority: null,
+      priorityConfirmedBy: null,
+      crewId: null,
+      taskId: null,
+      verification: null,
+      outcome: null,
+      separateFromDuplicateReason: a.overrideDuplicateReason?.trim() ?? null,
+    };
+    kase.priority = recomputePriority(s, kase, now);
+    s.cases.push(kase);
+    obs.status = 'IN_CASE';
+    const event = logEvent(s, now, user.id, 'CASE_CREATED', id,
+      `Created ${kase.ref} from ${obs.id}. Suggested priority ${kase.priority.bandLabel} (${kase.priority.score}).`);
+    return { ok: true, event, data: { caseId: id } };
+  },
+
+  LINK_DUPLICATE(s, a, { now, user }) {
+    const g = guard(user, 'LINK_DUPLICATE', s);
+    if (g) return g;
+    const obs = byId(s.observations, a.observationId);
+    const kase = byId(s.cases, a.caseId);
+    if (!obs || !kase) return fail('NOT_FOUND', 'Observation or case not found.');
+    if (caseOfObservation(s, obs.id)) return fail('STATE', 'Already linked to a case.');
+    if (!OPEN_CASE_STATUSES.includes(kase.status)) return fail('STATE', `${kase.ref} is ${kase.status.toLowerCase()} and cannot take new observations.`);
+    kase.observationIds.push(obs.id);
+    obs.status = 'LINKED_DUPLICATE';
+    let summary = `Linked ${obs.id} to ${kase.ref} as a duplicate report.`;
+    if (['CONFIRMED', 'PRIORITISED'].includes(kase.status)) {
+      kase.priority = recomputePriority(s, kase, now);
+      summary += ` Priority recalculated: ${kase.priority.bandLabel} (${kase.priority.score}).`;
+    }
+    const event = logEvent(s, now, user.id, 'DUPLICATE_LINKED', kase.id, summary);
+    return { ok: true, event };
+  },
+
+  CONFIRM_PRIORITY(s, a, { now, user }) {
+    const g = guard(user, 'CONFIRM_PRIORITY', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (!canTransitionCase(kase.status, 'PRIORITISED')) return fail('STATE', `${kase.ref} is ${kase.status.toLowerCase()}; priority can only be confirmed on a confirmed case.`);
+    kase.priority = recomputePriority(s, kase, now);
+    if (a.overrideBand) {
+      if (!['HIGH', 'MEDIUM', 'LOW'].includes(a.overrideBand)) return fail('VALIDATION', 'Unknown priority band.');
+      const bad = requireText(a.overrideReason, 5, 'Override reason');
+      if (bad) return bad;
+      kase.priority.override = { band: a.overrideBand, reason: a.overrideReason.trim(), by: user.id, at: now };
+    }
+    kase.status = 'PRIORITISED';
+    kase.priorityConfirmedBy = user.id;
+    const band = kase.priority.override?.band ?? kase.priority.band;
+    const event = logEvent(s, now, user.id, 'PRIORITY_CONFIRMED', kase.id,
+      `Confirmed ${kase.ref} priority as ${band.toLowerCase()}${kase.priority.override ? ` (override: ${kase.priority.override.reason})` : ` (index ${kase.priority.score})`}.`);
+    return { ok: true, event };
+  },
+
+  ASSIGN_CREW(s, a, { now, user }) {
+    const g = guard(user, 'ASSIGN_CREW', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    const crew = byId(s.crews, a.crewId);
+    if (!kase || !crew) return fail('NOT_FOUND', 'Case or crew not found.');
+    if (kase.status !== 'PRIORITISED') return fail('STATE', `Confirm the priority of ${kase.ref} before assigning a crew.`);
+    if (!crew.onShift) return fail('CAPACITY', `${crew.name} is off shift.`, { suggestion: 'Choose an on-shift crew.' });
+    const active = activeTasksOfCrew(s, crew.id).length;
+    if (active >= crew.capacity) return fail('CAPACITY', `${crew.name} is at capacity (${active}/${crew.capacity} active tasks).`, { suggestion: 'Choose another crew or wait for a task to finish.' });
+    const taskId = `tsk_${kase.id.slice(4)}`;
+    s.tasks.push({ id: taskId, caseId: kase.id, crewId: crew.id, status: 'assigned', assignedAt: now, afterAssetIds: [], quantity: null, fieldNotes: '' });
+    kase.status = 'ASSIGNED';
+    kase.crewId = crew.id;
+    kase.taskId = taskId;
+    const event = logEvent(s, now, user.id, 'CREW_ASSIGNED', kase.id, `Assigned ${kase.ref} to ${crew.name}.`);
+    return { ok: true, event, data: { taskId } };
+  },
+
+  TASK_PROGRESS(s, a, { now, user }) {
+    const g = guard(user, 'PROGRESS_TASK', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.', { suggestion: 'Switch to that crew lead.' });
+    if (!canTransitionTask(task.status, a.to)) return fail('STATE', `A task that is ${task.status.replace('_', ' ')} cannot move to ${String(a.to).replace('_', ' ')}.`);
+    const kase = byId(s.cases, task.caseId);
+    if (kase.status === 'ON_HOLD') return fail('STATE', `${kase.ref} is on hold.`);
+    if (a.to === 'completed') {
+      const hasAfter = task.afterAssetIds.length > 0;
+      const exception = (a.exceptionReason ?? '').trim();
+      if (!hasAfter && exception.length < 5) {
+        return fail('EVIDENCE', 'Add an after photo before completing, or explain why it is not possible.');
+      }
+      if (!hasAfter) task.completionException = exception;
+    }
+    task.status = a.to;
+    task[`${a.to}At`] = now;
+    let summary = `${kase.ref}: task ${a.to.replace('_', ' ')}.`;
+    if (a.to === 'accepted' && kase.status === 'ASSIGNED') {
+      kase.status = 'IN_PROGRESS';
+    }
+    if (a.to === 'completed') {
+      kase.status = 'AWAITING_VERIFICATION';
+      summary = `${kase.ref}: field work completed${task.completionException ? ` without after photo (${task.completionException})` : ''}. Awaiting verification.`;
+    }
+    const event = logEvent(s, now, user.id, 'TASK_PROGRESS', kase.id, summary);
+    return { ok: true, event };
+  },
+
+  ADD_FIELD_EVIDENCE(s, a, { now, user }) {
+    const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
+    if (!['arrived', 'in_progress'].includes(task.status)) return fail('STATE', 'After evidence can be added once the crew has arrived.');
+    const assetId = nextId(s, 'asset', 'ast_after_');
+    if (a.upload) {
+      const v = validateUpload(a.upload);
+      if (v) return v;
+      s.assets.push({
+        id: assetId, kind: 'upload', sourceId: 'src_field_upload', assetClass: 'TEAM_CAPTURED',
+        mime: a.upload.mime, bytes: a.upload.bytes, width: a.upload.width, height: a.upload.height,
+        dataUrl: a.upload.dataUrl, capturedAt: now, uploadedBy: user.id, caption: 'After photo uploaded by the field crew.',
+      });
+    } else if (a.syntheticAfterOf) {
+      // Demo path for testers without a camera: the same synthetic scene with debris removed.
+      const kase = byId(s.cases, task.caseId);
+      const obs = byId(s.observations, kase.observationIds[0]);
+      const before = byId(s.assets, obs.evidenceAssetId);
+      if (!before?.scene) return fail('STATE', 'No synthetic scene to derive an after image from. Upload a photo instead.');
+      s.assets.push({
+        id: assetId, kind: 'synthetic_scene', sourceId: 'src_demo_scene', assetClass: 'CODE_GENERATED_ILLUSTRATION',
+        scene: { ...before.scene, debris: [] }, caption: 'Synthetic after scene (illustrative, demo only).', capturedAt: now, uploadedBy: user.id,
+      });
+    } else {
+      return fail('VALIDATION', 'Attach a photo.');
+    }
+    task.afterAssetIds.push(assetId);
+    const kase = byId(s.cases, task.caseId);
+    const event = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', kase.id,
+      `${kase.ref}: after evidence added (${a.upload ? 'uploaded photo' : 'synthetic demo scene'}).`);
+    return { ok: true, event, data: { assetId } };
+  },
+
+  RECORD_QUANTITY(s, a, { now, user }) {
+    const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
+    if (!['arrived', 'in_progress'].includes(task.status)) return fail('STATE', 'Quantities can be recorded once the crew has arrived.');
+    const bags = Number(a.bags);
+    if (!Number.isInteger(bags) || bags < 0 || bags > 500) return fail('VALIDATION', 'Bags must be a whole number from 0 to 500.');
+    let weightKg = null;
+    if (a.weightKg !== null && a.weightKg !== undefined && a.weightKg !== '') {
+      weightKg = Number(a.weightKg);
+      if (!Number.isFinite(weightKg) || weightKg < 0 || weightKg > 5000) return fail('VALIDATION', 'Weight must be between 0 and 5000 kg.');
+    }
+    if (!['counted', 'weighed', 'estimated'].includes(a.method)) return fail('VALIDATION', 'Say how the quantity was obtained.');
+    if (a.method === 'weighed' && weightKg === null) return fail('VALIDATION', 'Enter the weighed amount in kg, or choose another method.');
+    task.quantity = {
+      bags,
+      weightKg,
+      method: a.method,
+      mode: a.method === 'estimated' ? 'proposed' : 'measured',
+      recordedAt: now,
+      recordedBy: user.id,
+    };
+    const kase = byId(s.cases, task.caseId);
+    const event = logEvent(s, now, user.id, 'QUANTITY_RECORDED', kase.id,
+      `${kase.ref}: ${bags} bag${bags === 1 ? '' : 's'}${weightKg !== null ? `, ${weightKg} kg` : ''} (${a.method}).`);
+    return { ok: true, event };
+  },
+
+  VERIFY_CLOSE(s, a, { now, user }) {
+    const g = guard(user, 'VERIFY_CLOSE', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (kase.status !== 'AWAITING_VERIFICATION') return fail('STATE', `${kase.ref} is not awaiting verification.`);
+    if (!['cleared', 'partially_cleared', 'not_cleared'].includes(a.outcome)) return fail('VALIDATION', 'Choose an outcome.');
+    const task = taskOfCase(s, kase.id);
+    const hasAfter = task && task.afterAssetIds.length > 0;
+    const exception = (a.exceptionReason ?? '').trim();
+    if (!hasAfter && exception.length < 5) {
+      return fail('EVIDENCE', 'A case cannot close without after evidence or a written exception.', { suggestion: 'Return it to the field, or record an exception reason.' });
+    }
+    if (a.outcome === 'not_cleared' && (a.note ?? '').trim().length < 5) return fail('VALIDATION', 'Explain why the site was not cleared.');
+    kase.verification = {
+      by: user.id, at: now, outcome: a.outcome, note: (a.note ?? '').trim(),
+      evidenceAssetIds: task ? [...task.afterAssetIds] : [], exceptionReason: hasAfter ? null : exception,
+    };
+    kase.outcome = a.outcome;
+    kase.status = 'CLOSED';
+    kase.closedAt = now;
+    s.history.push({ id: `hist_${kase.id}`, zoneId: kase.zoneId, closedAt: now, caseId: kase.id });
+    const event = logEvent(s, now, user.id, 'CASE_CLOSED', kase.id,
+      `Verified and closed ${kase.ref}: ${a.outcome.replace('_', ' ')}${hasAfter ? '' : ` (exception: ${exception})`}.`);
+    return { ok: true, event };
+  },
+
+  RETURN_TO_FIELD(s, a, { now, user }) {
+    const g = guard(user, 'RETURN_TO_FIELD', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (!canTransitionCase(kase.status, 'IN_PROGRESS') || kase.status !== 'AWAITING_VERIFICATION') return fail('STATE', `${kase.ref} is not awaiting verification.`);
+    const bad = requireText(a.reason, 5, 'Reason');
+    if (bad) return bad;
+    const task = taskOfCase(s, kase.id);
+    task.status = 'in_progress';
+    task.returnedReason = a.reason.trim();
+    kase.status = 'IN_PROGRESS';
+    const event = logEvent(s, now, user.id, 'RETURNED_TO_FIELD', kase.id, `${kase.ref} returned to the field: ${a.reason.trim()}.`);
+    return { ok: true, event };
+  },
+
+  HOLD_CASE(s, a, { now, user }) {
+    const g = guard(user, 'HOLD_CASE', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (a.resume) {
+      if (kase.status !== 'ON_HOLD') return fail('STATE', `${kase.ref} is not on hold.`);
+      kase.status = kase.holdFrom === 'PRIORITISED' ? 'PRIORITISED' : 'CONFIRMED';
+      const event = logEvent(s, now, user.id, 'CASE_RESUMED', kase.id, `${kase.ref} resumed.`);
+      return { ok: true, event };
+    }
+    if (!['CONFIRMED', 'PRIORITISED'].includes(kase.status)) return fail('STATE', 'Only cases not yet assigned can be put on hold.');
+    const bad = requireText(a.reason, 5, 'Reason');
+    if (bad) return bad;
+    kase.holdFrom = kase.status;
+    kase.holdReason = a.reason.trim();
+    kase.status = 'ON_HOLD';
+    const event = logEvent(s, now, user.id, 'CASE_ON_HOLD', kase.id, `${kase.ref} put on hold: ${kase.holdReason}.`);
+    return { ok: true, event };
+  },
+};
+
+export function validateUpload(u) {
+  if (!u || typeof u.dataUrl !== 'string') return fail('VALIDATION', 'No image data.');
+  if (!ALLOWED_UPLOAD_MIME.includes(u.mime)) return fail('VALIDATION', 'Only JPEG, PNG or WebP images are accepted.');
+  const header = u.dataUrl.slice(0, 32);
+  if (!header.startsWith(`data:${u.mime};base64,`)) return fail('VALIDATION', 'Image data does not match its declared type.');
+  if (!Number.isFinite(u.bytes) || u.bytes <= 0 || u.bytes > MAX_UPLOAD_BYTES) return fail('VALIDATION', 'Image is too large after compression (limit 900 KB).');
+  return null;
+}

@@ -1,0 +1,9 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Local-only material that must never be published
+.env
+*.local.*
+private/

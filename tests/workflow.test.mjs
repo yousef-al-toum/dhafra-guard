@@ -1,0 +1,249 @@
+// Domain tests. Run with: node --test tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture } from '../data/fixtures/al-mirfa.js';
+import { createInitialState, dispatch, byId, crewSuggestions, detectionBox, DUPLICATE_RADIUS_M } from '../src/domain/store.js';
+import { computePriority, PRIORITY_WEIGHTS } from '../src/domain/priority.js';
+
+const T0 = '2026-12-13T08:00:00+04:00';
+let tick = 0;
+const at = () => new Date(Date.parse(T0) + 60000 * tick++).toISOString();
+
+function run(state, action) {
+  const r = dispatch(state, action, { now: at() });
+  if (!r.ok) throw new Error(`${action.type} failed: ${r.code} ${r.error}`);
+  return r.state;
+}
+const as = (state, userId) => run(state, { type: 'SET_IDENTITY', userId });
+const fresh = () => createInitialState(fixture, T0);
+const PNG = { mime: 'image/png', bytes: 1200, width: 10, height: 10, dataUrl: 'data:image/png;base64,iVBORw0KGgo=' };
+
+function reviewAll(s, obsId) {
+  for (const d of s.detections.filter((x) => x.observationId === obsId)) {
+    s = run(s, { type: 'REVIEW_DETECTION', detectionId: d.id, decision: 'accept' });
+  }
+  return s;
+}
+
+test('fixture: every reference resolves', () => {
+  const s = fresh();
+  for (const o of s.observations) {
+    assert.ok(byId(s.zones, o.zoneId), `zone for ${o.id}`);
+    assert.ok(byId(s.sources, o.sourceId), `source for ${o.id}`);
+    assert.ok(byId(s.assets, o.evidenceAssetId), `asset for ${o.id}`);
+  }
+  for (const d of s.detections) {
+    assert.ok(byId(s.observations, d.observationId));
+    assert.ok(detectionBox(s, d), `box for ${d.id}`);
+    if (d.kind !== 'model_output') assert.equal(d.score, null, `${d.id}: non-model annotations must not carry a score`);
+  }
+  for (const c of s.cases) assert.ok(c.priority && Number.isFinite(c.priority.score));
+});
+
+test('P0 happy path: observation to verified closure', () => {
+  let s = fresh();
+  s = reviewAll(s, 'obs_001');
+  assert.equal(byId(s.observations, 'obs_001').status, 'REVIEWED');
+
+  let r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  assert.ok(r.ok, r.error);
+  s = r.state;
+  const caseId = r.data.caseId;
+  let kase = byId(s.cases, caseId);
+  assert.equal(kase.ref, 'DG-0008');
+  assert.equal(kase.status, 'CONFIRMED');
+  assert.equal(kase.priority.factors.length, 6);
+
+  s = run(s, { type: 'CONFIRM_PRIORITY', caseId });
+  s = as(s, 'usr_controller');
+  s = run(s, { type: 'ASSIGN_CREW', caseId, crewId: 'crw_mirfa_a' });
+  const taskId = byId(s.cases, caseId).taskId;
+
+  s = as(s, 'usr_lead_a');
+  for (const to of ['accepted', 'en_route', 'arrived', 'in_progress']) s = run(s, { type: 'TASK_PROGRESS', taskId, to });
+  assert.equal(byId(s.cases, caseId).status, 'IN_PROGRESS');
+
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId, upload: PNG });
+  s = run(s, { type: 'RECORD_QUANTITY', taskId, bags: 4, weightKg: 11.5, method: 'weighed' });
+  s = run(s, { type: 'TASK_PROGRESS', taskId, to: 'completed' });
+  assert.equal(byId(s.cases, caseId).status, 'AWAITING_VERIFICATION');
+
+  s = as(s, 'usr_reviewer');
+  s = run(s, { type: 'VERIFY_CLOSE', caseId, outcome: 'cleared', note: 'Matches after photo' });
+  kase = byId(s.cases, caseId);
+  assert.equal(kase.status, 'CLOSED');
+  assert.equal(kase.verification.evidenceAssetIds.length, 1);
+  assert.equal(byId(s.tasks, taskId).quantity.mode, 'measured');
+
+  const types = s.activity.filter((e) => e.entity === caseId).map((e) => e.type);
+  for (const t of ['CASE_CREATED', 'PRIORITY_CONFIRMED', 'CREW_ASSIGNED', 'AFTER_EVIDENCE_ADDED', 'QUANTITY_RECORDED', 'CASE_CLOSED']) {
+    assert.ok(types.includes(t), `audit has ${t}`);
+  }
+});
+
+test('dispatch never mutates the input state', () => {
+  const s = fresh();
+  const before = JSON.stringify(s);
+  dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'accept' }, { now: at() });
+  assert.equal(JSON.stringify(s), before);
+});
+
+test('roles are enforced in the action handler, not only in the UI', () => {
+  let s = as(fresh(), 'usr_auditor');
+  let r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'accept' }, { now: at() });
+  assert.equal(r.code, 'FORBIDDEN');
+  s = as(s, 'usr_lead_b');
+  r = dispatch(s, { type: 'VERIFY_CLOSE', caseId: 'cas_0007', outcome: 'cleared' }, { now: at() });
+  assert.equal(r.code, 'FORBIDDEN');
+  // A crew lead cannot progress another crew's task.
+  s = as(s, 'usr_lead_a');
+  r = dispatch(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'accepted' }, { now: at() });
+  assert.equal(r.code, 'FORBIDDEN');
+});
+
+test('case creation needs every annotation reviewed and one accepted', () => {
+  let s = fresh();
+  let r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  for (const d of s.detections.filter((x) => x.observationId === 'obs_001')) {
+    s = run(s, { type: 'REVIEW_DETECTION', detectionId: d.id, decision: 'reject', reason: 'not litter' });
+  }
+  r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  assert.match(r.error, /nothing to clean/);
+});
+
+test('reject and relabel require a reason', () => {
+  const s = fresh();
+  let r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'reject', reason: '' }, { now: at() });
+  assert.equal(r.code, 'VALIDATION');
+  r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'relabel', label: 'fishing_net', reason: '' }, { now: at() });
+  assert.equal(r.code, 'VALIDATION');
+  r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'relabel', label: 'fishing_net', reason: 'mesh visible' }, { now: at() });
+  assert.ok(r.ok);
+  assert.equal(byId(r.state.detections, 'det_001_a').label, 'fishing_net');
+});
+
+test('a nearby report is flagged as a possible duplicate and can be linked', () => {
+  let s = reviewAll(fresh(), 'obs_001');
+  let r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  s = r.state;
+  const caseId = r.data.caseId;
+  s = reviewAll(s, 'obs_002');
+  r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_002' }, { now: at() });
+  assert.equal(r.code, 'POSSIBLE_DUPLICATE');
+  assert.equal(r.details.caseId, caseId);
+  s = run(s, { type: 'LINK_DUPLICATE', observationId: 'obs_002', caseId });
+  assert.deepEqual(byId(s.cases, caseId).observationIds, ['obs_001', 'obs_002']);
+  assert.ok(DUPLICATE_RADIUS_M > 0);
+  // Linking twice is refused (double-submit safety).
+  r = dispatch(s, { type: 'LINK_DUPLICATE', observationId: 'obs_002', caseId }, { now: at() });
+  assert.equal(r.ok, false);
+});
+
+test('crew capacity and shift are enforced', () => {
+  let s = reviewAll(fresh(), 'obs_001');
+  const r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  s = run(r.state, { type: 'CONFIRM_PRIORITY', caseId: r.data.caseId });
+  s = as(s, 'usr_controller');
+  // Crew B already has DG-0007 and capacity 1.
+  let a = dispatch(s, { type: 'ASSIGN_CREW', caseId: r.data.caseId, crewId: 'crw_mirfa_b' }, { now: at() });
+  assert.equal(a.code, 'CAPACITY');
+  a = dispatch(s, { type: 'ASSIGN_CREW', caseId: r.data.caseId, crewId: 'crw_mirfa_c' }, { now: at() });
+  assert.equal(a.code, 'CAPACITY');
+  const sugg = crewSuggestions(s, r.data.caseId);
+  assert.equal(sugg[0].crew.id, 'crw_mirfa_a');
+  assert.equal(sugg[0].blocked, null);
+});
+
+test('assigning before confirming priority is refused', () => {
+  let s = reviewAll(fresh(), 'obs_001');
+  const r = dispatch(s, { type: 'CREATE_CASE', observationId: 'obs_001' }, { now: at() });
+  s = as(r.state, 'usr_controller');
+  const a = dispatch(s, { type: 'ASSIGN_CREW', caseId: r.data.caseId, crewId: 'crw_mirfa_a' }, { now: at() });
+  assert.equal(a.code, 'STATE');
+});
+
+test('task cannot complete without after evidence or an exception, and cannot skip steps', () => {
+  let s = as(fresh(), 'usr_lead_b');
+  let r = dispatch(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'arrived' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  for (const to of ['accepted', 'en_route', 'arrived', 'in_progress']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  r = dispatch(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'completed' }, { now: at() });
+  assert.equal(r.code, 'EVIDENCE');
+  s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'completed', exceptionReason: 'Tide came in, area unsafe' });
+  // Closing without after evidence also needs an explicit exception.
+  s = as(s, 'usr_reviewer');
+  r = dispatch(s, { type: 'VERIFY_CLOSE', caseId: 'cas_0007', outcome: 'cleared' }, { now: at() });
+  assert.equal(r.code, 'EVIDENCE');
+  s = run(s, { type: 'RETURN_TO_FIELD', caseId: 'cas_0007', reason: 'Please return at low tide' });
+  assert.equal(byId(s.cases, 'cas_0007').status, 'IN_PROGRESS');
+});
+
+test('estimated quantities are not recorded as measured', () => {
+  let s = as(fresh(), 'usr_lead_b');
+  for (const to of ['accepted', 'en_route', 'arrived']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  s = run(s, { type: 'RECORD_QUANTITY', taskId: 'tsk_0007', bags: 3, weightKg: null, method: 'estimated' });
+  assert.equal(byId(s.tasks, 'tsk_0007').quantity.mode, 'proposed');
+  const r = dispatch(s, { type: 'RECORD_QUANTITY', taskId: 'tsk_0007', bags: 3, method: 'weighed' }, { now: at() });
+  assert.equal(r.code, 'VALIDATION');
+});
+
+test('uploads are validated by type, header and size', () => {
+  let s = as(fresh(), 'usr_worker_a');
+  const bad = [
+    { ...PNG, mime: 'image/svg+xml', dataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    { ...PNG, mime: 'image/jpeg' },
+    { ...PNG, bytes: 5_000_000 },
+  ];
+  for (const upload of bad) {
+    const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload }, { now: at() });
+    assert.equal(r.code, 'VALIDATION');
+  }
+  const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload: PNG }, { now: at() });
+  assert.ok(r.ok);
+  assert.equal(byId(r.state.observations, r.data.observationId).sourceMode, 'measured');
+});
+
+test('a new field report can be annotated, reviewed and turned into a case', () => {
+  let s = as(fresh(), 'usr_worker_a');
+  let r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Bottles by corniche bench', zoneId: 'zn_mirfa_corniche_west', upload: PNG }, { now: at() });
+  s = as(r.state, 'usr_reviewer');
+  const obsId = r.data.observationId;
+  r = dispatch(s, { type: 'ADD_ANNOTATION', observationId: obsId, bbox: [0.2, 0.2, 0.205, 0.4] }, { now: at() });
+  assert.equal(r.code, 'VALIDATION', 'a sliver box is refused');
+  r = dispatch(s, { type: 'ADD_ANNOTATION', observationId: obsId, bbox: [0.2, 0.2, 0.45, 0.4], label: 'bottles' }, { now: at() });
+  assert.ok(r.ok, r.error);
+  s = run(r.state, { type: 'REVIEW_DETECTION', detectionId: r.data.detectionId, decision: 'accept' });
+  r = dispatch(s, { type: 'CREATE_CASE', observationId: obsId }, { now: at() });
+  assert.ok(r.ok, r.error);
+  const p = byId(r.state.cases, r.data.caseId).priority;
+  assert.equal(p.factors.find((f) => f.key === 'evidenceQuality').mode, 'measured');
+});
+
+test('priority: weights sum to 100 and contributions add up to the score', () => {
+  const total = Object.values(PRIORITY_WEIGHTS).reduce((a, b) => a + b, 0);
+  assert.equal(total, 100);
+  const s = fresh();
+  const p = byId(s.cases, 'cas_0007').priority;
+  const sum = p.factors.reduce((a, f) => a + f.contribution, 0);
+  assert.equal(p.score, Math.round(sum));
+  assert.match(p.explanation, /priority/);
+});
+
+test('priority: lower evidence quality and no exposure lower the score', () => {
+  const base = {
+    acceptedDetections: [{ areaFraction: 0.03 }, { areaFraction: 0.02 }],
+    zone: { id: 'z', name: 'Z', publicExposure: 0.9, habitatSensitivity: 0.5 },
+    sourceMode: 'measured', history: [], accessWindow: { closesInHours: 24 }, now: T0,
+  };
+  const hi = computePriority(base);
+  const lo = computePriority({ ...base, sourceMode: 'synthetic', zone: { ...base.zone, publicExposure: 0 } });
+  assert.ok(hi.score > lo.score);
+  const none = computePriority({ ...base, accessWindow: null });
+  assert.equal(none.factors.find((f) => f.key === 'accessWindow').mode, 'missing');
+});
+
+test('reset is deterministic', () => {
+  assert.equal(JSON.stringify(createInitialState(fixture, T0)), JSON.stringify(createInitialState(fixture, T0)));
+});
