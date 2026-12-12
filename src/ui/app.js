@@ -341,7 +341,7 @@ function viewCase(s, id) {
       <dt>Crew</dt><dd>${crew?.name}</dd>
       <dt>Status</dt><dd>${statusChip(task.status, TASK_STATUS_LABEL[task.status])}</dd>
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
-      <dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>
+      <dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>
       ${task.completionException ? html`<dt>Exception</dt><dd>${task.completionException}</dd>` : ''}
       ${task.returnedReason ? html`<dt>Returned</dt><dd>${task.returnedReason}</dd>` : ''}
     </dl></div></div>` : '';

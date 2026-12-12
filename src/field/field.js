@@ -105,7 +105,7 @@ function viewTask(s, id) {
       </section>
 
       <section class="f-sec"><h3>Quantity removed</h3>
-        ${t.quantity ? html`<div class="f-q">${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''} <span class="f-meta">(${t.quantity.method})</span> ${modeChip(t.quantity.mode)}</div>` : html`<div class="f-meta">Not recorded.</div>`}
+        ${t.quantity ? html`<div class="f-q">${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''} <span class="f-meta">(${t.quantity.method === 'estimated' ? 'estimate, not measured' : t.quantity.method})</span> ${modeChip(t.quantity.mode)}</div>` : html`<div class="f-meta">Not recorded.</div>`}
         ${canEvidence ? html`<button type="button" class="f-btn secondary" data-qty="${t.id}">${t.quantity ? 'Update quantity' : 'Record quantity'}</button>` : ''}
       </section>
     </main>`;
