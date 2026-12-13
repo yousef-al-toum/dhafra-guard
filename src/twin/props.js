@@ -6,11 +6,84 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
 import { TILE, VEX } from './geo.js';
 import { rng, fbm } from './noise.js';
 import { ringDistance } from './coast.js';
 
 const K = 1.4; // props are drawn a little larger than life so they read at map scale
+
+// ---------- model files (see assets/twin/MANIFEST.json) ----------
+export const MODEL_DIR = 'assets/twin/models/';
+const PALM_MODELS = [
+  { url: `${MODEL_DIR}palm-a.glb`, height: 9.5 }, // "Palm Tree" by Quaternius, CC0
+  { url: `${MODEL_DIR}palm-b.glb`, height: 10.5 }, // "Palm Tree" by Quaternius, CC0
+];
+
+const modelCache = new Map();
+let gltfLoader = null;
+
+/**
+ * Load a GLB once. Resolves to [{ geometry, material }] with every mesh baked
+ * into model space and merged into one geometry per material, or to null if
+ * the file cannot be loaded. Callers clone what they keep.
+ */
+export function loadModelParts(url) {
+  if (!modelCache.has(url)) {
+    modelCache.set(url, new Promise((resolve) => {
+      gltfLoader ??= new GLTFLoader();
+      gltfLoader.load(url, (gltf) => {
+        try {
+          gltf.scene.updateMatrixWorld(true);
+          const byMat = new Map();
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh || Array.isArray(o.material)) return;
+            let g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+            for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+            if (!byMat.has(o.material)) byMat.set(o.material, []);
+            byMat.get(o.material).push(g);
+          });
+          const parts = [];
+          for (const [material, list] of byMat) {
+            const indexed = list.every((g) => g.index);
+            const geos = indexed ? list : list.map((g) => (g.index ? g.toNonIndexed() : g));
+            const geometry = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+            if (geometry) parts.push({ geometry, material });
+          }
+          resolve(parts.length ? parts : null);
+        } catch {
+          resolve(null);
+        }
+      }, undefined, () => resolve(null));
+    }));
+  }
+  return modelCache.get(url);
+}
+
+/**
+ * Material for a low-poly model under the HDRI: no metal (the source files ask
+ * for 0.4, which turns the atlas dark under image-based lighting), soft
+ * roughness, and a small desaturation so the flat atlas colours sit with the
+ * satellite ground instead of looking like a cartoon.
+ */
+export function modelMaterial(src, { saturation = 0.78, envMapIntensity = 0.55, roughness = 0.9, side = THREE.FrontSide } = {}) {
+  const m = new THREE.MeshStandardMaterial({
+    map: src.map ?? null,
+    color: src.color ?? new THREE.Color('#FFFFFF'),
+    roughness,
+    metalness: 0,
+    envMapIntensity,
+    side,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uSaturation = { value: saturation };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uSaturation;\nvoid main() {')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, uSaturation);');
+  };
+  m.customProgramCacheKey = () => `model-desat-${saturation}`;
+  return m;
+}
 
 // ---------- geometry helpers ----------
 function colourise(geo, hex) {
@@ -176,6 +249,21 @@ function palmGeometry(r) {
   }));
   g.computeVertexNormals();
   return g;
+}
+
+/** Centre of the trunk foot: mean x and z of the lowest 3 percent of vertices. */
+function trunkBase(parts, box) {
+  const cut = box.min.y + (box.max.y - box.min.y) * 0.03;
+  let x = 0;
+  let z = 0;
+  let n = 0;
+  for (const { geometry } of parts) {
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) <= cut) { x += p.getX(i); z += p.getZ(i); n++; }
+    }
+  }
+  return n ? { x: x / n, z: z / n } : box.getCenter(new THREE.Vector3());
 }
 
 /** Rounded lumpy canopy made of a few jittered blobs. */
@@ -393,8 +481,44 @@ export function buildProps({ field, osm, coast, quality = 1 }) {
   owned.push(palmMat);
   const palms = palmSpots.filter((p) => inTile(p.e, p.n, 30) && shore(p.e, p.n) > 8 && occ.free(p.e, p.n) !== false && r() < quality);
   const variants = [0, 1, 2].map(() => palmGeometry(r));
-  variants.forEach((g, vi) => instanced(g, palmMat, palms.filter((_, i) => i % 3 === vi).map((p) => ({ ...p, yaw: r() * Math.PI * 2, s: p.s * K * 1.15, y: ground(p.e, p.n) - 0.3 })),
-    () => new THREE.Color().setHSL(0.1, 0.05, 0.92 + r() * 0.08), 'palms'));
+  const codePalms = variants.map((g, vi) => instanced(g, palmMat, palms.filter((_, i) => i % 3 === vi).map((p) => ({ ...p, yaw: r() * Math.PI * 2, s: p.s * K * 1.15, y: ground(p.e, p.n) - 0.3 })),
+    () => new THREE.Color().setHSL(0.1, 0.05, 0.92 + r() * 0.08), 'palms')).filter(Boolean);
+
+  // Model palms replace the code palms once both files have loaded. A separate
+  // random stream keeps every other placement in the scene unchanged.
+  const pr = rng(31121);
+  const palmPlan = palms.map((p, i) => ({ e: p.e, n: p.n, y: ground(p.e, p.n) - 0.2, v: i % PALM_MODELS.length, yaw: pr() * Math.PI * 2, s: 0.85 + pr() * 0.35, tone: 0.9 + pr() * 0.1 }));
+  let disposed = false;
+  const ready = palms.length ? Promise.all(PALM_MODELS.map((m) => loadModelParts(m.url))).then((models) => {
+    if (disposed || models.some((m) => !m)) return false;
+    // Both palm files embed the same atlas: one material (and one texture
+    // upload) serves every variant. The second copy is dropped.
+    const palmModelMat = modelMaterial(models[0][0].material, { side: THREE.DoubleSide });
+    owned.push(palmModelMat);
+    models.slice(1).forEach((parts) => parts.forEach((pt) => { if (pt.material.map !== palmModelMat.map) pt.material.map?.dispose(); }));
+    models.forEach((parts, vi) => {
+      const list = palmPlan.filter((p) => p.v === vi);
+      if (!list.length) return;
+      // Normalise: trunk base at the origin, total height from PALM_MODELS.
+      const box = new THREE.Box3();
+      parts.forEach((pt) => box.union(new THREE.Box3().setFromBufferAttribute(pt.geometry.attributes.position)));
+      const k = PALM_MODELS[vi].height / (box.max.y - box.min.y);
+      const base = trunkBase(parts, box);
+      for (const pt of parts) {
+        const geo = pt.geometry.clone();
+        geo.translate(-base.x, -box.min.y, -base.z);
+        geo.scale(k, k, k);
+        const mesh = instanced(geo, palmModelMat, list, (it) => new THREE.Color().setHSL(0.12, 0.08, it.tone), 'palms-model');
+        // The shadow map is static: ask for one refresh so the new trunks cast.
+        mesh.onBeforeRender = (renderer) => {
+          renderer.shadowMap.needsUpdate = true;
+          mesh.onBeforeRender = () => {};
+        };
+      }
+    });
+    codePalms.forEach((m) => (m.visible = false));
+    return true;
+  }) : Promise.resolve(false);
 
   // Mangroves (grey mangrove, Avicennia marina) in and around the OSM wetland.
   const mangroveSpots = [];
@@ -487,5 +611,6 @@ export function buildProps({ field, osm, coast, quality = 1 }) {
     shrubs: shrubSpots.length,
     umbrellas: Math.min(90, umbrellaSpots.length),
   };
-  return { group, counts, dispose: () => owned.forEach((o) => o.dispose?.()) };
+  // ready resolves to true once the model palms are in the scene.
+  return { group, counts, ready, dispose: () => { disposed = true; owned.forEach((o) => o.dispose?.()); } };
 }

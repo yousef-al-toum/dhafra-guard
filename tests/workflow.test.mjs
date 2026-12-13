@@ -247,3 +247,26 @@ test('priority: lower evidence quality and no exposure lower the score', () => {
 test('reset is deterministic', () => {
   assert.equal(JSON.stringify(createInitialState(fixture, T0)), JSON.stringify(createInitialState(fixture, T0)));
 });
+
+test('evidence chain: crew phone photo, then a drone re-check, both kept at closure', () => {
+  let s = as(fresh(), 'usr_lead_b');
+  for (const to of ['accepted', 'en_route', 'arrived', 'in_progress']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId: 'tsk_0007', syntheticAfterOf: true });
+  const phone = byId(s.assets, byId(s.tasks, 'tsk_0007').afterAssetIds[0]);
+  assert.equal(phone.assetClass, 'CREW_PHONE_SCENARIO');
+  assert.match(phone.src, /-phone\.jpg$/);
+  s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'completed' });
+  // A crew lead cannot order the drone back; a reviewer can, once.
+  let r = dispatch(s, { type: 'REQUEST_DRONE_RECHECK', caseId: 'cas_0007' }, { now: at() });
+  assert.equal(r.ok, false);
+  s = as(s, 'usr_reviewer');
+  s = run(s, { type: 'REQUEST_DRONE_RECHECK', caseId: 'cas_0007' });
+  const k = byId(s.cases, 'cas_0007');
+  const re = byId(s.assets, k.recheckAssetIds[0]);
+  assert.equal(re.assetClass, 'DRONE_RECHECK');
+  assert.match(re.src, /-clean\.jpg$/);
+  r = dispatch(s, { type: 'REQUEST_DRONE_RECHECK', caseId: 'cas_0007' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  s = run(s, { type: 'VERIFY_CLOSE', caseId: 'cas_0007', outcome: 'cleared', note: 'Phone and drone agree' });
+  assert.deepEqual(byId(s.cases, 'cas_0007').verification.evidenceAssetIds, [phone.id, re.id]);
+});

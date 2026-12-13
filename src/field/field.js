@@ -373,7 +373,7 @@ function viewTask(s, id) {
       </div>
       ${canEvidence ? html`<label class="fx-btn ghost" for="photo">${icon('camera')} Take or attach after photo</label>
         <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-task="${t.id}">
-        <button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the reference after image</button>` : ''}
+        <button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the scenario phone photo</button>` : ''}
     </section>
 
     <section class="fx-card" aria-labelledby="qH">
@@ -551,7 +551,7 @@ async function onClick(e) {
   }
   const demo = t.closest('[data-demo-after]');
   if (demo) {
-    reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'Reference after image added (labelled as not a field photo).');
+    reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'After photo added from the crew phone.');
     return;
   }
   const qty = t.closest('[data-qty]');

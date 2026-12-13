@@ -445,15 +445,25 @@ function viewCase(s, id) {
   const stepper = html`<div class="stepper" aria-label="Case progress">${STEPS.map(([st, l, sub], i) => html`<div class="step ${k.status === 'ON_HOLD' ? '' : i < idx ? 'done' : i === idx ? 'now' : ''}"><b>${i < idx ? '✓ ' : ''}${l}</b>${sub}</div>`)}</div>`;
 
   const afterAssets = (task?.afterAssetIds ?? []).map((aid) => byId(s.assets, aid));
-  const evidence = html`<div class="card"><div class="card-h"><h3>Before and after</h3><span class="meta">${k.observationIds.length} linked observation${k.observationIds.length === 1 ? '' : 's'}</span></div><div class="card-b">
-    <div class="compare">
-      <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}
-        <figcaption>Before · <a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> ${modeChip(primaryObs.sourceMode)}</figcaption></figure>
-      <figure>${afterAssets.length ? html`<div class="evidence"><div class="media ${afterAssets[0].kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(afterAssets[0])}">${assetMedia(afterAssets[0])}</div>
-          <div class="evidence-bar"><span class="disclose">${ASSET_CLASS_LABEL[afterAssets[0].assetClass]}</span><span>${fmtTime(afterAssets[0].capturedAt)}</span></div></div>
-        <figcaption>After · ${afterAssets[0].kind === 'upload' ? modeChip('measured') : modeChip('synthetic')} ${afterAssets.length > 1 ? html`+${afterAssets.length - 1} more` : ''}</figcaption>`
-        : html`<div class="thumb-scene" style="display:grid;place-items:center;background:var(--sand-200)"><div class="empty"><strong>No after evidence yet</strong>The field crew adds it from the field app.</div></div><figcaption>After</figcaption>`}</figure>
-    </div>
+  const recheck = (k.recheckAssetIds ?? []).map((aid) => byId(s.assets, aid)).filter(Boolean)[0];
+  const phone = afterAssets.find((a) => a?.assetClass === 'CREW_PHONE_SCENARIO') ?? afterAssets[0];
+  const shot = (a, who, how) => html`<div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${assetMedia(a)}</div>
+      <div class="evidence-bar"><span class="disclose">${who}</span><span>${fmtTime(a.capturedAt)}</span></div></div><div class="chain-how">${how}</div>`;
+  const pending = (title, sub) => html`<div class="chain-empty"><strong>${title}</strong><span>${sub}</span></div>`;
+  const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
+  const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then crew on the ground, then drone again</span></div><div class="card-b">
+    <ol class="chain">
+      <li class="chain-step done"><div class="chain-h"><b>1</b><span>Drone detection</span><em>${byId(s.assets, primaryObs.evidenceAssetId)?.feed ?? 'Aerial'} · from above</em></div>
+        <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}</figure>
+        <div class="chain-how"><a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> · reviewed regions shown</div></li>
+      <li class="chain-step ${phone ? 'done' : ''}"><div class="chain-h"><b>2</b><span>Crew photo after clean-up</span><em>Phone · ground level</em></div>
+        ${phone ? shot(phone, phone.kind === 'upload' ? 'Field photo' : ASSET_CLASS_LABEL[phone.assetClass] ?? 'After photo', `${byId(s.users, phone.uploadedBy)?.name ?? 'Crew'} · ${crew?.name ?? ''}${task?.quantity ? ` · ${task.quantity.bags} bags` : ''}`)
+          : pending('Waiting for the crew', 'The crew lead adds a phone photo from the field app.')}</li>
+      <li class="chain-step ${recheck ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Drone re-check</span><em>${recheck?.feed ?? 'Aerial'} · same angle as step 1</em></div>
+        ${recheck ? shot(recheck, 'Drone re-check', 'Compare with step 1: same frame, cleaned shoreline')
+          : canRecheck ? html`<div class="chain-empty"><strong>Confirm from above</strong><span>Send the drone back over the same spot before closing.</span><button class="btn sm primary" data-action="recheck" data-id="${k.id}">Request drone re-check</button></div>`
+          : pending('After the crew photo', 'A reviewer sends the drone back over the site.')}</li>
+    </ol>
     ${k.observationIds.length > 1 ? html`<div class="small" style="margin-top:10px">Also linked: ${k.observationIds.slice(1).map((oid) => html`<a href="#/observations/${oid}">${oid}</a> `)}(duplicate reports)</div>` : ''}
   </div></div>`;
 
@@ -624,6 +634,9 @@ async function onAction(btn) {
   } else if (a === 'assign') {
     const crew = byId(s.crews, btn.dataset.crew);
     reportResult(act({ type: 'ASSIGN_CREW', caseId: id, crewId: crew.id }), `Assigned to ${crew.name}. The task is now in their field app.`);
+  } else if (a === 'recheck') {
+    const k = byId(s.cases, id);
+    reportResult(act({ type: 'REQUEST_DRONE_RECHECK', caseId: id }), `${k.ref}: drone re-check added to the evidence chain.`);
   } else if (a === 'verify') {
     const k = byId(s.cases, id);
     const task = taskOfCase(s, id);

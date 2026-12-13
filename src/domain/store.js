@@ -433,6 +433,29 @@ const HANDLERS = {
     return { ok: true, event };
   },
 
+  /** A reviewer sends the drone back over the cleaned site; the re-check joins the evidence chain. */
+  REQUEST_DRONE_RECHECK(s, a, { now, user }) {
+    const g = guard(user, 'REQUEST_DRONE_RECHECK', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (kase.status !== 'AWAITING_VERIFICATION') return fail('STATE', `${kase.ref} is not awaiting verification.`);
+    if ((kase.recheckAssetIds ?? []).length) return fail('STATE', 'A drone re-check is already attached.');
+    const obs = byId(s.observations, kase.observationIds[0]);
+    const before = byId(s.assets, obs?.evidenceAssetId);
+    if (!before?.afterSrc) return fail('STATE', 'No drone covers this site yet.', { suggestion: 'Verify from the crew photo, or return the task to the field.' });
+    const assetId = nextId(s, 'asset', 'ast_recheck_');
+    s.assets.push({
+      id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: 'DRONE_RECHECK', src: before.afterSrc,
+      width: before.width, height: before.height, regions: [], feed: before.feed,
+      caption: `Drone re-check from above (${before.feed ?? 'UAV'}), same angle as the first capture.`,
+      location: obs.location?.coordinates ?? null, capturedAt: now, uploadedBy: user.id,
+    });
+    kase.recheckAssetIds = [assetId];
+    const event = logEvent(s, now, user.id, 'DRONE_RECHECK', kase.id, `${kase.ref}: ${before.feed ?? 'drone'} re-checked the site from above, same angle as the first capture.`);
+    return { ok: true, event, data: { assetId } };
+  },
+
   ADD_FIELD_EVIDENCE(s, a, { now, user }) {
     const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
     if (g) return g;
@@ -454,15 +477,19 @@ const HANDLERS = {
       const kase = byId(s.cases, task.caseId);
       const obs = byId(s.observations, kase.observationIds[0]);
       const before = byId(s.assets, obs.evidenceAssetId);
-      if (before?.kind === 'aerial_image' && before.afterSrc) {
+      if (before?.kind === 'aerial_image' && (before.phoneAfterSrc || before.afterSrc)) {
+        // Scenario phone shot: the crew lead photographs the cleaned site at ground level.
+        const phone = Boolean(before.phoneAfterSrc);
         s.assets.push({
-          id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: before.assetClass, src: before.afterSrc,
-          width: before.width, height: before.height, regions: [], caption: 'Reference after image (AI-generated, for testers without a camera).',
-          capturedAt: now, uploadedBy: user.id,
+          id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: phone ? 'CREW_PHONE_SCENARIO' : before.assetClass,
+          src: phone ? before.phoneAfterSrc : before.afterSrc, width: 1376, height: 768, regions: [],
+          caption: phone ? 'Crew phone photo after clean-up, taken at ground level.' : 'Reference after image.',
+          capture: phone ? { device: 'Crew phone', view: 'Ground level' } : null,
+          location: obs.location?.coordinates ?? null, capturedAt: now, uploadedBy: user.id,
         });
         task.afterAssetIds.push(assetId);
         const k = byId(s.cases, task.caseId);
-        const ev = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', k.id, `${k.ref}: after evidence added (reference image).`);
+        const ev = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', k.id, `${k.ref}: ${phone ? 'crew phone photo of the cleaned site added (ground level)' : 'after evidence added (reference image)'}.`);
         return { ok: true, event: ev, data: { assetId } };
       }
       if (!before?.scene) return fail('STATE', 'No reference after image for this site. Upload a photo instead.');
@@ -526,7 +553,7 @@ const HANDLERS = {
     if (a.outcome === 'not_cleared' && (a.note ?? '').trim().length < 5) return fail('VALIDATION', 'Explain why the site was not cleared.');
     kase.verification = {
       by: user.id, at: now, outcome: a.outcome, note: (a.note ?? '').trim(),
-      evidenceAssetIds: task ? [...task.afterAssetIds] : [], exceptionReason: hasAfter ? null : exception,
+      evidenceAssetIds: [...(task ? task.afterAssetIds : []), ...(kase.recheckAssetIds ?? [])], exceptionReason: hasAfter ? null : exception,
     };
     kase.outcome = a.outcome;
     kase.status = 'CLOSED';

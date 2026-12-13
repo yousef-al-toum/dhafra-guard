@@ -40,6 +40,8 @@ export const ASSET_CLASS_LABEL = {
   CODE_GENERATED_ILLUSTRATION: 'Synthetic scene (illustrative, generated in code)',
   TEAM_CAPTURED: 'Photo captured in this app',
   AI_GENERATED_ILLUSTRATION: 'AI-generated illustration',
+  CREW_PHONE_SCENARIO: 'Crew phone photo, ground level',
+  DRONE_RECHECK: 'Drone re-check from above',
   AI_GENERATED_AERIAL: 'AI-generated aerial image',
   AUTHENTIC_PUBLIC_SOURCE: 'Public source media',
 };

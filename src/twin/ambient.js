@@ -3,6 +3,11 @@
 // Decorative only; these are not tracked vessels or wildlife counts.
 
 import * as THREE from 'three';
+import { MODEL_DIR, loadModelParts, modelMaterial } from './props.js';
+
+const BOAT_URL = `${MODEL_DIR}boat.glb`; // "Boat" by Pixel, CC BY 3.0, via Poly Pizza
+const BOAT_LENGTH = 8; // metres, bow to stern
+const BOAT_BOW = 1; // the model's bow points along +z; the code boats sail toward -z
 
 /** Boat hull: pointed bow at -z, square stern at +z, with a gentle sheer. */
 function boatHull() {
@@ -80,13 +85,14 @@ export function createAmbient({ seaAt = null, moorings = [], birdCentre = [2400,
   }).slice(0, 4);
   const boats = routes.map((r) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(hullGeo, hullMat), new THREE.Mesh(stripeGeo, trimMat), new THREE.Mesh(cabinGeo, cabinMat), new THREE.Mesh(wakeGeo, wakeMat));
+    const wake = new THREE.Mesh(wakeGeo, wakeMat);
+    g.add(new THREE.Mesh(hullGeo, hullMat), new THREE.Mesh(stripeGeo, trimMat), new THREE.Mesh(cabinGeo, cabinMat), wake);
     g.scale.setScalar(1.6);
     group.add(g);
     const a = new THREE.Vector3(r.from[0], 0, -r.from[1]);
     const b = new THREE.Vector3(r.to[0], 0, -r.to[1]);
     g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI;
-    return { g, a, b, len: a.distanceTo(b), ...r };
+    return { g, wake, a, b, len: a.distanceTo(b), ...r };
   });
 
   // Moored boats in the OSM marinas.
@@ -98,6 +104,54 @@ export function createAmbient({ seaAt = null, moorings = [], birdCentre = [2400,
     g.rotation.y = m.yaw;
     group.add(g);
     boats.push({ g, moored: true, phase: m.e * 0.01 });
+  }
+
+  // Model boats: one InstancedMesh per material, driven from the boat groups
+  // above (which keep their routes and bobbing). The code meshes stay as the
+  // fallback until the model has loaded, or if it fails to.
+  let modelMeshes = [];
+  let disposed = false;
+  const m4 = new THREE.Matrix4();
+  const one = new THREE.Vector3(1, 1, 1);
+  const ready = boats.length ? loadModelParts(BOAT_URL).then((parts) => {
+    if (disposed || !parts) return false;
+    const box = new THREE.Box3();
+    parts.forEach((pt) => box.union(new THREE.Box3().setFromBufferAttribute(pt.geometry.attributes.position)));
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    const k = BOAT_LENGTH / size.z;
+    // Waterline: about a third of the hull below the surface. The groups sit
+    // 0.4 below the water level, so lift by that much.
+    const lift = 0.4 - size.y * k * 0.35;
+    modelMeshes = parts.map((pt) => {
+      const geo = track(pt.geometry.clone());
+      geo.translate(-centre.x, -box.min.y, -centre.z);
+      if (BOAT_BOW > 0) geo.rotateY(Math.PI);
+      geo.scale(k, k, k);
+      geo.translate(0, lift, 0);
+      const mat = track(modelMaterial(pt.material, { saturation: 0.85, envMapIntensity: 0.7, roughness: 0.6 }));
+      const mesh = new THREE.InstancedMesh(geo, mat, boats.length);
+      mesh.frustumCulled = false; // instances move across the whole tile
+      mesh.name = 'boats-model';
+      group.add(mesh);
+      return mesh;
+    });
+    for (const b of boats) {
+      b.g.children.forEach((c) => { if (c !== b.wake) c.visible = false; });
+      // Shorter, narrower wake for the smaller hull.
+      if (b.wake) b.wake.scale.set(0.35, 1, 0.35);
+    }
+    syncModels();
+    return true;
+  }) : Promise.resolve(false);
+
+  function syncModels() {
+    if (!modelMeshes.length) return;
+    boats.forEach((b, i) => {
+      m4.compose(b.g.position, b.g.quaternion, one);
+      for (const mesh of modelMeshes) mesh.setMatrixAt(i, m4);
+    });
+    for (const mesh of modelMeshes) mesh.instanceMatrix.needsUpdate = true;
   }
 
   // Birds: thin chevrons circling over the flats.
@@ -125,6 +179,7 @@ export function createAmbient({ seaAt = null, moorings = [], birdCentre = [2400,
       b.g.position.lerpVectors(b.a, b.b, u);
       b.g.position.y = level - 0.4 + Math.sin(t * 1.3 + b.phase * 9) * 0.6;
     }
+    syncModels();
     for (const b of birds) {
       const a = t * 0.12 + b.phase;
       b.m.position.set(b.cx + Math.cos(a) * b.r, b.h + Math.sin(t * 0.7 + b.phase) * 8, b.cz + Math.sin(a) * b.r);
@@ -134,8 +189,9 @@ export function createAmbient({ seaAt = null, moorings = [], birdCentre = [2400,
   }
 
   function dispose() {
+    disposed = true;
     owned.forEach((o) => o.dispose?.());
   }
 
-  return { group, update, setLevel, dispose };
+  return { group, update, setLevel, dispose, ready };
 }
