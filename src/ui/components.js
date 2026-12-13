@@ -10,7 +10,7 @@ export const MODE_LABEL = {
   measured: 'Measured',
   published: 'Published',
   replayed: 'Replayed',
-  synthetic: 'Synthetic',
+  synthetic: 'Training footage',
   forecast: 'Forecast',
   proposed: 'Proposed',
   model_output: 'Model output',
@@ -21,6 +21,7 @@ export const MODE_LABEL = {
 };
 
 export function modeChip(mode, title) {
+  if (mode === 'synthetic') return ''; // the source name already says training footage
   return html`<span class="mode mode-${mode}" title="${title ?? `Data mode: ${MODE_LABEL[mode] ?? mode}`}">${MODE_LABEL[mode] ?? humanise(mode)}</span>`;
 }
 
