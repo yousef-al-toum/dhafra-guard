@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import { ZONE_SHAPES } from './zones.js';
 import { toLocal, VEX } from './geo.js';
+import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
+
+const MODEL_URL = 'assets/models/drone.glb'; // quadcopter model, see docs/DATA_PROVENANCE.md
+const SPAN = 38; // rotor-to-rotor span in scene units
 
 const ALT = 150; // scene units above the datum
 const SPEED = 55; // scene units per second along the path
@@ -59,6 +63,36 @@ export function createDrone({ field, labels }) {
   lamp.position.set(0, -2.6, 7);
   body.add(lamp);
   group.add(body);
+
+  // Swap the simple placeholder for the textured model once it has loaded.
+  // If loading fails the placeholder stays, so the twin still works.
+  const placeholder = [...body.children];
+  let disposed = false;
+  new GLTFLoader().load(MODEL_URL, (gltf) => {
+    if (disposed) return;
+    const model = gltf.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    const k = SPAN / Math.max(size.x, size.z);
+    model.position.set(-centre.x * k, -centre.y * k, -centre.z * k);
+    model.scale.setScalar(k);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      const m = o.material;
+      if (m && 'envMapIntensity' in m) { m.roughness = Math.min(m.roughness ?? 1, 0.7); m.metalness = Math.min(m.metalness ?? 0, 0.3); }
+      owned.push(o.geometry, m, ...Object.values(m ?? {}).filter((v) => v?.isTexture));
+    });
+    const pivot = new THREE.Group();
+    pivot.add(model);
+    const fill = new THREE.PointLight('#ffffff', 2.2, SPAN * 6, 1.4);
+    fill.position.set(0, SPAN, SPAN * 0.6);
+    pivot.add(fill);
+    placeholder.forEach((c) => (c.visible = false));
+    lamp.visible = true; // keep the small status light under the nose
+    body.add(pivot);
+  }, undefined, () => { /* keep the placeholder */ });
 
   // Scan footprint cone (apex at the drone) and a soft ring on the ground.
   const coneGeo = track(new THREE.ConeGeometry(1, 1, 40, 1, true));
@@ -135,6 +169,7 @@ export function createDrone({ field, labels }) {
   }
 
   function dispose() {
+    disposed = true;
     setZone(null);
     owned.forEach((o) => o.dispose?.());
   }

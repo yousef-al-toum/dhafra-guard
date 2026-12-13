@@ -11,3 +11,4 @@
 
 ## B-new (13 Dec): licence of Magnific-generated media in a public repo
 Generated stills and clips come from the founder's paid Magnific/Freepik account. Their licence allows commercial use, but may not allow redistribution of the files themselves in a public repository. Founder to confirm before the public push (also applies to any Magnific 3D models from other projects).
+**Resolved 13 Dec:** the founder confirmed the licence is fine for the public repo.

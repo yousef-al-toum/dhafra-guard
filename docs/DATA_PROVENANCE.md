@@ -9,6 +9,7 @@
 | Drone clips | `video/*-long.mp4` | 5 s seed clips plus stills, cut and moved locally with ffmpeg | As above | Feed tiles |
 | Open real media | `assets/media/open/` | EOX Sentinel-2 cloudless 2016, NASA, Wikimedia Commons | CC BY 4.0, PD, CC0, CC BY, CC BY-SA; one row per file in `MANIFEST.json` | Real places with attribution |
 | Geodata | `data/geo/*.geojson` | OpenStreetMap via Overpass | ODbL 1.0 | Twin and maps |
-| Fonts and 3D | `vendor/fonts/poppins`, `vendor/three` | Google Fonts, three.js r170 | OFL 1.1, MIT | n/a |
+| Drone model | `assets/models/drone.glb` (7.2 MB, 50k triangles) | Founder's own Magnific generation (image to 3D with Tripo, decimated), from the founder's LevelUp project, 9 Dec 2026 | Founder's Magnific plan; cleared for this public repo by the founder on 13 Dec | Planned survey drone in the twin |
+| Fonts and 3D | `vendor/fonts/poppins`, `vendor/three` (core, OrbitControls, GLTFLoader, BufferGeometryUtils) | Google Fonts, three.js r170 | OFL 1.1, MIT | n/a |
 
 Prompts for every generated shot: the team's media shot list. Raw downloads are kept outside the repo.
