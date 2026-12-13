@@ -203,6 +203,12 @@ function gateActions(s) {
   }
 }
 
+/** Date and time in Gulf Standard Time for file names, e.g. 2026-12-14_0117. */
+function uaeStamp(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}_${p.hour}${p.minute}`;
+}
+
 function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
@@ -216,7 +222,7 @@ function viewOverview(s) {
     ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
   ].sort((a, b) => a.rank - b.rank);
   const recent = [...s.activity].reverse().slice(0, 7);
-  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img class="th" src="${a.src}" alt="">` : html`<span class="th"></span>`; };
+  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img class="th" src="${a.src}" alt="" loading="lazy" decoding="async">` : html`<span class="th"></span>`; };
   return html`
     <section class="hero">
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
@@ -1004,7 +1010,7 @@ async function onAction(btn) {
     const blob = new Blob([casesCsv(s)], { type: 'text/csv' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `dhafra-guard-cases-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `dhafra-guard-cases-${uaeStamp()}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
     toast('Cases exported as CSV.');
@@ -1017,7 +1023,7 @@ async function onAction(btn) {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), scenario: s.meta, activity: s.activity }, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `dhafra-guard-audit-${Date.now()}.json`;
+    link.download = `dhafra-guard-audit-${uaeStamp()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }

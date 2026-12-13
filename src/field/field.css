@@ -540,3 +540,11 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .fx-public { display: grid; gap: 10px; background: linear-gradient(160deg, #155A43, #0F4433); color: #fff; }
 .fx-public h2 { margin: 0; color: #fff; } .fx-public p { margin: 0; opacity: .9; font-size: 14px; }
 .fx-public .fx-btn { background: #fff; color: #0F4433; }
+
+/* long crew names must not push the header off a phone screen */
+.fx-crew { min-width: 0; max-width: 46vw; }
+.fx-crew-txt { min-width: 0; }
+.fx-crew-txt b, .fx-crew-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-bar-in > .fx-brand { min-width: 0; overflow: hidden; }
+.fx-crew { max-width: 40vw; }
+@media (max-width: 420px) { .fx-brand .dg-lockup-text { display: none; } .fx-crew { max-width: 58vw; } }

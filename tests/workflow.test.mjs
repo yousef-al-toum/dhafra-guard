@@ -522,3 +522,29 @@ test('roles: public reporters can only report; specialists review sightings; exp
   assert.equal(can(user('usr_data'), 'EXPORT_DATA', s.roles).ok, true);
   assert.equal(can(user('usr_public'), 'EXPORT_DATA', s.roles).ok, false);
 });
+
+test('hardening: text limits, upload signature and size, wildlife reports stay at zone level, no repeated review', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  const big = 'x'.repeat(5000);
+  for (const a of [
+    { type: 'CREATE_OBSERVATION', title: 'y'.repeat(161), zoneId: 'zn_mirfa_public_beach' },
+    { type: 'REJECT_OBSERVATION', observationId: 'obs_001', reason: big },
+    { type: 'ADD_ANNOTATION', observationId: 'obs_001', label: 'z'.repeat(61), bbox: [0.1, 0.1, 0.3, 0.3] },
+  ]) assert.equal(dispatch(s, a, { now: at() }).code, 'VALIDATION', a.type);
+  const jpegAsPng = { ...PNG, dataUrl: 'data:image/png;base64,/9j/4AAQSkZJRg==' };
+  const tooBig = { ...PNG, dataUrl: `data:image/png;base64,iVBORw0KGgo${'A'.repeat(1_300_000)}` };
+  for (const upload of [jpegAsPng, tooBig]) {
+    assert.equal(dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload }, { now: at() }).code, 'VALIDATION');
+  }
+  s = as(s, 'usr_public');
+  const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Dead turtle on the sand', category: 'wildlife', zoneId: 'zn_mirfa_public_beach', coordinates: [53.45678, 24.11234], uncertaintyM: 5, consent: true }, { now: at() });
+  assert.ok(r.ok, r.error);
+  const loc = byId(r.state.observations, r.data.observationId).location;
+  assert.equal(loc.precision, 'zone_centre');
+  assert.notDeepEqual(loc.coordinates, [53.45678, 24.11234]);
+  s = as(fresh(), 'usr_reviewer');
+  const det = s.detections.find((d) => d.observationId === 'obs_001');
+  s = run(s, { type: 'REVIEW_DETECTION', detectionId: det.id, decision: 'accept' });
+  assert.equal(dispatch(s, { type: 'REVIEW_DETECTION', detectionId: det.id, decision: 'accept' }, { now: at() }).code, 'STATE');
+  assert.ok(dispatch(s, { type: 'REVIEW_DETECTION', detectionId: det.id, decision: 'reject', reason: 'Changed my mind' }, { now: at() }).ok);
+});
