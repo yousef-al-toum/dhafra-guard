@@ -249,6 +249,11 @@ function cone(m, pos, hdg, lenM, spreadDeg) {
   const a1 = ((hdg - spreadDeg / 2) * Math.PI) / 180, a2 = ((hdg + spreadDeg / 2) * Math.PI) / 180;
   return `<path d="M${x.toFixed(1)},${y.toFixed(1)} L${(x + Math.sin(a1) * L).toFixed(1)},${(y - Math.cos(a1) * L).toFixed(1)} A${L.toFixed(1)},${L.toFixed(1)} 0 0 1 ${(x + Math.sin(a2) * L).toFixed(1)},${(y - Math.cos(a2) * L).toFixed(1)} Z" class="dk-cone"/>`;
 }
+/** Top view of a quadcopter (front rotors marked), turned to the heading. */
+const quadIcon = (hdg, k) => `<g class="quad" transform="rotate(${hdg.toFixed(0)}) scale(${k})"><path d="M-5,-5 L5,5 M5,-5 L-5,5" class="arm"/>
+  <circle cx="-5.2" cy="-5.2" r="3" class="rotor front"/><circle cx="5.2" cy="-5.2" r="3" class="rotor front"/><circle cx="-5.2" cy="5.2" r="3" class="rotor"/><circle cx="5.2" cy="5.2" r="3" class="rotor"/>
+  <rect x="-2.6" y="-3.4" width="5.2" height="6.8" rx="1.6" class="hull"/><circle cx="0" cy="-2" r="0.9" class="cam"/></g>`;
+
 /** Position as degrees north and east, 5 decimals (about 1 m). */
 const gps = ([lon, lat]) => `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E`;
 const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
@@ -281,7 +286,7 @@ function drawMain(m, now) {
     if (d.mode === 'rth') { const [hx, hy] = m.pt(DOCK); out += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" class="dk-rth"/>`; }
     if (d.alt > 0) out += cone(m, d.pos, d.hdg, 260, 64);
     out += `<g class="dk-drone ${deck.live === id ? 'on' : ''} m-${d.mode}" data-dk-live="${id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
-      <circle r="17" class="halo"/><circle r="12" class="body"/><path d="M0,-8 L6,6 L0,3 L-6,6 Z" transform="rotate(${d.hdg.toFixed(0)})" class="arrow"/>
+      <circle r="17" class="halo"/><circle r="12" class="body"/>${quadIcon(d.hdg, 1)}
       <g transform="translate(16,-26)"><rect width="${id.length * 7.4 + 16}" height="20" rx="10"/><text x="8" y="14">${id}</text></g></g>`;
   }
   m.dyn.innerHTML = out;
@@ -292,7 +297,7 @@ function drawPip(m, id, now) {
   const pts = p.shown.map((c) => m.pt(c).map((v) => v.toFixed(1)).join(',')).join(' ');
   const [x, y] = m.pt(d.pos);
   m.dyn.innerHTML = `<${PATROL[id].loop === 'close' ? 'polygon' : 'polyline'} points="${pts}" class="dk-route on"/>${d.alt > 0 ? cone(m, d.pos, d.hdg, 200, 64) : ''}
-    <g class="dk-drone on" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="9" class="body"/><path d="M0,-6 L4.5,4.5 L0,2 L-4.5,4.5 Z" transform="rotate(${d.hdg.toFixed(0)})" class="arrow"/></g>`;
+    <g class="dk-drone on" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="9" class="body"/>${quadIcon(d.hdg, 0.72)}</g>`;
 }
 
 function fit() {

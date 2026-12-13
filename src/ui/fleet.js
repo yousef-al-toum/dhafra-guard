@@ -196,14 +196,14 @@ function webglOk() {
   try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 function stillOk() {
-  stillProbe ??= fetch(`${TURNTABLE}/frame-00.png`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+  stillProbe ??= fetch(`${TURNTABLE}/frame-00.webp`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
   return stillProbe;
 }
 
 /** Pre-rendered 36-frame turntable of the same model: drag to turn, no WebGL needed. */
 async function mountTurntable(view) {
   if (!(await stillOk())) { view.innerHTML = '<div class="fl-load">3D view needs WebGL in this browser.</div>'; return; }
-  const src = (i) => `${TURNTABLE}/frame-${String(i).padStart(2, '0')}.png`;
+  const src = (i) => `${TURNTABLE}/frame-${String(i).padStart(2, '0')}.webp`;
   view.innerHTML = `<img class="fl-turn" alt="Drone model, drag to turn" draggable="false" src="${src(4)}"><div class="fl-shadow"></div>`;
   const img = view.querySelector('img');
   for (let i = 0; i < FRAMES; i++) new Image().src = src(i);
@@ -299,7 +299,7 @@ export async function mountFleet() {
   }).catch(() => {});
   const hasGL = webglOk();
   try {
-    const url = (await stillOk()) ? `${TURNTABLE}/frame-04.png` : hasGL ? await thumbnail() : null;
+    const url = (await stillOk()) ? `${TURNTABLE}/frame-04.webp` : hasGL ? await thumbnail() : null;
     if (!url) throw new Error('no thumbnail');
     for (const el of document.querySelectorAll('.fl-item .pic[data-thumb="quad"]')) if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', `<img alt="" src="${url}">`);
   } catch { /* thumbnails stay empty; the list still works */ }

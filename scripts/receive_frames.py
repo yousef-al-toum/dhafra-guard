@@ -10,6 +10,8 @@ class H(BaseHTTPRequestHandler):
     def _cors(self):
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
     def do_OPTIONS(self):
         self.send_response(204); self._cors(); self.end_headers()
     def do_POST(self):
