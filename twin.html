@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dhafra Guard · Coastal twin, Al Mirfa</title>
+  <meta name="description" content="Schematic 3D twin of the Al Mirfa coast with live clean-up cases, crews and a planned drone survey.">
+  <link rel="stylesheet" href="src/brand/tokens.css">
+  <link rel="stylesheet" href="src/brand/brand.css">
+  <link rel="stylesheet" href="src/twin/twin.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body class="tw">
+  <header class="tw-head">
+    <a class="tw-brand" id="tw-brand" href="index.html" aria-label="Dhafra Guard command centre"></a>
+    <div class="tw-title">
+      <h1>Coastal twin</h1>
+      <p>Al Mirfa, Al Dhafra region</p>
+    </div>
+    <a class="tw-back" href="index.html">Back to command centre</a>
+  </header>
+
+  <main class="tw-stage" id="tw-stage">
+    <div class="tw-canvas" id="tw-canvas"></div>
+    <div class="tw-labels" id="tw-labels"></div>
+
+    <nav class="tw-panel tw-views" aria-label="Camera views">
+      <button type="button" data-view="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-view="beach" aria-pressed="false">Public beach</button>
+      <button type="button" data-view="flats" aria-pressed="false">East flats</button>
+      <button type="button" data-view="corniche" aria-pressed="false">Corniche</button>
+    </nav>
+
+    <div class="tw-tools">
+      <details class="tw-panel tw-layers">
+        <summary aria-label="Show or hide map layers">Layers</summary>
+        <fieldset>
+          <legend class="tw-sr">Map layers</legend>
+          <label><input type="checkbox" data-layer="zones" checked> Zones</label>
+          <label><input type="checkbox" data-layer="cases" checked> Cases</label>
+          <label><input type="checkbox" data-layer="observations" checked> Observations</label>
+          <label><input type="checkbox" data-layer="crews" checked> Crew bases</label>
+          <label><input type="checkbox" data-layer="drone" checked> Drone path</label>
+          <label><input type="checkbox" data-layer="labels" checked> Labels</label>
+        </fieldset>
+      </details>
+      <button type="button" class="tw-panel tw-about-btn" id="tw-about-open">About this model</button>
+    </div>
+
+    <section class="tw-panel tw-tide-panel" aria-labelledby="tw-tide-h">
+      <div class="tw-tide-head">
+        <h2 id="tw-tide-h">Tide</h2>
+        <span class="tw-tide-now" id="tw-tide-now" aria-live="polite">Mid tide</span>
+      </div>
+      <input type="range" id="tw-tide" min="0" max="2" step="1" value="1" aria-label="Tide level" aria-valuetext="Mid tide">
+      <div class="tw-tide-ticks">
+        <button type="button" data-tide="0" aria-pressed="false" aria-label="Set low tide">Low</button>
+        <button type="button" data-tide="1" aria-pressed="true" aria-label="Set mid tide">Mid</button>
+        <button type="button" data-tide="2" aria-pressed="false" aria-label="Set high tide">High</button>
+      </div>
+      <p class="tw-tide-note">Modelled water levels, not a tide forecast.</p>
+      <ul class="tw-flood" id="tw-flood" aria-label="Zone footprints at this tide"></ul>
+    </section>
+
+    <div class="tw-panel tw-legend" aria-label="Legend">
+      <div class="tw-compass-wrap" title="North">
+        <svg id="tw-compass" class="tw-compass" viewBox="0 0 32 32" role="img" aria-label="North arrow"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25"/><path d="M16 4 21 18H11z" fill="#0F4433"/><path d="M16 28 11 18h10z" fill="#BCD5C8"/></svg>
+        <span>N</span>
+      </div>
+      <ul>
+        <li><i class="sw pin crit"></i>High priority case</li>
+        <li><i class="sw pin amber"></i>Medium priority case</li>
+        <li><i class="sw pin slate"></i>Low priority case</li>
+        <li><i class="sw dia"></i>Observation</li>
+        <li><i class="sw hex"></i>Crew base</li>
+        <li><i class="sw dash"></i>Planned drone path</li>
+      </ul>
+    </div>
+
+    <aside class="tw-card" id="tw-card" hidden aria-live="polite" aria-label="Selected item"></aside>
+
+    <div class="tw-fallback" id="tw-fallback" hidden>
+      <div class="tw-fallback-card" role="status">
+        <h2>The 3D view is not available here</h2>
+        <p data-reason>This browser or device did not provide WebGL 2.</p>
+        <p>Cases, observations and crews are all available in the command centre.</p>
+        <a class="tw-card-link" href="index.html">Open the command centre</a>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="tw-about" id="tw-about" aria-labelledby="tw-about-h">
+    <h2 id="tw-about-h">About this model</h2>
+    <p>This is a schematic reconstruction of the Al Mirfa coastal strip, about 6 km by 4 km, built to give a shared picture of where work is happening. It is not survey data.</p>
+    <ul>
+      <li><b>Terrain and seabed</b> are shaped by hand and by seeded noise: beach band, sabkha flats, low dunes inland, east tidal flats with a channel and mangrove clusters. Heights are not measured elevations or bathymetry. Relief is exaggerated ten times so it reads at this scale.</li>
+      <li><b>Water and tide</b> are modelled. Low, mid and high are illustrative levels against the same schematic datum, not a tide prediction.</li>
+      <li><b>Zone footprints</b> are drawn around each zone centre for orientation. They are not surveyed boundaries.</li>
+      <li><b>Cases, observations and crews</b> come from the live prototype state and update as the scenario changes. Positions are scenario positions.</li>
+      <li><b>The drone path</b> is a planned survey pattern, not telemetry.</li>
+      <li><b>Town blocks</b> are generic massing, not building footprints.</li>
+    </ul>
+    <button type="button" id="tw-about-close" class="tw-card-link">Close</button>
+  </dialog>
+
+  <footer class="tw-foot">Schematic digital twin for the Tatweer Edition 2 prototype. Terrain and water are modelled, not surveyed.</footer>
+
+  <script type="module" src="src/twin/main.js"></script>
+</body>
+</html>
