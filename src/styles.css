@@ -553,3 +553,11 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 .mstat.m-COMPLETE { background: #E6F2EC; color: #155A43; } .mstat.m-APPROVED, .mstat.m-FLOWN { background: #E7F0F6; color: #1F5E7A; }
 .mstat.m-BLOCKED_PERMISSION { background: #FBF0DC; color: #8A5300; } .mstat.m-CANCELLED { opacity: .6; }
 .sp-img { height: 130px; overflow: hidden; } .sp-img img { position: absolute; inset: 0; }
+
+/* ---------- tracked boxes on drone video ---------- */
+.cam { position: relative; }
+.tracks { position: absolute; inset: 0; pointer-events: none; }
+.trk { position: absolute; border: 1.5px solid #F2C46B; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); transition: opacity .2s linear; opacity: 0; }
+.trk.pending { border-style: dashed; }
+.trk span { position: absolute; left: -1.5px; top: -17px; white-space: nowrap; font: 700 9.5px/1 ui-monospace, Consolas, monospace; background: #F2C46B; color: #1E1A0C; padding: 3px 5px; border-radius: 3px 3px 3px 0; }
+.trk-time { margin-left: 8px; color: #F2C46B; font-family: ui-monospace, Consolas, monospace; }

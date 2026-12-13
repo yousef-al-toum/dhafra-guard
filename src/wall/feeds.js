@@ -61,6 +61,8 @@ function detClass(d) {
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+import { startTracks, TRACKED } from '../ui/tracks.js';
+
 export function createFeeds(host) {
   host.innerHTML = DEFAULT_FEEDS.map(
     (f) => `
@@ -69,6 +71,7 @@ export function createFeeds(host) {
         <img class="feed-still" alt="" src="${STILLS}${f.still}">
         <video class="feed-video" muted loop playsinline preload="auto" poster="${STILLS}${f.still}" aria-hidden="true"></video>
         <div class="feed-boxes" aria-hidden="true"></div>
+        <div class="tracks" aria-hidden="true"></div>
       </div>
       <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb bR"></i>
       <figcaption class="feed-cap"><span class="feed-id">${f.id}</span><span class="feed-place">${esc(f.place)}</span></figcaption>
@@ -175,7 +178,15 @@ export function createFeeds(host) {
       tile.root.dataset.caseRef = kase?.ref ?? '';
       drawBoxes(tile);
       applyMode(tile);
+      // Boxes that follow the video (see src/ui/tracks.js); hidden while the evidence still shows.
+      const layer = tile.root.querySelector('.tracks');
+      const clip = vid.split('/').pop().replace('.mp4', '');
+      const boxes = ev && TRACKED[clip] ? ev.boxes.map(({ d, b }, i) => ({ track: `T${i + 1}`, label: human(String(d.label).replace(/^possible_/, '')), state: d.reviewStatus === 'unreviewed' ? 'pending' : 'ok', box: b })) : [];
+      const json = JSON.stringify(boxes);
+      if (layer.dataset.boxes !== json) { layer.dataset.boxes = json; layer._boxes = null; }
+      if (boxes.length) layer.dataset.clip = clip; else delete layer.dataset.clip;
     }
+    startTracks();
   }
 
   // Cross-fade to the evidence still now and then, staggered across tiles.

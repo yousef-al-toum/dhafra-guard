@@ -10,7 +10,7 @@ import {
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
-  byId, currentUser, caseOfObservation, detectionsOf, taskOfCase, activeTasksOfCrew, crewSuggestions, REPORT_CATEGORIES,
+  byId, currentUser, caseOfObservation, detectionsOf, detectionBox, taskOfCase, activeTasksOfCrew, crewSuggestions, REPORT_CATEGORIES,
 } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
@@ -18,6 +18,7 @@ import { travelEstimateMin } from '../domain/geo.js';
 import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 import { viewWildlife, missionsCard } from './wildlife.js';
+import { startTracks, TRACKED } from './tracks.js';
 
 const ui = {
   caseFilter: 'open',
@@ -232,16 +233,26 @@ const AREAS = [
   { img: 'wildlife-oryx-dunes', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
 ];
 
+/** Overlay of reviewed regions that follows the clip (see tracks.js). */
+function trackLayer(s, f) {
+  const clip = f.video.split('/').pop().replace('.mp4', '');
+  if (!TRACKED[clip] || !f.obs) return '';
+  const boxes = detectionsOf(s, f.obs).filter((d) => d.reviewStatus !== 'rejected')
+    .map((d, i) => ({ track: `T${i + 1}`, label: humanise(d.label.replace(/^possible_/, '')), state: d.reviewStatus === 'unreviewed' ? 'pending' : 'ok', box: detectionBox(s, d) }))
+    .filter((b) => Array.isArray(b.box));
+  return html`<div class="tracks" data-clip="${clip}" data-boxes="${JSON.stringify(boxes)}" aria-hidden="true"></div>`;
+}
+
 function viewAerial(s) {
   const sel = byId(s.observations, ui.feed) ?? byId(s.observations, 'obs_001');
   const drift = ['drift-a', 'drift-b', 'drift-c', 'drift-b'];
   const tiles = FEEDS.map((f, i) => {
     const zone = f.zone && byId(s.zones, f.zone);
     return html`<button type="button" class="feed ${f.obs && f.obs === sel?.id ? 'is-active' : ''}" data-feed="${f.obs ?? ''}" aria-label="${f.id} ${zone?.name ?? 'coastline transit'}">
-      <div class="cam ${drift[i]}"><video src="${f.video}" poster="${f.poster}" muted autoplay loop playsinline aria-hidden="true"></video></div>
+      <div class="cam ${drift[i]}"><video src="${f.video}" poster="${f.poster}" muted autoplay loop playsinline aria-hidden="true"></video>${trackLayer(s, f)}</div>
       <div class="hud"><div class="tl"><span class="replay" title="Recorded clip played back, not a live feed">Replay</span><b>${f.id}</b><span>${zone?.name ?? 'Al Mirfa coast'}</span></div>
         <div class="tr">${f.task}</div><div class="reticle"><i></i><i></i><i></i><i></i></div>
-        <div class="bl">${f.obs ? `Capture ${f.obs}` : 'No capture on this pass'}</div></div>
+        <div class="bl">${f.obs ? `Capture ${f.obs}` : 'No capture on this pass'} <span class="trk-time"></span></div></div>
     </button>`;
   });
   const caps = s.observations.slice().sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
@@ -652,6 +663,7 @@ function render() {
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect });
   }
+  if (view === 'aerial') startTracks();
   const locEl = $('#locMap');
   if (locEl) locMapInstance = mountLocationMap(locEl);
   document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;

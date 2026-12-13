@@ -293,3 +293,8 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .missing-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #6B746F;
   background: repeating-linear-gradient(135deg, #EEEBE3 0 10px, #E6E2D8 10px 20px); border-radius: inherit; }
 .row-age.due-soon { color: #F2C46B; font-weight: 700; } .row-age.due-overdue { color: #FF8A80; font-weight: 700; }
+.feed-media .tracks { position: absolute; inset: 0; pointer-events: none; }
+.feed.show-evidence .tracks { display: none; }
+.trk { position: absolute; border: 1.5px solid #F2C46B; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); opacity: 0; transition: opacity .2s linear; }
+.trk.pending { border-style: dashed; }
+.trk span { position: absolute; left: -1.5px; top: -16px; white-space: nowrap; font: 700 .6rem/1 ui-monospace, Consolas, monospace; background: #F2C46B; color: #1E1A0C; padding: 2px 4px; border-radius: 3px 3px 3px 0; }
