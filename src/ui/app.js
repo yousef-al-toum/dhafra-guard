@@ -312,7 +312,13 @@ function mapMarkers(s, { includeClosed = false, layers = { cases: true, obs: tru
     const o = byId(s.observations, k.observationIds[0]);
     m.push({ id: `case:${k.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: k.status === 'CLOSED' ? 'closed' : 'case', band: k.priority.override?.band ?? k.priority.band, ...markerLook(s, o), tag: `${k.ref} · ${markerLook(s, o).tag}`, label: `${k.ref}: ${CASE_STATUS_LABEL[k.status]}` });
   }
-  if (layers.crews) for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', icon: 'truck', tag: cr.name.replace(/\s*\(.*\)/, ''), label: `${cr.name} base` });
+  if (layers.crews) for (const cr of s.crews) {
+    const live = cr.live && Date.now() - Date.parse(cr.live.at) < 30 * 60e3 ? cr.live : null;
+    const k = live?.taskId ? byId(s.cases, byId(s.tasks, live.taskId)?.caseId) : null;
+    m.push({ id: `crew:${cr.id}`, coord: live?.coordinates ?? cr.base, kind: live ? 'live' : 'crew', icon: 'truck',
+      tag: live ? `${cr.name.replace(/\s*\(.*\)/, '')}${k ? ` · ${live.distanceM ?? '?'} m to ${k.ref}` : ''}${live.source === 'simulated' ? ' (sim)' : ''}` : cr.name.replace(/\s*\(.*\)/, ''),
+      label: live ? `${cr.name}, live ${fmtAgo(live.at)}` : `${cr.name} base`, uncertaintyM: live?.accuracyM ?? 0 });
+  }
   return m;
 }
 

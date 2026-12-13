@@ -481,3 +481,24 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
 .fx-rsteps li.on { color: #155A43; font-weight: 700; } .fx-rsteps li.on::before { background: #155A43; color: #fff; }
 
 .fx-ai { margin: 0; padding: 10px 12px; border-radius: 12px; background: #EFEDFD; color: #3D338F; font-size: 13px; font-weight: 600; }
+
+/* map (shared map.js) extras: route line, geofence, live position */
+.dgmap-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dgmap-svg .route { fill: none; stroke: #1F6FD1; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.dgmap-svg .fence { fill: rgba(29,115,84,.14); stroke: #1D7354; stroke-width: 2; stroke-dasharray: 6 5; }
+.dgmap-pin.pin-me > span { background: #1F6FD1; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 0 10px rgba(31,111,209,.22); }
+/* navigation screen */
+.fx-nav { padding-bottom: 16px; }
+.nav-map { position: relative; height: 46vh; min-height: 280px; border-radius: 18px; overflow: hidden; }
+.nav-panel { display: grid; gap: 10px; }
+.nav-top { display: flex; gap: 14px; align-items: center; }
+.nav-top.in .nav-arrow { color: #1D7354; }
+.nav-arrow { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: #EAF1FB; color: #1F6FD1; transition: transform .4s ease; flex: none; }
+.nav-big b { display: block; font-size: 26px; line-height: 1.1; color: #0F2D23; }
+.nav-big span { font-size: 13px; opacity: .8; }
+.nav-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; opacity: .85; align-items: center; }
+.nav-pill { padding: 3px 9px; border-radius: 999px; background: #F2EEE3; font-weight: 700; }
+.nav-pill.ok { background: #E3F1E9; color: #155A43; }
+.nav-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nav-arrive { background: #1D7354; }
+.nav-start { margin-top: 10px; display: flex; justify-content: center; gap: 8px; }

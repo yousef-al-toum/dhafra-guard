@@ -7,6 +7,7 @@ import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
 import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen, fileMeta } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
 import { proposeRegions, DETECTOR } from '../ui/detector.js';
+import { mountNav } from './nav.js';
 import { byId, currentUser, caseOfObservation, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
@@ -347,7 +348,8 @@ function viewTask(s, id) {
       <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
     </dl>
     ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ icon: obs.observationType === 'surface_sheen' ? 'oil' : obs.zoneId === 'zn_mirfa_east_flats' ? 'drum' : 'litter', coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
-      <p class="fx-fine">Search within about ${obs.location.uncertaintyM} m of the pin. Travel time is an estimate from the crew base, not a routed time.</p></section>` : ''}
+      ${mineCrew ? html`<a class="fx-btn nav-start" href="#/nav/${t.id}">${icon('pin')} Navigate in the app</a>` : ''}
+      <p class="fx-fine">Search within about ${obs.location.uncertaintyM} m of the pin. The in-app route uses the road network and shows the site area (geofence).</p></section>` : ''}
 
     ${t.returnedReason && t.status === 'in_progress' ? html`<div class="fx-alert warn">${icon('alert')}<div><b>Returned by the reviewer</b><span>${t.returnedReason}</span></div></div>` : ''}
 
@@ -472,6 +474,37 @@ function viewSync(s) {
   </main>`;
 }
 
+/* ---------- Navigation ---------- */
+function viewNav(s, id) {
+  const t = byId(s.tasks, id);
+  return html`${appBar(s, { title: t ? `To ${byId(s.cases, t.caseId)?.ref ?? 'site'}` : 'Navigate', back: t ? `#/task/${id}` : '#/tasks' })}
+  <main class="fx-main fx-nav">
+    <div id="navMap" class="nav-map"></div>
+    <section class="fx-card nav-panel" id="navPanel"></section>
+    <p class="fx-fine">Road route from OpenStreetMap data, worked out on this phone. Not a traffic-aware route. Your position is shared with the command centre only while this screen is open.</p>
+  </main>`;
+}
+
+function startNav(s, id) {
+  const t = byId(s.tasks, id);
+  if (!t) return;
+  const k = byId(s.cases, t.caseId);
+  const o = byId(s.observations, k?.observationIds[0]);
+  const crew = byId(s.crews, t.crewId);
+  if (!o?.location || !crew) return;
+  navTask = id;
+  navStop = mountNav($('#app'), {
+    start: crew.live?.coordinates ?? crew.base,
+    site: o.location.coordinates,
+    uncertaintyM: o.location.uncertaintyM,
+    siteLabel: `${k.ref} · ${byId(s.zones, k.zoneId)?.name ?? ''}`,
+    byBoat: o.observationType === 'surface_sheen',
+    onPosition: (p) => act({ type: 'UPDATE_CREW_POSITION', coordinates: p.coordinates, accuracyM: p.accuracyM, source: p.source, taskId: id }),
+    onArrive: (p) => arriveOrProgress(id, 'arrived', { coordinates: p.coordinates, accuracyM: p.accuracyM }),
+    canArrive: () => byId(getState().tasks, id)?.status === 'en_route' && currentUser(getState())?.crewId === t.crewId,
+  });
+}
+
 /* ---------- Report receipt and my reports ---------- */
 function reportStatus(s, o) {
   const k = caseOfObservation(s, o.id);
@@ -583,10 +616,16 @@ function viewProfile(s) {
 let fxMap = null;
 let reportProposals = null;
 
+let navStop = null;
+let navTask = null;
+
 function render() {
   const s = getState();
   const { view, id } = route();
   const app = $('#app');
+  // Keep the navigation screen running across sync updates; only refresh its bar.
+  if (view === 'nav' && navTask === id && $('#navMap')) return;
+  if (navStop) { navStop(); navStop = null; navTask = null; }
   let body;
   if (view === 'task') body = viewTask(s, id);
   else if (view === 'tasks') body = viewTasks(s, id);
@@ -595,6 +634,7 @@ function render() {
   else if (view === 'sync') body = viewSync(s);
   else if (view === 'profile') body = viewProfile(s);
   else if (view === 'inbox') body = viewInbox(s);
+  else if (view === 'nav') body = viewNav(s, id);
   else if (view === 'receipt') body = viewReceipt(s, id);
   else if (view === 'reports') body = viewMyReports(s);
   else body = viewHome(s);
@@ -602,6 +642,7 @@ function render() {
   const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
   if (fxMap) { fxMap.destroy(); fxMap = null; }
   mount(app, html`${body}${view === 'task' ? '' : tabBar(view)}`);
+  if (view === 'nav' && $('#navMap')) startNav(s, id);
   const locEl = $('#fxLocMap');
   if (locEl) {
     const coord = [Number(locEl.dataset.lon), Number(locEl.dataset.lat)];
@@ -615,8 +656,31 @@ function render() {
       else el.value = v;
     }
   }
-  const titles = { receipt: 'Report sent', reports: 'My reports', inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
+  const titles = { nav: 'Navigate', receipt: 'Report sent', reports: 'My reports', inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
   document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
+}
+
+/** Progress a task; arriving checks the phone's position against the site geofence. */
+async function arriveOrProgress(taskId, to, position = null) {
+  let pos = position;
+  if (to === 'arrived' && !pos) {
+    toast('Checking your position…', { ms: 1500 });
+    const fix = await getPosition();
+    if (fix) pos = { coordinates: fix.coordinates, accuracyM: fix.uncertaintyM };
+  }
+  let r = act({ type: 'TASK_PROGRESS', taskId, to, ...(pos ? { position: pos } : {}) });
+  if (!r.ok && r.code === 'GEOFENCE') {
+    const v = await formDialog({ title: 'You seem to be away from the site', intro: `${r.error} The reviewer will see your reason.`, fields: [{ name: 'reason', label: 'Why mark arrived from here?', type: 'textarea', min: 5, hint: 'For example: access is blocked, working from the nearest track.' }], submitLabel: 'Mark arrived anyway' });
+    if (!v) return;
+    r = act({ type: 'TASK_PROGRESS', taskId, to, position: pos, offsiteReason: v.reason });
+  }
+  if (!r.ok && r.code === 'EVIDENCE') {
+    const v = await formDialog({ title: 'Complete without an after photo?', intro: 'The reviewer will see this reason and may send the task back.', fields: [{ name: 'reason', label: 'Why is there no after photo?', type: 'textarea', min: 5 }], submitLabel: 'Complete anyway' });
+    if (!v) return;
+    r = act({ type: 'TASK_PROGRESS', taskId, to, exceptionReason: v.reason });
+  }
+  reportResult(r, `${TASK_STATUS_LABEL[to]}.`);
+  if (r.ok && to === 'arrived' && route().view === 'nav') location.hash = `#/task/${taskId}`;
 }
 
 function getPosition() {
@@ -638,13 +702,7 @@ async function onClick(e) {
   if (nextBtn) {
     const { id } = route();
     const to = nextBtn.dataset.next;
-    let r = act({ type: 'TASK_PROGRESS', taskId: id, to });
-    if (!r.ok && r.code === 'EVIDENCE') {
-      const v = await formDialog({ title: 'Complete without an after photo?', intro: 'The reviewer will see this reason and may send the task back.', fields: [{ name: 'reason', label: 'Why is there no after photo?', type: 'textarea', min: 5 }], submitLabel: 'Complete anyway' });
-      if (!v) return;
-      r = act({ type: 'TASK_PROGRESS', taskId: id, to, exceptionReason: v.reason });
-    }
-    reportResult(r, `${TASK_STATUS_LABEL[to]}.`);
+    await arriveOrProgress(id, to);
     return;
   }
   const demo = t.closest('[data-demo-after]');

@@ -10,6 +10,7 @@ import { computePriority } from './priority.js';
 import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
 import { distanceM, isValidLonLat } from './geo.js';
 import { dueFor } from './attention.js';
+import { fenceStatus } from './route.js';
 
 /** Where a field photo was taken, compared with the site it is evidence for. */
 export function placeOfCapture(pos, site, siteUncertaintyM = 0) {
@@ -506,6 +507,17 @@ const HANDLERS = {
     const task = byId(s.tasks, a.taskId);
     if (!task) return fail('NOT_FOUND', 'Task not found.');
     if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.', { suggestion: 'Switch to that crew lead.' });
+    if (a.to === 'arrived' && a.position) {
+      const kz = byId(s.cases, task.caseId);
+      const so = byId(s.observations, kz?.observationIds[0]);
+      if (so?.location && isValidLonLat(a.position.coordinates)) {
+        const f = fenceStatus(a.position.coordinates, so.location.coordinates, so.location.uncertaintyM, a.position.accuracyM);
+        if (!f.inside && (a.offsiteReason ?? '').trim().length < 5) {
+          return fail('GEOFENCE', `You are ${f.distanceM >= 1000 ? `${(f.distanceM / 1000).toFixed(1)} km` : `${f.distanceM} m`} from the site, outside its ${f.radiusM} m area.`, { suggestion: 'Move closer, or give a reason (for example the site is only reachable from here).' });
+        }
+        task.arrivedPlace = { distanceM: f.distanceM, inside: f.inside, accuracyM: a.position.accuracyM ?? null, reason: f.inside ? null : a.offsiteReason.trim() };
+      }
+    }
     if (user.role === 'FIELD_WORKER' && ['accepted', 'completed'].includes(a.to)) {
       return fail('FORBIDDEN', 'Your crew lead accepts and completes tasks.', { suggestion: 'You can mark the crew en route, on site and working.' });
     }
@@ -718,6 +730,36 @@ const HANDLERS = {
     if (a.to === 'COMPLETE') m.completedAt = now;
     const event = logEvent(s, now, user.id, 'MISSION_PROGRESS', m.id, `${m.ref}: ${a.to === 'FLOWN' ? 'flight recorded (scenario replay)' : a.to.toLowerCase()}.`);
     return { ok: true, event };
+  },
+
+  /** A crew phone shares its position while navigating; geofence entries and exits are logged. */
+  UPDATE_CREW_POSITION(s, a, { now, user }) {
+    const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
+    if (g) return g;
+    const crew = byId(s.crews, user.crewId);
+    if (!crew) return fail('FORBIDDEN', 'You are not on a crew.');
+    if (!isValidLonLat(a.coordinates)) return fail('VALIDATION', 'Position is not valid.');
+    crew.live = { coordinates: a.coordinates, accuracyM: Number.isFinite(a.accuracyM) ? Math.round(a.accuracyM) : null, at: now, by: user.id, source: a.source === 'simulated' ? 'simulated' : 'gps', taskId: a.taskId ?? null };
+    const task = a.taskId ? byId(s.tasks, a.taskId) : null;
+    if (task && task.crewId === crew.id) {
+      const kz = byId(s.cases, task.caseId);
+      const so = byId(s.observations, kz?.observationIds[0]);
+      if (so?.location) {
+        const f = fenceStatus(a.coordinates, so.location.coordinates, so.location.uncertaintyM, a.accuracyM);
+        crew.live.distanceM = f.distanceM;
+        if (task.fence?.inside !== f.inside) {
+          const entering = f.inside;
+          task.fence = { inside: f.inside, at: now, distanceM: f.distanceM };
+          if (task.fence && (entering || task.fenceSeen)) {
+            const ev = logEvent(s, now, user.id, 'GEOFENCE', kz.id, `${kz.ref}: ${crew.name} ${entering ? 'entered' : 'left'} the site area (${f.distanceM} m from the pin${crew.live.source === 'simulated' ? ', simulated drive' : ''}).`);
+            task.fenceSeen = true;
+            return { ok: true, event: ev, data: f };
+          }
+          task.fenceSeen = true;
+        }
+      }
+    }
+    return { ok: true, event: null, data: null };
   },
 
   /** Crew members add dated notes to a task (access, hazards, what was found). */

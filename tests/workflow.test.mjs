@@ -411,3 +411,24 @@ test('model proposals are stored as model outputs with model name, version and s
   const r = dispatch(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_001', model: {}, proposals: [] }, { now: at() });
   assert.equal(r.code, 'VALIDATION');
 });
+
+test('navigation: road routes on OSM data, geofence entry is logged, arriving off site needs a reason', async () => {
+  const fs = await import('node:fs');
+  const { buildGraph, route, fenceStatus } = await import('../src/domain/route.js');
+  const g = buildGraph(JSON.parse(fs.readFileSync(new URL('../data/geo/al-mirfa-osm.geojson', import.meta.url), 'utf8')));
+  let s = as(fresh(), 'usr_lead_b');
+  const site = byId(s.observations, 'obs_003').location;
+  const r = route(g, byId(s.crews, 'crw_mirfa_b').base, site.coordinates);
+  assert.ok(r && r.roadM > 100 && r.coords.length > 5);
+  for (const to of ['accepted', 'en_route']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  s = run(s, { type: 'UPDATE_CREW_POSITION', coordinates: byId(s.crews, 'crw_mirfa_b').base, accuracyM: 10, taskId: 'tsk_0007' });
+  const far = { coordinates: byId(s.crews, 'crw_mirfa_b').base, accuracyM: 10 };
+  let res = dispatch(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'arrived', position: far }, { now: at() });
+  assert.equal(res.code, 'GEOFENCE');
+  const near = [site.coordinates[0] + 0.0002, site.coordinates[1]];
+  assert.equal(fenceStatus(near, site.coordinates, site.uncertaintyM).inside, true);
+  s = run(s, { type: 'UPDATE_CREW_POSITION', coordinates: near, accuracyM: 8, taskId: 'tsk_0007' });
+  assert.match(s.activity.at(-1).summary, /entered the site area/);
+  s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'arrived', position: { coordinates: near, accuracyM: 8 } });
+  assert.equal(byId(s.tasks, 'tsk_0007').arrivedPlace.inside, true);
+});

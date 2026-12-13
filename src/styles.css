@@ -566,3 +566,7 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 .real img { display: block; width: 100%; height: 130px; object-fit: cover; }
 .real figcaption { display: grid; gap: 2px; padding: 8px 10px; font-size: 12px; } .real figcaption span { color: var(--ink-2); } .real figcaption em { font-style: normal; font-size: 10.5px; color: var(--ink-3, #8A938E); }
 .box.k-model_output { border-color: #7C6CF0 !important; } .box.k-model_output .tag { background: #7C6CF0 !important; color: #fff !important; }
+.dgmap-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dgmap-svg .route { fill: none; stroke: #1F6FD1; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.dgmap-svg .fence { fill: rgba(29,115,84,.12); stroke: #1D7354; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.dgmap-pin.pin-me > span, .dgmap-pin.pin-live > span { background: #1F6FD1 !important; border-radius: 50%; }

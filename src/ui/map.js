@@ -41,8 +41,9 @@ export const PIN_ICONS = {
   dot: '<circle cx="12" cy="12" r="4" fill="#fff"/>',
 };
 
-export function createMap(container, { center, zoom = 14, markers = [], onSelect = () => {}, selectedId = null }) {
+export function createMap(container, { center, zoom = 14, markers = [], onSelect = () => {}, selectedId = null, overlays = null }) {
   let view = { center, zoom };
+  let extra = overlays ?? { lines: [], circles: [] };
   let items = markers;
   let selected = selectedId;
   let tileErrors = 0;
@@ -51,6 +52,7 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
   container.classList.add('dgmap');
   container.innerHTML = `
     <div class="dgmap-tiles" aria-hidden="true"></div>
+    <svg class="dgmap-svg" aria-hidden="true"></svg>
     <div class="dgmap-markers"></div>
     <div class="dgmap-controls">
       <button type="button" class="dgmap-btn" data-zoom="1" aria-label="Zoom in">+</button>
@@ -60,6 +62,7 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
     <div class="dgmap-attrib">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Locations are scenario-approximate</div>`;
   const tilesEl = container.querySelector('.dgmap-tiles');
   const markersEl = container.querySelector('.dgmap-markers');
+  const svgEl = container.querySelector('.dgmap-svg');
   const statusEl = container.querySelector('.dgmap-status');
 
   function updateStatus() {
@@ -90,6 +93,11 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
       img.addEventListener('error', () => { tileErrors++; img.remove(); updateStatus(); }, { once: true });
     }
     const mpp = metresPerPixel(view.center[1], z);
+    // Route lines and geofence circles.
+    const pt = (c) => { const p = project(c, z); return `${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`; };
+    svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svgEl.innerHTML = (extra.circles ?? []).map((c) => { const p = project(c.coord, z); return `<circle cx="${(p.x - x0).toFixed(1)}" cy="${(p.y - y0).toFixed(1)}" r="${Math.max(4, c.radiusM / mpp).toFixed(1)}" class="${esc(c.cls ?? 'fence')}"/>`; }).join('')
+      + (extra.lines ?? []).map((l) => `<polyline points="${l.coords.map(pt).join(' ')}" class="${esc(l.cls ?? 'route')}"/>`).join('');
     markersEl.innerHTML = items
       .map((m) => {
         const p = project(m.coord, z);
@@ -145,6 +153,25 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
   return {
     setMarkers(next, sel = selected) { items = next; selected = sel; render(); },
     setView(c, z = view.zoom) { view = { center: c, zoom: z }; render(); },
+    setOverlays(next) { extra = next ?? { lines: [], circles: [] }; render(); },
+    getView() { return { ...view }; },
+    /** Centre and zoom so every coordinate fits, with padding in pixels. */
+    fitBounds(coords, pad = 40) {
+      if (!coords?.length) return;
+      const w = container.clientWidth || 600;
+      const h = container.clientHeight || 400;
+      let z = MAX_Z;
+      for (; z > MIN_Z; z--) {
+        const ps = coords.map((c) => project(c, z));
+        const dx = Math.max(...ps.map((p) => p.x)) - Math.min(...ps.map((p) => p.x));
+        const dy = Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y));
+        if (dx <= w - 2 * pad && dy <= h - 2 * pad) break;
+      }
+      const lons = coords.map((c) => c[0]);
+      const lats = coords.map((c) => c[1]);
+      view = { center: [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2], zoom: z };
+      render();
+    },
     destroy() { ro.disconnect(); container.innerHTML = ''; },
   };
 }
