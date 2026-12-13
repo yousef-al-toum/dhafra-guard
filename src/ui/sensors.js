@@ -2,6 +2,7 @@
 
 import { html, raw, fmtAgo } from './dom.js';
 import { SENSORS, seriesFor, sensorAlerts } from '../domain/sensors.js';
+import { weatherDeskShell } from './weather.js';
 
 const KIND = { weather: 'Weather', water: 'Water quality', tide: 'Tide', bin: 'Smart bin', soil: 'Soil (agro pilot)' };
 const THRESH = { wind: 10, gust: 12, oil: 4, fill: 80 };
@@ -29,7 +30,8 @@ export function viewSensors() {
   const now = Date.now();
   const alerts = sensorAlerts(now);
   return html`<div class="page-head"><div><div class="eyebrow">Sensors</div><h1>Sensor network</h1>
-      <div class="sub">Weather, water quality, tide, smart bins and a farm soil probe. Every reading carries where it came from, its quality and its calibration. These are replayed or simulated scenario readings, labelled as such.</div></div></div>
+      <div class="sub">Live weather for Al Dhafra on top; below, the scenario sensor network (water quality, tide, smart bins, a farm soil probe), each reading with its source, quality and calibration.</div></div></div>
+    ${weatherDeskShell()}
     <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>What the readings change</h3><span class="meta">Rules, not predictions</span></div><div class="card-b sens-alerts">
       ${alerts.map((a) => html`<div class="ins ${a.tone}"><b>${a.title} <span class="mono small">${a.sensor}</span></b><span>${a.value}. ${a.rule}</span></div>`)}</div></div>
     <div class="sensors">${SENSORS.map((sn) => html`<article class="card sens">

@@ -19,7 +19,7 @@ function sightingViewer(s, sg) {
     return html`<span class="box k-wildlife r-${sg.status === 'NEW' ? 'unreviewed' : 'accepted'}" style="${style}"><span class="tag">${sp ? `${sp.common}?` : humanise(c.label)} · ${c.count}</span></span>`;
   });
   return html`<div class="evidence"><div class="media" style="${mediaBoxStyle(asset)}">${assetMedia(asset)}<div class="ov">${boxes}</div></div>
-    <div class="evidence-bar"><span class="mono">${asset?.feed ?? ''}</span><span class="small muted">Boxes drawn by the team on this frame. No model scores.</span></div></div>
+    <div class="evidence-bar"><span class="mono">${asset?.feed ?? ''}</span><span class="small muted">Automated wildlife detection on this frame (scenario replay). A specialist confirms the species.</span></div></div>
     ${asset?.video ? html`<details class="survey-clip"><summary>Play the survey clip (${asset.feed})</summary><video src="${asset.video}" poster="${asset.video.replace('.mp4', '.jpg')}" controls muted loop playsinline preload="none"></video></details>` : ''}`;
 }
 

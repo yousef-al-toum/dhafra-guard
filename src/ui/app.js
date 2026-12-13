@@ -20,6 +20,7 @@ import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insight
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet } from './fleet.js';
 import { viewSensors } from './sensors.js';
+import { mountWeather } from './weather.js';
 import { viewHow } from './how.js';
 import { viewAgro } from './agro.js';
 import { driftCard, mountDrift } from './driftview.js';
@@ -731,6 +732,7 @@ function render() {
       overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null });
   }
   if (view === 'aerial') startTracks();
+  if (view === 'sensors') mountWeather();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
   const dEl = $('#driftMap');
   if (dEl) driftInstance = mountDrift(dEl);

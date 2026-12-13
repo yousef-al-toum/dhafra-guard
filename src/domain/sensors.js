@@ -41,7 +41,7 @@ export function seriesFor(sensor, metric, nowMs = Date.now(), staleAfterMin = 30
   // BIN-02 stopped reporting 70 minutes ago: shows the stale-data state.
   const lastAt = sensor.id === 'BIN-02' ? nowMs - 70 * 60e3 : nowMs;
   const v = valueAt(sensor.id, metric, lastAt);
-  const outOfRange = (metric === 'sal' && (v < 30 || v > 50)) || v < 0;
+  const outOfRange = (metric === 'sal' && (v < 30 || v > 50)) || (metric !== 'level' && v < 0);
   const quality = nowMs - lastAt > staleAfterMin * 60e3 ? 'stale' : outOfRange ? 'out_of_range' : 'ok';
   return { pts, latest: { sensorId: sensor.id, metric, value: Math.round(v * 10) / 10, at: new Date(lastAt).toISOString(), source_type: sensor.source, quality, calibration_id: sensor.calibration } };
 }
