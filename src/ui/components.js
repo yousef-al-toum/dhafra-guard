@@ -292,3 +292,51 @@ export function resolveLabel(v) {
   const raw = v.label === '__custom' ? v.customLabel : v.label;
   return String(raw ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 }
+
+/** Degrees, minutes, seconds for a latitude or longitude. */
+export function toDms(v, pos, neg) {
+  const a = Math.abs(v);
+  const d = Math.floor(a);
+  const m = Math.floor((a - d) * 60);
+  const sec = ((a - d) * 60 - m) * 60;
+  return `${d}°${String(m).padStart(2, '0')}'${sec.toFixed(1).padStart(4, '0')}" ${v >= 0 ? pos : neg}`;
+}
+
+/**
+ * Where a capture is: a small map, coordinates (decimal and DMS), the uncertainty,
+ * and buttons to copy, open in a maps app or get directions. `mapId` is mounted by
+ * mountLocationMap() after render. Coordinates are [lon, lat].
+ */
+export function locationPanel({ coord, uncertaintyM, precision, zoneName, mapId = 'locMap', note = '' }) {
+  if (!Array.isArray(coord)) return '';
+  const [lon, lat] = coord;
+  const dec = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+  const q = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return `<div class="loc">
+    <div class="loc-map dgmap" id="${esc(mapId)}" data-lon="${lon}" data-lat="${lat}" data-unc="${Number(uncertaintyM) || 0}" role="img" aria-label="Map of the capture location"></div>
+    <div class="loc-body">
+      <div class="loc-coords"><span class="loc-dec mono">${esc(dec)}</span><span class="loc-dms mono">${esc(toDms(lat, 'N', 'S'))} · ${esc(toDms(lon, 'E', 'W'))}</span></div>
+      <div class="loc-meta">${zoneName ? `${esc(zoneName)} · ` : ''}within about ${Number(uncertaintyM) || 0} m${precision ? ` · ${esc(String(precision).replace(/_/g, ' '))}` : ''}</div>
+      <div class="loc-actions">
+        <a class="btn sm primary" href="https://www.google.com/maps/dir/?api=1&amp;destination=${q}&amp;travelmode=driving" target="_blank" rel="noopener">Directions</a>
+        <a class="btn sm" href="https://www.google.com/maps/search/?api=1&amp;query=${q}" target="_blank" rel="noopener">Open in maps</a>
+        <button type="button" class="btn sm ghost" data-copy="${esc(dec)}">Copy coordinates</button>
+      </div>
+      ${note ? `<div class="loc-note">${esc(note)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+/** Copy handler for [data-copy] buttons. Call once per page. */
+export function bindCopy() {
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      toast('Coordinates copied.');
+    } catch {
+      toast(`Coordinates: ${b.dataset.copy}`);
+    }
+  });
+}

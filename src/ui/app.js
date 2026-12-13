@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -29,6 +29,13 @@ const ui = {
 let mapInstance = null;
 
 const MIRFA_CENTER = [53.470, 24.108];
+let locMapInstance = null;
+
+/** Close-up map of one capture point with its uncertainty circle. */
+function mountLocationMap(el) {
+  const coord = [Number(el.dataset.lon), Number(el.dataset.lat)];
+  return createMap(el, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(el.dataset.unc), kind: 'obs', glyph: 'O', label: 'Capture location' }], selectedId: 'here' });
+}
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 
 // ---------------- routing ----------------
@@ -349,6 +356,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
           <dt>Reported by</dt><dd>${obs.reportedBy}</dd>
@@ -555,12 +563,15 @@ function render() {
   const { view, id } = route();
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
+  if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
   const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed }), onSelect: onMapSelect });
   }
+  const locEl = $('#locMap');
+  if (locEl) locMapInstance = mountLocationMap(locEl);
   document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;
 }
 
@@ -753,6 +764,7 @@ function bind() {
   });
   window.addEventListener('hashchange', () => { ui.focusDet = null; ui.drawing = false; render(); $('#main').scrollTop = 0; });
   bindDrawing();
+  bindCopy();
   bindSearch();
 }
 

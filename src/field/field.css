@@ -375,3 +375,38 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
   .field *, .field *::before, .field *::after { transition: none !important; animation: none !important; }
 }
 .fx-bar-title.root { font-size: 22px; padding-left: 2px; }
+
+/* ---------- map and capture location (shared map.js) ---------- */
+/* ---------- map ---------- */
+.dgmap { position: relative; overflow: hidden; background: #E3E9EC; border-radius: var(--r-md); touch-action: none; user-select: none; cursor: grab; min-height: 260px;
+  background-image: linear-gradient(#D3DCE2 1px, transparent 1px), linear-gradient(90deg, #D3DCE2 1px, transparent 1px); background-size: 48px 48px; }
+.dgmap:active { cursor: grabbing; }
+.dgmap-tiles img { position: absolute; width: 256px; height: 256px; filter: saturate(.55) contrast(.96) brightness(1.03); }
+.dgmap-markers { position: absolute; inset: 0; pointer-events: none; }
+.dgmap-unc { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(15,68,51,.07); border: 1px dashed rgba(15,68,51,.45); }
+.dgmap-pin { pointer-events: auto; position: absolute; transform: translate(-50%, -100%); width: 28px; height: 34px; border: 0; background: none; cursor: pointer; padding: 0; }
+.dgmap-pin span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--dg-info); color: #fff; font-size: 0; box-shadow: 0 0 0 2px #fff, 0 4px 10px rgba(15,68,51,.3); }
+.dgmap-pin.pin-case span { background: var(--violet); }
+.dgmap-pin.pin-case.band-HIGH span { background: var(--dg-crit); }
+.dgmap-pin.pin-case.band-MEDIUM span { background: var(--dg-amber-500); }
+.dgmap-pin.pin-case.band-LOW span { background: var(--dg-ok); }
+.dgmap-pin.pin-crew span { background: var(--dg-navy-800); border-radius: 7px; transform: none; }
+.dgmap-pin.pin-closed span { background: #8B958F; }
+.dgmap-pin.is-selected span { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--dg-navy-800); }
+.dgmap-controls { position: absolute; right: 12px; top: 12px; display: grid; gap: 4px; }
+.dgmap-btn { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; cursor: pointer; box-shadow: var(--sh-1); }
+.dgmap-attrib { position: absolute; right: 0; bottom: 0; font-size: 10px; background: rgba(255,255,255,.85); padding: 2px 7px; border-top-left-radius: 8px; color: #444; }
+.dgmap-status { position: absolute; left: 12px; top: 12px; font-size: 12px; font-weight: 600; color: #5C3B00; }
+.dgmap.is-offline .dgmap-status { background: var(--dg-amber-100); border: 1px solid #F0D3A6; padding: 4px 9px; border-radius: 8px; }
+.map-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); padding: 10px 18px 14px; }
+.map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.fx-loc .loc { gap: 10px; }
+.fx-loc .loc-map.dgmap { height: 200px; min-height: 200px; border-radius: 14px; }
+.fx-loc .loc-dec { font: 600 17px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.fx-loc .loc-dms { font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; opacity: .75; }
+.fx-loc .loc-meta { font-size: 13px; opacity: .8; }
+.fx-loc .loc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.fx-loc .loc-actions .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; border: 1px solid var(--line, #D9DED8); background: #fff; color: var(--ink, #16241E); font-weight: 600; text-decoration: none; font-size: 14px; }
+.fx-loc .loc-actions .btn.primary { grid-column: 1 / -1; background: var(--dg-green-700, #155A43); color: #fff; border-color: transparent; }
+.fx-loc .loc-coords { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.fx-loc .dgmap-attrib { font-size: 9px; }

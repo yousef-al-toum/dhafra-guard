@@ -4,7 +4,8 @@
 
 import { load, getState, act, reset, subscribe, takeNotice } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage } from '../ui/components.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy } from '../ui/components.js';
+import { createMap } from '../ui/map.js';
 import { byId, currentUser } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
@@ -338,7 +339,8 @@ function viewTask(s, id) {
       <div>${icon('clock')}<dt>Assigned</dt><dd>${fmtAgo(t.assignedAt)}</dd></div>
       <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
     </dl>
-    ${coords ? html`<p class="fx-fine">Location is scenario-approximate, within about ${obs.location.uncertaintyM} m. Travel time is an estimate from the crew base, not a routed time.</p>` : ''}
+    ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
+      <p class="fx-fine">Search within about ${obs.location.uncertaintyM} m of the pin. Travel time is an estimate from the crew base, not a routed time.</p></section>` : ''}
 
     ${t.returnedReason && t.status === 'in_progress' ? html`<div class="fx-alert warn">${icon('alert')}<div><b>Returned by the reviewer</b><span>${t.returnedReason}</span></div></div>` : ''}
 
@@ -484,6 +486,8 @@ function viewProfile(s) {
 }
 
 /* ---------- render ---------- */
+let fxMap = null;
+
 function render() {
   const s = getState();
   const { view, id } = route();
@@ -498,7 +502,13 @@ function render() {
   else body = viewHome(s);
   // Keep any half-typed report when the state changes in another tab.
   const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
+  if (fxMap) { fxMap.destroy(); fxMap = null; }
   mount(app, html`${body}${view === 'task' ? '' : tabBar(view)}`);
+  const locEl = $('#fxLocMap');
+  if (locEl) {
+    const coord = [Number(locEl.dataset.lon), Number(locEl.dataset.lat)];
+    fxMap = createMap(locEl, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(locEl.dataset.unc), kind: 'obs', glyph: 'O', label: 'Site' }], selectedId: 'here' });
+  }
   if (draft && $('#reportForm')) {
     for (const [k, v] of draft.entries()) {
       const el = $(`#reportForm [name="${k}"]`);
@@ -651,6 +661,7 @@ window.addEventListener('appinstalled', () => {
 load();
 ensureFieldIdentity();
 document.addEventListener('click', onClick);
+bindCopy();
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
