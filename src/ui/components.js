@@ -4,6 +4,7 @@ import { html, raw, esc, humanise } from './dom.js';
 import { renderScene } from './scene.js';
 import { byId, detectionBox } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
+import { markSvg } from '../brand/logo.js';
 
 export const MODE_LABEL = {
   measured: 'Measured',
@@ -38,6 +39,7 @@ export const ASSET_CLASS_LABEL = {
   CODE_GENERATED_ILLUSTRATION: 'Synthetic scene (illustrative, generated in code)',
   TEAM_CAPTURED: 'Photo captured in this app',
   AI_GENERATED_ILLUSTRATION: 'AI-generated illustration',
+  AI_GENERATED_AERIAL: 'AI-generated aerial image',
   AUTHENTIC_PUBLIC_SOURCE: 'Public source media',
 };
 
@@ -45,6 +47,9 @@ export const ASSET_CLASS_LABEL = {
 export function assetMedia(asset, { withDebris = true } = {}) {
   if (!asset) return html`<div class="empty"><strong>No image</strong>This observation has no photo.</div>`;
   if (asset.kind === 'synthetic_scene') return raw(renderScene(asset.scene, { withDebris }));
+  if (asset.kind === 'aerial_image' && /^assets\/[\w./-]+\.(jpe?g|png|webp)$/.test(asset.src)) {
+    return html`<img src="${asset.src}" alt="${asset.caption ?? 'Aerial image'}" loading="lazy" decoding="async">`;
+  }
   if (asset.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(asset.dataUrl)) {
     return html`<img src="${asset.dataUrl}" alt="${asset.caption ?? 'Uploaded photo'}">`;
   }
@@ -52,7 +57,7 @@ export function assetMedia(asset, { withDebris = true } = {}) {
 }
 
 export function mediaBoxStyle(asset) {
-  if (asset?.kind === 'upload' && asset.width && asset.height) return `aspect-ratio:${asset.width} / ${asset.height}`;
+  if ((asset?.kind === 'upload' || asset?.kind === 'aerial_image') && asset.width && asset.height) return `aspect-ratio:${asset.width} / ${asset.height}`;
   return '';
 }
 
@@ -71,21 +76,24 @@ export function evidenceViewer(s, obs, opts = {}) {
           return html`<button type="button" class="box k-${d.kind} r-${d.reviewStatus} ${d.id === focusId ? 'is-focus' : ''}" style="${style}" data-det="${d.id}" aria-label="Annotation ${humanise(d.label)}, ${d.reviewStatus}"><span class="tag">${humanise(d.label)}</span></button>`;
         })
     : [];
-  const synthetic = asset?.kind === 'synthetic_scene';
-  const cls = synthetic ? 'scene' : '';
-  // On-screen watermark (never burned into the image): synthetic scenes must not read as live detections.
-  const wm = synthetic ? html`<span class="wm" aria-hidden="true">Illustrative scenario · not a live detection</span>` : '';
+  const cls = asset?.kind === 'synthetic_scene' ? 'scene' : '';
   const pane = (withBoxes, caption) => html`<div class="media ${cls}" style="${mediaBoxStyle(asset)}">${assetMedia(asset)}
-      ${withBoxes ? html`<div class="ov ${drawing ? 'drawing' : ''}" data-ov="${obs.id}">${boxes}</div>` : ''}${wm}
+      ${withBoxes ? html`<div class="ov ${drawing ? 'drawing' : ''}" data-ov="${obs.id}">${boxes}</div>` : ''}
       ${caption ? html`<span class="pane-cap">${caption}</span>` : ''}</div>`;
   return html`<div class="evidence">
     ${side ? html`<div class="side-by-side">${pane(false, 'Original')}${pane(true, 'Overlay')}</div>` : pane(overlay, null)}
     <div class="evidence-bar">
-      <span class="disclose">${asset ? ASSET_CLASS_LABEL[asset.assetClass] ?? asset.assetClass : 'No media'}</span>
-      ${asset?.kind === 'synthetic_scene' ? html`<span>Not a photograph. Not real Al Dhafra footage.</span>` : ''}
+      ${provChip(asset)}${asset?.feed ? html`<span class="mono">${asset.feed}</span>` : ''}
       ${opts.controls ?? ''}
     </div>
   </div>`;
+}
+
+/** Quiet provenance tag (CANON 32): what the media is, in two or three words. */
+export function provChip(asset) {
+  if (!asset || asset.assetClass === 'AI_GENERATED_AERIAL') return ''; // disclosed once, in the footer and Sources (CANON 50)
+  const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source' }[asset.assetClass] ?? 'Media';
+  return html`<span class="prov" title="${ASSET_CLASS_LABEL[asset.assetClass] ?? ''}">${label}</span>`;
 }
 
 /** A button that explains itself when the role or state does not allow it. */
@@ -217,4 +225,4 @@ export async function compressImage(file, { maxSide = 1400, quality = 0.8 } = {}
   }
 }
 
-export const LOGO = raw(`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6z"/><path d="M7.5 13.2c1.5-1 3-1 4.5 0s3 1 4.5 0"/><path d="M7.5 9.8c1.5-1 3-1 4.5 0s3 1 4.5 0"/></svg>`);
+export const LOGO = raw(markSvg({ size: 30 }));

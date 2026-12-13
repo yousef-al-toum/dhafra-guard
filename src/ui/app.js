@@ -6,8 +6,9 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, LOGO, MODE_LABEL,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip,
 } from './components.js';
+import { lockupHtml } from '../brand/logo.js';
 import {
   byId, currentUser, caseOfObservation, detectionsOf, taskOfCase, activeTasksOfCrew, crewSuggestions,
 } from '../domain/store.js';
@@ -23,6 +24,7 @@ const ui = {
   focusDet: null,
   drawing: false,
   activityFilter: 'all',
+  feed: null,
 };
 let mapInstance = null;
 
@@ -55,7 +57,12 @@ const ICON = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   sources: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+  aerial: '<path d="M4 7l4-3 4 3 4-3 4 3"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="12" cy="15" r="2.5"/>',
+  twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 function renderShell(s) {
@@ -63,29 +70,41 @@ function renderShell(s) {
   const c = counts(s);
   const user = currentUser(s);
   const item = (view, label, count, attn) => html`<a class="nav-item" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(view)}<span class="label">${label}</span>${count ? html`<span class="count ${attn ? 'attn' : ''}">${count}</span>` : ''}</a>`;
+  const ext = (href, ic, label) => html`<a class="nav-item" href="${href}" target="_blank" rel="noopener">${icon(ic)}<span class="label">${label}</span><span class="ext" aria-hidden="true">↗</span></a>`;
   mount($('#nav'), html`
-    <a class="brand" href="#/overview"><span class="brand-mark">${LOGO}</span><span><div class="brand-name">Dhafra Guard</div><div class="brand-sub">Clean Coast · Al Mirfa</div></span></a>
-    <div class="nav-section">Operate</div>
+    <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
+    <div class="nav-section">Monitor</div>
     ${item('overview', 'Overview')}
-    ${item('observations', 'Review queue', c.review, c.review > 0)}
+    ${item('aerial', 'Aerial operations')}
+    ${item('observations', 'Detections', c.review, c.review > 0)}
+    <div class="nav-section">Act</div>
     ${item('cases', 'Cases', c.open, false)}
-    ${item('crews', 'Crews & tasks')}
-    ${item('map', 'Map')}
+    ${item('crews', 'Crews')}
+    ${item('twin', 'Digital twin')}
+    <div class="nav-section">Screens</div>
+    ${ext('wall.html', 'wall', 'Operations wall')}
+    ${ext('field.html', 'field', 'Field app')}
     <div class="nav-section">Trust</div>
-    ${item('sources', 'Sources & data modes')}
+    ${item('sources', 'Sources')}
     ${item('activity', 'Audit log')}
-    <div class="nav-foot">Prototype for Tatweer Hackathon Edition 2.<br>Scenario data is fictional. <a href="field.html" target="_blank" rel="noopener">Open field app ↗</a></div>`);
+    <div class="nav-foot">Environment Agency style workflow for Al Dhafra coasts. Tatweer Edition 2 prototype.</div>`);
 
   mount($('#top'), html`
-    <span class="demo-badge" title="${s.meta.disclaimer}">DEMO MODE</span>
+    <div class="crumbs">Al Mirfa coastline <span class="muted">/</span> <b>${VIEW_TITLE[r.view] ?? 'Overview'}</b></div>
     <div class="search">${raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>')}
-      <input id="q" type="search" placeholder="Search cases, observations, zones" autocomplete="off" aria-label="Search">
+      <input id="q" type="search" placeholder="Search cases, detections, zones" autocomplete="off" aria-label="Search">
       <div class="search-results" id="qres" role="listbox"></div></div>
     <div class="spacer"></div>
-    <label class="identity" for="who">Acting as
-      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name} · ${s.roles[u.role].label}</option>`)}</select></label>
-    <a class="btn sm" href="field.html" target="_blank" rel="noopener">Field app</a>
-    <button type="button" class="btn sm ghost" id="resetBtn" title="Restore the deterministic demo scenario">Reset demo</button>`);
+    <span class="clock" id="clock" aria-label="Local time, Gulf Standard Time"></span>
+    <label class="identity" for="who">Viewing as
+      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
+    <button type="button" class="btn sm ghost" id="resetBtn" title="Restore the starting scenario in every open tab">Reset</button>`);
+  tickClock();
+}
+
+function tickClock() {
+  const el = $('#clock');
+  if (el) el.textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date()) + ' GST';
 }
 
 // ---------------- views ----------------
@@ -93,46 +112,133 @@ function renderShell(s) {
 function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
+  const high = open.filter((k) => (k.priority.override?.band ?? k.priority.band) === 'HIGH').length;
   const crewsFree = s.crews.filter((cr) => cr.onShift && activeTasksOfCrew(s, cr.id).length < cr.capacity).length;
   const closed = s.cases.filter((k) => k.status === 'CLOSED');
   const attention = [
     ...s.cases.filter((k) => k.status === 'AWAITING_VERIFICATION').map((k) => ({ k, what: 'Verify field work and close', href: `#/cases/${k.id}`, rank: 0 })),
-    ...s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).map((o) => ({ o, what: o.status === 'REVIEWED' ? 'Reviewed: create a case or reject' : 'Review annotations', href: `#/observations/${o.id}`, rank: 1 })),
+    ...s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).map((o) => ({ o, what: o.status === 'REVIEWED' ? 'Reviewed: create a case or reject' : 'Review detections', href: `#/observations/${o.id}`, rank: 1 })),
     ...s.cases.filter((k) => k.status === 'CONFIRMED').map((k) => ({ k, what: 'Confirm priority', href: `#/cases/${k.id}`, rank: 2 })),
     ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
   ].sort((a, b) => a.rank - b.rank);
-  const recent = [...s.activity].reverse().slice(0, 8);
+  const recent = [...s.activity].reverse().slice(0, 7);
+  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img src="${a.src}" alt="" style="width:56px;height:38px;object-fit:cover;border-radius:8px">` : ''; };
   return html`
-    <div class="page-head"><div><h1>Al Mirfa coastline</h1><div class="sub">What needs attention now, where it is, and what happened after action.</div></div>
-      <div class="actions"><button class="btn" data-action="new-observation">Log observation</button><a class="btn primary" href="#/observations">Open review queue</a></div></div>
+    <section class="hero">
+      <video class="bg" src="assets/media/video/coast-golden-long.mp4" poster="assets/media/video/coast-golden.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
+      <div class="hero-in">
+        <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
+        <h1>From a sighting on the shore to a verified clean coast.</h1>
+        <p>${c.review} detection${c.review === 1 ? '' : 's'} waiting for review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} crew${crewsFree === 1 ? '' : 's'} with capacity.</p>
+        <div class="btn-row"><a class="btn accent" href="#/observations">Review detections</a><a class="btn" href="#/aerial">Aerial operations</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
+      </div>
+    </section>
     <div class="kpis">
-      <div class="card kpi ${c.review ? 'attn' : ''}"><div class="label">Observations to review</div><div class="value">${c.review}</div><div class="hint">Human review before any action</div></div>
-      <div class="card kpi"><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${open.filter((k) => (k.priority.override?.band ?? k.priority.band) === 'HIGH').length} high priority</div></div>
+      <div class="card kpi ${c.review ? 'attn' : ''}"><div class="label">Detections to review</div><div class="value">${c.review}</div><div class="hint">A person reviews before any action</div></div>
+      <div class="card kpi"><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
       <div class="card kpi ${c.verify ? 'attn' : ''}"><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div>
-      <div class="card kpi"><div class="label">Crews with capacity</div><div class="value">${crewsFree}<span class="muted small"> / ${s.crews.length}</span></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed in this session</div></div>
+      <div class="card kpi"><div class="label">Crews with capacity</div><div class="value">${crewsFree}<span class="muted" style="font-size:18px"> / ${s.crews.length}</span></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed</div></div>
     </div>
     <div class="dash">
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Needs attention</h2><span class="meta">${attention.length} item${attention.length === 1 ? '' : 's'}</span></div>
           ${attention.length ? html`<ul class="attn-list">${attention.map((a) => {
-            const title = a.k ? `${a.k.ref} · ${byId(s.zones, a.k.zoneId).name}` : `${a.o.id} · ${a.o.title}`;
+            const title = a.k ? `${a.k.ref} · ${byId(s.zones, a.k.zoneId).name}` : a.o.title;
             const chip = a.k ? html`${statusChip(a.k.status, CASE_STATUS_LABEL[a.k.status])} ${bandChip(a.k.priority)}` : statusChip(a.o.status);
-            return html`<li><div class="what"><b>${title}</b><span class="small muted">${a.what}</span></div>${chip}<a class="btn sm" href="${a.href}">Open</a></li>`;
-          })}</ul>` : html`<div class="empty"><strong>Nothing waiting.</strong>New observations will appear here.</div>`}
+            return html`<li>${a.o ? thumb(a.o) : a.k ? thumb(byId(s.observations, a.k.observationIds[0])) : ''}<div class="what"><b>${title}</b><span class="small muted">${a.what}</span></div>${chip}<a class="btn sm" href="${a.href}">Open</a></li>`;
+          })}</ul>` : html`<div class="empty"><strong>Nothing waiting.</strong>New detections will appear here.</div>`}
         </div>
-        <div class="card"><div class="card-h"><h2>Map</h2><span class="meta">Observations, cases and crew bases</span></div>
-          <div id="miniMap" style="height:320px;border-radius:0 0 10px 10px"></div></div>
+        <div class="card"><div class="card-h"><h2>Coast map</h2><span class="meta">Detections, cases and crew bases</span></div>
+          <div id="miniMap" style="height:340px;border-radius:0 0 16px 16px"></div></div>
       </div>
       <div class="stack">
-        <div class="card"><div class="card-h"><h2>Recent activity</h2><a class="meta" href="#/activity">Full audit log</a></div>
-          <ul class="timeline">${recent.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name ?? e.actorId}</div></span></li>`)}</ul></div>
-        <div class="card"><div class="card-h"><h2>Data honesty</h2></div><div class="card-b small">
-          Every record shows its data mode. In this scenario the shoreline images are ${modeChip('synthetic')} scenes generated in code,
-          seeded boxes are ${modeChip('illustrative_overlay')} and boxes you draw are ${modeChip('human_annotation')}, neither with a confidence score, zone attributes are ${modeChip('proposed')} assumptions,
-          and access windows are ${modeChip('forecast')}. Photos taken in the field app are ${modeChip('measured')}.
-          <div style="margin-top:8px"><a href="#/sources">See every source and licence</a></div></div></div>
+        <div class="card"><div class="card-h"><h2>Recent activity</h2><a class="meta" href="#/activity">Audit log</a></div>
+          <ul class="timeline">${recent.map((e) => html`<li><span class="t">${fmtTime(e.at).split(' ').slice(-1)[0]}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name.replace(' (demo)', '') ?? e.actorId}</div></span></li>`)}</ul></div>
+        <div class="card"><div class="card-h"><h2>Screens</h2></div><div class="card-b" style="display:grid;gap:8px">
+          <a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall for the command room ↗</a>
+          <a class="btn" href="field.html" target="_blank" rel="noopener">Field app for crews ↗</a>
+          <a class="btn" href="#/twin">Digital twin of the coast</a></div></div>
       </div>
     </div>`;
+}
+
+// ----- aerial operations (drone feeds, captures, pipeline) -----
+
+const FEEDS = [
+  { id: 'UAV-01', zone: 'zn_mirfa_public_beach', obs: 'obs_001', video: 'assets/media/video/beach-survey-long.mp4', poster: 'assets/media/video/beach-survey.jpg', task: 'Survey line, high-tide band' },
+  { id: 'UAV-02', zone: 'zn_mirfa_public_beach', obs: 'obs_002', video: 'assets/media/video/corniche-orbit-long.mp4', poster: 'assets/media/video/corniche-orbit.jpg', task: 'Orbit, reported hotspot' },
+  { id: 'UAV-03', zone: 'zn_mirfa_east_flats', obs: 'obs_003', video: 'assets/media/video/mangrove-pushin-long.mp4', poster: 'assets/media/video/mangrove-pushin.jpg', task: 'Mangrove edge inspection' },
+  { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-survey-long.mp4', poster: 'assets/media/video/sheen-survey-long.jpg', task: 'Marine Watch, nearshore' },
+];
+
+function pipelineFor(s, obs) {
+  const dets = detectionsOf(s, obs.id);
+  const reviewed = dets.filter((d) => d.reviewStatus !== 'unreviewed');
+  const k = caseOfObservation(s, obs.id);
+  const t = k && taskOfCase(s, k.id);
+  const stages = [
+    ['Captured', obs.id, true],
+    ['Annotated', dets.length ? `${dets.length} region${dets.length === 1 ? '' : 's'}` : 'none yet', dets.length > 0],
+    ['Reviewed', dets.length ? `${reviewed.length}/${dets.length} by a person` : 'waiting', dets.length > 0 && reviewed.length === dets.length],
+    ['Case', k ? k.ref : obs.status === 'REJECTED' ? 'rejected' : 'not yet', !!k],
+    ['Crew task', t ? TASK_STATUS_LABEL[t.status] : 'not assigned', !!t && t.status === 'completed'],
+    ['Verified', k?.status === 'CLOSED' ? 'closed' : 'open', k?.status === 'CLOSED'],
+  ];
+  const now = stages.findIndex((x) => !x[2]);
+  return html`<div class="pipeline" aria-label="Evidence pipeline">${stages.map(([l, v, done], i) => html`<div class="pipe ${done ? 'done' : i === now ? 'now' : ''}"><b>${l}</b><span>${v}</span></div>`)}</div>`;
+}
+
+// Wider Al Dhafra patrol areas (region level only for wildlife; see docs/MEDIA_SHOTLIST.md).
+const AREAS = [
+  { img: 'wildlife-dugongs-marawah', place: 'Marawah Biosphere Reserve', what: 'Dugong and seagrass survey', note: 'Survey from high altitude; no approach' },
+  { img: 'khor-al-bazam-channels', place: 'Khor al Bazam', what: 'Tidal channels and mangroves', note: 'Low-tide mapping pass' },
+  { img: 'wildlife-cormorants', place: 'Al Dhafra islands', what: 'Socotra cormorants in flight', note: 'Long-lens, away from colonies' },
+  { img: 'mugheirah-bay-sunrise', place: 'Al Mugheirah Bay', what: 'Beach and shoreline litter', note: 'Next zone for the clean-coast loop' },
+  { img: 'moreeb-dune-rise', place: 'Moreeb Dune, Liwa', what: 'Campsite clean-up', note: 'Same loop, desert campsites' },
+  { img: 'wildlife-oryx-dunes', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
+];
+
+function viewAerial(s) {
+  const sel = byId(s.observations, ui.feed) ?? byId(s.observations, 'obs_001');
+  const drift = ['drift-a', 'drift-b', 'drift-c', 'drift-b'];
+  const tiles = FEEDS.map((f, i) => {
+    const zone = f.zone && byId(s.zones, f.zone);
+    return html`<button type="button" class="feed ${f.obs && f.obs === sel?.id ? 'is-active' : ''}" data-feed="${f.obs ?? ''}" aria-label="${f.id} ${zone?.name ?? 'coastline transit'}">
+      <div class="cam ${drift[i]}"><video src="${f.video}" poster="${f.poster}" muted autoplay loop playsinline aria-hidden="true"></video></div>
+      <div class="hud"><div class="tl"><span class="rec"></span><b>${f.id}</b><span>${zone?.name ?? 'Al Mirfa coast'}</span></div>
+        <div class="tr">${f.task}</div><div class="reticle"><i></i><i></i><i></i><i></i></div>
+        <div class="bl">${f.obs ? `Capture ${f.obs}` : 'No capture on this pass'}</div></div>
+    </button>`;
+  });
+  const caps = s.observations.slice().sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
+  return html`
+    <div class="page-head"><div><div class="eyebrow">Drone patrols</div><h1>Aerial operations</h1><div class="sub">Four survey feeds over the Al Mirfa coast. Select a feed to see its latest capture, the regions marked on it and where it is in the pipeline.</div></div>
+      <div class="actions"><a class="btn" href="wall.html" target="_blank" rel="noopener">Open on the wall ↗</a></div></div>
+    <div class="ops">
+      <div class="stack">
+        <div class="feeds">${tiles}</div>
+        ${sel ? html`<div class="card"><div class="card-h"><h2>Evidence pipeline</h2><span class="meta mono">${sel.id}</span></div>${pipelineFor(s, sel)}</div>` : ''}
+        <div class="card"><div class="card-h"><h2>Across Al Dhafra</h2><span class="meta">Planned patrol areas beyond the Al Mirfa pilot</span></div>
+          <div class="areas">${AREAS.map((a, i) => html`<figure class="area"><div class="cam ${drift[i % 3]}"><img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy"></div>
+            <figcaption><b>${a.place}</b><span>${a.what}</span><em>${a.note}</em></figcaption></figure>`)}</div></div>
+      </div>
+      <div class="stack">
+        ${sel ? html`<div class="card capture"><div class="card-h"><h2>Latest capture</h2><span class="meta">${fmtAgo(sel.ingestedAt)}</span></div>
+          <div style="padding:0 12px 12px">${evidenceViewer(s, sel, { overlay: true })}</div>
+          <div class="card-b" style="padding-top:0"><div style="font-weight:600">${sel.title}</div>
+            <div class="small muted" style="margin:4px 0 12px">${byId(s.zones, sel.zoneId)?.name} · ${sel.reportedBy.replace(' (demo)', '')}</div>
+            <a class="btn primary sm" href="#/observations/${sel.id}">Open in Detections</a></div></div>` : ''}
+        <div class="card"><div class="card-h"><h2>Captures</h2><span class="meta">${caps.length}</span></div>
+          <div class="rail">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id);
+            return html`<a href="#/aerial" data-feed="${o.id}" aria-current="${o.id === sel?.id}">${a?.src ? html`<img src="${a.src}" alt="">` : html`<span></span>`}<span><div class="t">${o.title}</div><div class="m">${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${detectionsOf(s, o.id).length} regions</span></div></span></a>`; })}</div></div>
+      </div>
+    </div>`;
+}
+
+function viewTwin() {
+  return html`<div class="page-head"><div><div class="eyebrow">Model of the coast</div><h1>Digital twin</h1><div class="sub">Al Mirfa coast, water and tide, with live cases, crews and the planned drone survey path.</div></div>
+    <div class="actions"><a class="btn" href="twin.html" target="_blank" rel="noopener">Open full screen ↗</a></div></div>
+    <iframe class="twin-frame" src="twin.html?embed=1" title="Digital twin of the Al Mirfa coast" loading="lazy"></iframe>`;
 }
 
 function mapMarkers(s, { includeClosed = false } = {}) {
@@ -190,12 +296,14 @@ function viewObservations(s, id) {
       </div><button class="btn sm" data-action="new-observation" style="margin-left:auto">+ Log</button></div>
     ${list.length ? list.map((o) => {
       const k = caseOfObservation(s, o.id);
+      const a = byId(s.assets, o.evidenceAssetId);
       return html`<a class="queue-item" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
-        <div class="t">${o.title}</div>
-        <div class="m"><span class="mono">${o.id}</span>${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}${modeChip(o.sourceMode)}<span>${fmtAgo(o.ingestedAt)}</span></div></a>`;
+        ${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}
+        <span><div class="t">${o.title}</div>
+        <div class="m"><span class="mono">${o.id}</span>${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
     }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
 
-  if (!obs) return html`<div class="page-head"><div><h1>Review queue</h1></div></div><div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
+  if (!obs) return html`<div class="page-head"><div><h1>Detections</h1></div></div><div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
 
   const kase = caseOfObservation(s, obs.id);
   const dets = detectionsOf(s, obs.id);
@@ -224,7 +332,7 @@ function viewObservations(s, id) {
     return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
       <div class="small muted" style="margin-top:4px">Score: ${d.score === null ? 'none (not a model output)' : d.score}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
-      ${d.kind === 'illustrative_overlay' ? html`<div class="why">Illustrative overlay: placed by the demo team on a synthetic scene, not produced by a model. Review it like any other candidate.</div>` : ''}
+      ${d.kind === 'illustrative_overlay' ? html`<div class="why">Region marked by the team on this image to show the workflow. Not a model detection.</div>` : ''}
       ${!locked ? (canReview.ok ? html`<div class="btn-row">
           <button class="btn sm primary" data-review="accept" data-id="${d.id}">Accept</button>
           <button class="btn sm" data-review="relabel" data-id="${d.id}">Relabel</button>
@@ -234,7 +342,7 @@ function viewObservations(s, id) {
   }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
 
   return html`
-    <div class="page-head"><div><h1>Review queue</h1><div class="sub">Check each candidate, then turn accepted evidence into a case.</div></div></div>
+    <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">Each marked region is a candidate. A person accepts, relabels or rejects it before anything becomes a case.</div></div></div>
     <div class="review">
       ${queue}
       <div class="stack">
@@ -447,13 +555,13 @@ function render() {
   const { view, id } = route();
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
-  const views = { overview: () => viewOverview(s), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
-  mount(main, (views[view] ?? views.overview)());
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed }), onSelect: onMapSelect });
   }
-  document.title = `Dhafra Guard · ${view[0].toUpperCase()}${view.slice(1)}`;
+  document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;
 }
 
 // ---------------- events ----------------
@@ -612,6 +720,8 @@ function bind() {
     if (rev) { onReview(rev); return; }
     const box = t.closest('.box[data-det]');
     if (box) { ui.focusDet = box.dataset.det; render(); $(`[data-det-row="${CSS.escape(box.dataset.det)}"]`)?.scrollIntoView({ block: 'nearest' }); return; }
+    const fd = t.closest('[data-feed]');
+    if (fd && fd.dataset.feed) { e.preventDefault(); ui.feed = fd.dataset.feed; render(); return; }
     const vw = t.closest('[data-view]');
     if (vw) { ui.view = vw.dataset.view; if (ui.view === 'original') ui.drawing = false; render(); return; }
     const of = t.closest('[data-obsfilter]');
@@ -623,8 +733,8 @@ function bind() {
     const row = t.closest('tr[data-href]');
     if (row) { go(row.dataset.href); return; }
     if (t.id === 'resetBtn') {
-      formDialog({ title: 'Reset the demo?', intro: 'This restores the deterministic Al Mirfa scenario in every open tab. Your changes and uploaded photos will be removed.', fields: [], submitLabel: 'Reset demo', danger: true })
-        .then((v) => { if (v) { reset(); ui.focusDet = null; ui.drawing = false; toast('Demo scenario reset.'); go('#/overview'); } });
+      formDialog({ title: 'Reset the scenario?', intro: 'This restores the starting Al Mirfa scenario in every open tab. Changes and uploaded photos will be removed.', fields: [], submitLabel: 'Reset', danger: true })
+        .then((v) => { if (v) { reset(); ui.focusDet = null; ui.drawing = false; toast('Scenario reset.'); go('#/overview'); } });
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -649,5 +759,6 @@ load();
 bind();
 subscribe(() => render());
 render();
+setInterval(tickClock, 1000);
 const n = takeNotice();
 if (n) toast(n, { error: true });
