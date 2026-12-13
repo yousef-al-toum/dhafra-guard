@@ -3,6 +3,7 @@
 // stills; the second segment flies over the capture's own evidence still. The crop window of that
 // move is known exactly for every frame, so reviewed regions are projected onto the video with no
 // guessing. Outside that window the boxes hide rather than drift.
+import { esc } from './dom.js';
 
 const FPS = 30;
 const MOVES = { push: [1.10, 1.38, 0.06, -0.03], pullrise: [1.42, 1.08, -0.04, 0.08], orbitpan: [1.22, 1.28, -0.12, 0.02], descend: [1.08, 1.34, 0.02, 0.06] };
@@ -47,7 +48,7 @@ export function startTracks() {
       let boxes = layer._boxes;
       if (!boxes) {
         try { boxes = layer._boxes = JSON.parse(layer.dataset.boxes || '[]'); } catch { boxes = layer._boxes = []; }
-        layer.innerHTML = boxes.map((b) => `<div class="trk ${b.state}"><span>${b.track} · ${b.label}</span></div>`).join('');
+        layer.innerHTML = boxes.map((b) => `<div class="trk ${/^[a-z_-]+$/i.test(b.state ?? '') ? b.state : ''}"><span>${esc(b.track)} · ${esc(b.label)}</span></div>`).join('');
       }
       const crop = cropAt(seg, video.currentTime);
       // Cover-fit mapping from the 16:9 frame to the element.

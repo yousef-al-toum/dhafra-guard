@@ -178,6 +178,31 @@ function ringSvg(v) {
   return `<svg class="kring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="20" class="t"/><circle cx="26" cy="26" r="20" class="v" stroke-dasharray="${(C * v).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 26 26)"/><text x="26" y="30">${Math.round(v * 100)}%</text></svg>`;
 }
 
+/** Which capability each console button needs. Dispatch enforces it too; this only stops a
+ * read-only or field role from opening a form it can never submit. */
+const ACTION_CAP = {
+  'new-observation': 'CREATE_OBSERVATION', detect: 'CREATE_OBSERVATION', 'toggle-draw': 'REVIEW_DETECTION',
+  'link-dup': 'LINK_DUPLICATE', 'create-case': 'CREATE_CASE', 'reject-obs': 'REJECT_OBSERVATION',
+  'confirm-priority': 'CONFIRM_PRIORITY', 'override-priority': 'CONFIRM_PRIORITY', assign: 'ASSIGN_CREW',
+  'cancel-case': 'CANCEL_CASE', hold: 'HOLD_CASE', resume: 'HOLD_CASE', 'reopen-case': 'REOPEN_CASE', recheck: 'REQUEST_DRONE_RECHECK',
+  verify: 'VERIFY_CLOSE', return: 'RETURN_TO_FIELD', 'sighting-confirm': 'REVIEW_SIGHTING', 'sighting-unknown': 'REVIEW_SIGHTING',
+  'sighting-reject': 'REVIEW_SIGHTING', 'plan-mission': 'PLAN_MISSION', 'mission-advance': 'PLAN_MISSION', 'mission-permit': 'RECORD_PERMIT',
+  export: 'EXPORT_DATA', 'export-csv': 'EXPORT_DATA', 'case-report': 'EXPORT_DATA', fleet: 'RECORD_PERMIT',
+};
+function gateActions(s) {
+  const user = currentUser(s);
+  for (const el of document.querySelectorAll('main [data-action]')) {
+    const cap = ACTION_CAP[el.dataset.action];
+    if (!cap) continue;
+    const r = can(user, cap, s.roles);
+    if (r.ok) continue;
+    el.disabled = true;
+    el.setAttribute('aria-disabled', 'true');
+    el.title = `${r.reason} ${r.suggestion ?? ''}`.trim();
+    el.classList.add('is-gated');
+  }
+}
+
 function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
@@ -472,6 +497,7 @@ function viewObservations(s, id) {
 
   const annotations = dets.length ? dets.map((d) => {
     const canReview = can(user, 'REVIEW_DETECTION', s.roles);
+    const cur = (st) => raw(d.reviewStatus === st ? 'disabled aria-pressed="true" title="Current decision"' : '');
     const kindLabel = d.kind === 'human_annotation' ? 'human_annotation' : d.kind === 'illustrative_overlay' ? 'illustrative_overlay' : 'model_output';
     return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
@@ -479,13 +505,13 @@ function viewObservations(s, id) {
       ${d.kind === 'illustrative_overlay' ? html`<div class="why">Region marked by the team on this image to show the workflow. Not a model detection.</div>` : ''}
       ${obs.observationType === 'surface_sheen' ? html`<div class="why">An image alone cannot confirm oil. Keep it as a candidate (accept or uncertain) to send a sampling team, or mark it a lookalike.</div>` : ''}
       ${!locked ? (canReview.ok ? (obs.observationType === 'surface_sheen' ? html`<div class="btn-row">
-          <button class="btn sm primary" data-review="accept" data-id="${d.id}">Candidate sheen</button>
-          <button class="btn sm" data-review="uncertain" data-id="${d.id}">Uncertain</button>
-          <button class="btn sm" data-review="lookalike" data-id="${d.id}">Lookalike</button>
-          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>` : html`<div class="btn-row">
-          <button class="btn sm primary" data-review="accept" data-id="${d.id}">Accept</button>
+          <button class="btn sm primary" data-review="accept" data-id="${d.id}" ${cur('accepted')}>Candidate sheen</button>
+          <button class="btn sm" data-review="uncertain" data-id="${d.id}" ${cur('uncertain')}>Uncertain</button>
+          <button class="btn sm" data-review="lookalike" data-id="${d.id}" ${cur('lookalike')}>Lookalike</button>
+          <button class="btn sm danger" data-review="reject" data-id="${d.id}" ${cur('rejected')}>Reject</button></div>` : html`<div class="btn-row">
+          <button class="btn sm primary" data-review="accept" data-id="${d.id}" ${cur('accepted')}>Accept</button>
           <button class="btn sm" data-review="relabel" data-id="${d.id}">Relabel</button>
-          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>`)
+          <button class="btn sm danger" data-review="reject" data-id="${d.id}" ${cur('rejected')}>Reject</button></div>`)
         : html`<div class="why">${canReview.reason} ${canReview.suggestion}</div>`) : ''}
     </div>`;
   }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
@@ -818,6 +844,7 @@ function render() {
       overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null });
   }
   if (view === 'aerial') startTracks();
+  gateActions(s);
   if (view === 'sensors') mountWeather();
   if (view === 'fleet') mountFleet();
   if (view === 'aerial') mountDeck();
@@ -926,7 +953,7 @@ async function onAction(btn) {
     const local = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 16);
     const v = await formDialog({ title: 'Log an observation', intro: 'For phone calls, patrol radio and emails. Field users attach photos in the field app.', fields: [
       { name: 'category', label: 'Kind of issue', type: 'select', value: 'litter', options: Object.entries(REPORT_CATEGORIES).map(([value, c]) => ({ value, label: c.label })) },
-      { name: 'title', label: 'What was seen', min: 4 },
+      { name: 'title', label: 'What was seen', min: 4, maxLength: 160 },
       { name: 'zoneId', label: 'Zone', type: 'select', value: s.zones[0].id, options: s.zones.map((z) => ({ value: z.id, label: z.name })) },
       { name: 'eventTime', label: 'When was it seen? (Gulf time)', type: 'datetime-local', value: local },
       { name: 'coords', label: 'Exact location (optional)', placeholder: '24.11170, 53.46360', required: false, hint: 'Latitude, longitude. Leave empty to use the zone centre.' },
@@ -943,10 +970,10 @@ async function onAction(btn) {
     const confirm = a === 'sighting-confirm';
     const fields = confirm ? [
       { name: 'speciesId', label: 'Species', type: 'select', value: first?.speciesId ?? s.species[0].id, options: s.species.map((sp) => ({ value: sp.id, label: `${sp.common} (${sp.scientific})`, group: sp.group })) },
-      { name: 'count', label: 'Count on this frame', type: 'number', value: String(sg.candidates.reduce((n, c) => n + (c.count ?? 0), 0)) },
+      { name: 'count', label: 'Count on this frame', type: 'number', int: true, minValue: 0, maxValue: 5000, value: String(sg.candidates.reduce((n, c) => n + (c.count ?? 0), 0)) },
     ] : [
       { name: 'reason', label: a === 'sighting-unknown' ? 'Why can the species not be told?' : 'What is it instead?', type: 'textarea', min: 3, hint: a === 'sighting-unknown' ? 'For example: too far, motion blur, only part of the animal visible.' : 'For example: rock, debris, shadow, boat.' },
-      ...(a === 'sighting-unknown' ? [{ name: 'count', label: 'Count (if clear)', type: 'number', value: '' }] : []),
+      ...(a === 'sighting-unknown' ? [{ name: 'count', label: 'Count (if clear)', type: 'number', int: true, minValue: 0, maxValue: 5000, value: '' }] : []),
     ];
     const v = await formDialog({ title: confirm ? 'Confirm species' : a === 'sighting-unknown' ? 'Record as unknown animal' : 'Not wildlife', fields, submitLabel: confirm ? 'Confirm and record' : 'Save' });
     if (v) reportResult(act({ type: 'REVIEW_SIGHTING', sightingId: id, decision: confirm ? 'confirm' : a === 'sighting-unknown' ? 'unknown' : 'not_wildlife', ...v }), 'Sighting recorded at region level.');
@@ -963,13 +990,13 @@ async function onAction(btn) {
   } else if (a === 'plan-mission') {
     const targets = [...s.zones.map((z) => ({ value: `zone:${z.id}`, label: z.name, group: 'Clean Coast zones' })), ...s.protectedAreas.map((p) => ({ value: `protected_area:${p.id}`, label: `${p.name} (permit needed)`, group: 'Protected areas' }))];
     const v = await formDialog({ title: 'Plan a drone mission', intro: 'Missions over protected areas are blocked until the controller records a permit.', fields: [
-      { name: 'title', label: 'Mission', min: 4, placeholder: 'For example: Morning beach survey' },
+      { name: 'title', label: 'Mission', min: 4, maxLength: 160, placeholder: 'For example: Morning beach survey' },
       { name: 'target', label: 'Where', type: 'select', value: targets[0].value, options: targets },
       { name: 'uav', label: 'Drone', type: 'select', value: 'UAV-01', options: s.fleet.aircraft.map((ac) => { const h = healthOf(s.fleet, ac); return { value: ac.id, label: `${ac.id} · ${ac.model}${h.state === 'grounded' ? ' (grounded)' : h.state === 'caution' ? ' (needs attention)' : ''}` }; }) },
       { name: 'purpose', label: 'Purpose', type: 'select', value: 'Clean Coast survey', options: ['Clean Coast survey', 'Marine Watch', 'Biodiversity survey', 'Drone re-check'].map((x) => ({ value: x, label: x })) }], submitLabel: 'Plan mission' });
     if (v) { const r = act({ type: 'PLAN_MISSION', ...v }); reportResult(r, r.ok && getState().missions.at(-1).status === 'BLOCKED_PERMISSION' ? 'Mission planned. It is blocked until a permit is recorded.' : 'Mission planned and approved.'); }
   } else if (a === 'mission-permit') {
-    const v = await formDialog({ title: 'Record flight permit', intro: 'Enter the permit issued by EAD and the concerned authorities for this flight.', fields: [{ name: 'permitRef', label: 'Permit reference', min: 4 }], submitLabel: 'Record permit' });
+    const v = await formDialog({ title: 'Record flight permit', intro: 'Enter the permit issued by EAD and the concerned authorities for this flight.', fields: [{ name: 'permitRef', label: 'Permit reference', min: 4, maxLength: 60 }], submitLabel: 'Record permit' });
     if (v) reportResult(act({ type: 'RECORD_PERMIT', missionId: id, permitRef: v.permitRef }), 'Permit recorded. The mission is approved.');
   } else if (a === 'mission-advance') {
     reportResult(act({ type: 'ADVANCE_MISSION', missionId: id, to: btn.dataset.to }), 'Mission updated.');
@@ -1099,6 +1126,7 @@ function bind() {
     const disabled = t.closest('[aria-disabled="true"]');
     if (disabled) { toast(disabled.dataset.why ?? 'Not available.', { error: true }); return; }
     const actionBtn = t.closest('[data-action]');
+    if (actionBtn?.getAttribute('aria-disabled') === 'true') { toast(actionBtn.title || 'Your role cannot do this.', { error: true }); return; }
     if (actionBtn) { onAction(actionBtn); return; }
     const rev = t.closest('[data-review]');
     if (rev) { onReview(rev); return; }

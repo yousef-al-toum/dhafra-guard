@@ -12,6 +12,7 @@ The state lives in memory: restarting the server starts from whatever the
 first device sends, or from the fixture after a reset.
 """
 import functools
+import ipaddress
 import http.server
 import json
 import os
@@ -20,7 +21,7 @@ import sys
 import threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_BODY = 40 * 1024 * 1024  # photos travel inside the state as data URLs
+MAX_BODY = 24 * 1024 * 1024  # photos travel inside the state as data URLs (900 KB each at most)
 POLL_SECONDS = 25
 
 
@@ -57,8 +58,28 @@ STATE = SharedState()
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript"}
 
+    timeout = 30  # a client that stops sending mid-request frees its thread
+
+    def _host_ok(self):
+        """Refuse names other than localhost or an IP literal (blocks DNS-rebinding pages)."""
+        host = (self.headers.get("Host") or "").strip()
+        name = host[1:].split("]")[0] if host.startswith("[") else host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+        if name in ("localhost", "") or name.endswith(".localhost"):
+            return True
+        try:
+            ipaddress.ip_address(name)
+            return True
+        except ValueError:
+            return False
+
+    def _hidden(self):
+        path = self.path.split("?", 1)[0]
+        return any(part.startswith(".") for part in path.split("/") if part)
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Accept-Ranges", "bytes")
         super().end_headers()
 
@@ -123,7 +144,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def _envelope(rev, body):
         return '{"rev":%d,"state":%s}' % (rev, body if body is not None else "null")
 
+    def do_HEAD(self):
+        if self._hidden():
+            return self._json(404, '{"error":"not found"}')
+        return super().do_HEAD()
+
     def do_GET(self):
+        if not self._host_ok():
+            return self._json(421, '{"error":"unknown host"}')
+        if self._hidden():
+            return self._json(404, '{"error":"not found"}')
         path, _, query = self.path.partition("?")
         if path != "/api/state":
             return super().do_GET()
@@ -142,14 +172,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if path != "/api/state":
             return self._json(404, '{"error":"not found"}')
-        length = int(self.headers.get("Content-Length") or 0)
+        if not self._host_ok():
+            return self._json(421, '{"error":"unknown host"}')
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json(400, '{"error":"bad Content-Length"}')
         if length <= 0 or length > MAX_BODY:
             return self._json(413, '{"error":"body missing or too large"}')
-        raw = self.rfile.read(length).decode("utf-8")
         try:
-            json.loads(raw)  # validate only; stored as text
-        except ValueError:
+            raw = self.rfile.read(length).decode("utf-8")
+            doc = json.loads(raw)  # stored as text once its shape is checked
+        except (ValueError, UnicodeDecodeError, OSError):
             return self._json(400, '{"error":"not JSON"}')
+        lists = ("cases", "observations", "activity", "users", "tasks", "crews")
+        if not isinstance(doc, dict) or not all(isinstance(doc.get(k), list) for k in lists) or not isinstance(doc.get("meta"), dict):
+            return self._json(400, '{"error":"not a Dhafra Guard state"}')
         params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
         try:
             base = int(params.get("base", "-1"))
@@ -173,7 +211,7 @@ def main():
     host = "0.0.0.0" if "--lan" in sys.argv else "127.0.0.1"
     handler = functools.partial(Handler, directory=str(ROOT))
     with Server((host, port), handler) as httpd:
-        where = "on your local network" if host == "0.0.0.0" else "on this computer only"
+        where = "on your local network: anyone on this Wi-Fi can read and change the demo state" if host == "0.0.0.0" else "on this computer only"
         print(f"Dhafra Guard running at http://localhost:{port} ({where}). Shared state at /api/state. Ctrl+C to stop.")
         httpd.serve_forever()
 

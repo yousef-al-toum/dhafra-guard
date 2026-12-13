@@ -164,9 +164,21 @@ function logEvent(s, now, actorId, type, entity, summary, data) {
   return ev;
 }
 
-function requireText(value, min, field) {
+function requireText(value, min, field, max = 2000) {
   const v = typeof value === 'string' ? value.trim() : '';
   if (v.length < min) return fail('VALIDATION', `${field} needs at least ${min} characters.`);
+  if (v.length > max) return fail('VALIDATION', `${field} can be at most ${max} characters.`);
+  return null;
+}
+
+/** Longest free text any action may carry (notes, reasons). Photos travel in upload.dataUrl, not here. */
+export const MAX_TEXT = 4000;
+function tooLong(action) {
+  for (const [k, v] of Object.entries(action ?? {})) {
+    if (k === 'upload') continue;
+    const vals = Array.isArray(v) ? v : [v];
+    if (vals.some((x) => typeof x === 'string' && x.length > MAX_TEXT)) return fail('VALIDATION', `Text is too long (at most ${MAX_TEXT} characters).`);
+  }
   return null;
 }
 
@@ -176,6 +188,8 @@ export function dispatch(state, action, ctx = {}) {
   const user = currentUser(s);
   const handler = HANDLERS[action?.type];
   if (!handler) return fail('UNKNOWN_ACTION', `Unknown action ${action?.type}.`);
+  const long = tooLong(action);
+  if (long) return long;
   const result = handler(s, action, { now, user });
   if (!result.ok) return result;
   return { ok: true, state: s, event: result.event ?? null, data: result.data };
@@ -197,7 +211,7 @@ const HANDLERS = {
   CREATE_OBSERVATION(s, a, { now, user }) {
     const g = guard(user, 'CREATE_OBSERVATION', s);
     if (g) return g;
-    const bad = requireText(a.title, 4, 'Title');
+    const bad = requireText(a.title, 4, 'Title', 160);
     if (bad) return bad;
     const zone = byId(s.zones, a.zoneId);
     if (!zone) return fail('VALIDATION', 'Choose the zone where litter was seen.');
@@ -212,7 +226,13 @@ const HANDLERS = {
       if (!isValidLonLat(a.coordinates)) return fail('VALIDATION', 'Coordinates are not valid longitude/latitude.');
       coordinates = a.coordinates;
       precision = a.precision ?? 'device_reported';
-      uncertaintyM = Number.isFinite(a.uncertaintyM) ? a.uncertaintyM : 50;
+      uncertaintyM = Number.isFinite(a.uncertaintyM) && a.uncertaintyM >= 0 && a.uncertaintyM <= 50000 ? a.uncertaintyM : 50;
+    }
+    // Animals: never store where exactly (nests, dens). Keep the zone only, like wildlife sightings.
+    if (REPORT_CATEGORIES[category].type === 'wildlife_concern' && precision !== 'zone_centre') {
+      coordinates = zone.centre;
+      precision = 'zone_centre';
+      uncertaintyM = 400;
     }
     let eventTime = now;
     if (a.eventTime) {
@@ -281,7 +301,8 @@ const HANDLERS = {
     const b = a.bbox;
     const okBox = Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && b[2] - b[0] >= 0.01 && b[3] - b[1] >= 0.01;
     if (!okBox) return fail('VALIDATION', 'Draw a box at least 1% of the image wide and tall.');
-    const label = (a.label ?? '').trim() || 'possible_litter';
+    const label = (typeof a.label === 'string' ? a.label.trim() : '') || 'possible_litter';
+    if (label.length > 60) return fail('VALIDATION', 'Label can be at most 60 characters.');
     const id = nextId(s, 'detection', 'det_new_', 3);
     s.detections.push({
       id, observationId: obs.id, bbox: b, kind: 'human_annotation', label, score: null,
@@ -338,12 +359,14 @@ const HANDLERS = {
     const sheen = obs.observationType === 'surface_sheen';
     const decisions = sheen ? ['accept', 'reject', 'relabel', 'uncertain', 'lookalike'] : ['accept', 'reject', 'relabel'];
     if (!decisions.includes(a.decision)) return fail('VALIDATION', sheen ? 'Unknown review decision.' : 'Uncertain and lookalike apply to surface sheens only.');
+    const target = { accept: 'accepted', reject: 'rejected', relabel: 'relabelled', uncertain: 'uncertain', lookalike: 'lookalike' }[a.decision];
+    if (a.decision !== 'relabel' && det.reviewStatus === target) return fail('STATE', `This region is already marked ${target}.`);
     if (a.decision !== 'accept') {
       const bad = requireText(a.reason, 3, 'Reason');
       if (bad) return bad;
     }
     if (a.decision === 'relabel') {
-      const bad = requireText(a.label, 3, 'New label');
+      const bad = requireText(a.label, 3, 'New label', 60);
       if (bad) return bad;
       det.previousLabel = det.label;
       det.label = a.label.trim();
@@ -724,7 +747,7 @@ const HANDLERS = {
   PLAN_MISSION(s, a, { now, user }) {
     const g = guard(user, 'PLAN_MISSION', s);
     if (g) return g;
-    const bad = requireText(a.title, 4, 'Mission title');
+    const bad = requireText(a.title, 4, 'Mission title', 160);
     if (bad) return bad;
     const [kind, id] = String(a.target ?? '').split(':');
     const target = kind === 'zone' ? byId(s.zones, id) : kind === 'protected_area' ? byId(s.protectedAreas ?? [], id) : null;
@@ -747,7 +770,7 @@ const HANDLERS = {
     const m = byId(s.missions ?? [], a.missionId);
     if (!m) return fail('NOT_FOUND', 'Mission not found.');
     if (m.status !== 'BLOCKED_PERMISSION') return fail('STATE', `${m.ref} does not need a permit.`);
-    const bad = requireText(a.permitRef, 4, 'Permit reference');
+    const bad = requireText(a.permitRef, 4, 'Permit reference', 60);
     if (bad) return bad;
     m.permit = { ref: a.permitRef.trim(), at: now, by: user.id };
     m.status = 'APPROVED';
@@ -950,5 +973,11 @@ export function validateUpload(u) {
   const header = u.dataUrl.slice(0, 32);
   if (!header.startsWith(`data:${u.mime};base64,`)) return fail('VALIDATION', 'Image data does not match its declared type.');
   if (!Number.isFinite(u.bytes) || u.bytes <= 0 || u.bytes > MAX_UPLOAD_BYTES) return fail('VALIDATION', 'Image is too large after compression (limit 900 KB).');
+  // The declared size is the client's word; the data itself must fit too.
+  if (u.dataUrl.length > Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 64) return fail('VALIDATION', 'Image is too large after compression (limit 900 KB).');
+  // First bytes must match the declared type (PNG, JPEG or WebP signature).
+  const body = u.dataUrl.slice(u.dataUrl.indexOf(',') + 1, u.dataUrl.indexOf(',') + 12);
+  const sig = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/', 'image/webp': 'UklGR' }[u.mime];
+  if (!body.startsWith(sig)) return fail('VALIDATION', 'Image data does not match its declared type.');
   return null;
 }

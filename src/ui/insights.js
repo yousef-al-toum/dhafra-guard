@@ -123,6 +123,7 @@ export function caseReportHtml(s, k) {
   const events = s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity));
   const p = k.priority;
   const row = (a, b) => `<tr><th>${esc(a)}</th><td>${b}</td></tr>`;
+  const n = (v) => esc(v === null || v === undefined ? '-' : Number(v));
   const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="${esc(base)}"><title>${esc(k.ref)} evidence report</title>
 <style>body{font:13px/1.5 system-ui,Segoe UI,sans-serif;color:#16241E;margin:32px;max-width:900px}h1{font-size:22px;margin:0}h2{font-size:15px;margin:24px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
@@ -134,17 +135,17 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 <h1>${esc(k.ref)} · ${esc(zone?.name ?? '')}</h1><div>${esc(CASE_STATUS_LABEL[k.status] ?? k.status)}${k.kind === 'sampling' ? ' · Water sampling' : ''} · generated ${esc(fmtTime(new Date().toISOString()))}</div>
 <h2>Summary</h2><table>
 ${row('Created', `${esc(fmtTime(k.createdAt))} by ${esc(byId(s.users, k.createdBy)?.name ?? '')}`)}
-${row('Priority', `${esc(p?.bandLabel ?? '')} (index ${p?.score ?? '-'} / 100, ${esc(p?.method ?? '')})${p?.override ? `, overridden to ${esc(p.override.band.toLowerCase())}: ${esc(p.override.reason)}` : ''}`)}
+${row('Priority', `${esc(p?.bandLabel ?? '')} (index ${n(p?.score)} / 100, ${esc(p?.method ?? '')})${p?.override ? `, overridden to ${esc(p.override.band.toLowerCase())}: ${esc(p.override.reason)}` : ''}`)}
 ${row('Due', k.dueAt ? `${esc(fmtTime(k.dueAt))}, ${esc(k.dueReason ?? '')}. ${esc(dueStatus(k).text)}` : 'Not set')}
 ${row('Crew', `${esc(byId(s.crews, k.crewId)?.name ?? 'Unassigned')}${t ? `, task ${esc(t.status)}` : ''}`)}
-${t?.quantity ? row('Quantity', `${t.quantity.bags} bags${t.quantity.weightKg !== null ? `, ${t.quantity.weightKg} kg` : ''} <span class="mode">${esc(t.quantity.mode)}</span> (${esc(t.quantity.method)})`) : ''}
-${t?.samples ? row('Samples', `${t.samples.bottles} bottles: ${esc(t.samples.ids.join(', '))}, ${esc(t.samples.lab)}`) : ''}
+${t?.quantity ? row('Quantity', `${n(t.quantity.bags)} bags${t.quantity.weightKg !== null ? `, ${n(t.quantity.weightKg)} kg` : ''} <span class="mode">${esc(t.quantity.mode)}</span> (${esc(t.quantity.method)})`) : ''}
+${t?.samples ? row('Samples', `${n(t.samples.bottles)} bottles: ${esc(t.samples.ids.join(', '))}, ${esc(t.samples.lab)}`) : ''}
 ${k.verification ? row('Outcome', `${esc(humanise(k.outcome))} by ${esc(byId(s.users, k.verification.by)?.name ?? '')}, ${esc(fmtTime(k.verification.at))}${k.verification.note ? `: ${esc(k.verification.note)}` : ''}`) : ''}
 </table>
-<h2>Observations</h2><table>${obs.map((o) => row(o.id, `${esc(o.title)} <span class="mode">${esc(o.sourceMode)}</span><br>${o.location.coordinates[1].toFixed(5)}, ${o.location.coordinates[0].toFixed(5)} (within ${o.location.uncertaintyM} m) · ${esc(fmtTime(o.eventTime))} · ${esc(o.reportedBy)}`)).join('')}</table>
-<h2>Annotations</h2><table>${dets.map((d) => row(humanise(d.label), `<span class="mode">${esc(d.kind)}</span> ${esc(d.reviewStatus)}${d.reviewReason ? `: ${esc(d.reviewReason)}` : ''}${d.score === null ? ' · no confidence score' : ` · score ${d.score}`}`)).join('')}</table>
-<h2>Priority factors</h2><table>${(p?.factors ?? []).map((f) => row(f.label, `${f.contribution} / ${f.weight} <span class="mode">${esc(f.mode)}</span> · ${esc(f.input)} · ${esc(f.note)}`)).join('')}</table>
-<h2>Evidence</h2><div class="imgs">${[...before.map((a) => [a, 'Before']), ...assets.map((a) => [a, a.assetClass === 'DRONE_RECHECK' ? 'Drone re-check' : 'After'])].filter(([a]) => imgSrc(a)).map(([a, l]) => `<figure><img src="${esc(imgSrc(a))}" alt=""><figcaption>${esc(l)} · ${esc(fmtTime(a.capturedAt ?? ''))}${a.place?.distanceM != null ? ` · ${a.place.distanceM} m from the site` : ''}${a.sha256 ? ` · sha256 ${esc(a.sha256.slice(0, 12))}` : ''}</figcaption></figure>`).join('')}</div>
+<h2>Observations</h2><table>${obs.map((o) => row(o.id, `${esc(o.title)} <span class="mode">${esc(o.sourceMode)}</span><br>${n(Number(o.location.coordinates[1]).toFixed(5))}, ${n(Number(o.location.coordinates[0]).toFixed(5))} (within ${n(o.location.uncertaintyM)} m) · ${esc(fmtTime(o.eventTime))} · ${esc(o.reportedBy)}`)).join('')}</table>
+<h2>Annotations</h2><table>${dets.map((d) => row(humanise(d.label), `<span class="mode">${esc(d.kind)}</span> ${esc(d.reviewStatus)}${d.reviewReason ? `: ${esc(d.reviewReason)}` : ''}${d.score === null ? ' · no confidence score' : ` · score ${n(d.score)}`}`)).join('')}</table>
+<h2>Priority factors</h2><table>${(p?.factors ?? []).map((f) => row(f.label, `${n(f.contribution)} / ${n(f.weight)} <span class="mode">${esc(f.mode)}</span> · ${esc(f.input)} · ${esc(f.note)}`)).join('')}</table>
+<h2>Evidence</h2><div class="imgs">${[...before.map((a) => [a, 'Before']), ...assets.map((a) => [a, a.assetClass === 'DRONE_RECHECK' ? 'Drone re-check' : 'After'])].filter(([a]) => imgSrc(a)).map(([a, l]) => `<figure><img src="${esc(imgSrc(a))}" alt=""><figcaption>${esc(l)} · ${esc(fmtTime(a.capturedAt ?? ''))}${a.place?.distanceM != null ? ` · ${n(a.place.distanceM)} m from the site` : ''}${a.sha256 ? ` · sha256 ${esc(a.sha256.slice(0, 12))}` : ''}</figcaption></figure>`).join('')}</div>
 <h2>Audit trail</h2><table>${events.map((e) => row(fmtTime(e.at), `${esc(e.summary)} <span style="color:#777">(${esc(byId(s.users, e.actorId)?.name ?? e.actorId)})</span>`)).join('')}</table>
 <div class="foot">Dhafra Guard prototype, Tatweer Edition 2. Scenario data: people and cases are fictional; aerial imagery is AI-generated. Data modes are printed beside each value.</div>
 </body></html>`;
@@ -153,7 +154,8 @@ ${k.verification ? row('Outcome', `${esc(humanise(k.outcome))} by ${esc(byId(s.u
 /** CSV of all cases (no personal data beyond first names already shown in the app). */
 export function casesCsv(s) {
   const cols = ['ref', 'zone', 'kind', 'status', 'priority_band', 'priority_index', 'created', 'due', 'due_state', 'crew', 'task_status', 'bags', 'quantity_mode', 'samples', 'outcome', 'closed'];
-  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  // Quote every cell; a leading = + - @ would run as a formula in a spreadsheet, so prefix it.
+  const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const rows = s.cases.map((k) => {
     const t = taskOfCase(s, k.id);
     return [k.ref, byId(s.zones, k.zoneId)?.name, k.kind ?? 'cleanup', k.status, k.priority?.override?.band ?? k.priority?.band, k.priority?.score, k.createdAt, k.dueAt, dueStatus(k).state, byId(s.crews, k.crewId)?.name, t?.status, t?.quantity?.bags, t?.quantity?.mode, t?.samples?.bottles, k.outcome, k.closedAt].map(q).join(',');

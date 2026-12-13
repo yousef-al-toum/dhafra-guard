@@ -68,7 +68,8 @@ function debrisShapes(d, rnd) {
 /** Returns an SVG string. Contains only numbers and fixed colours from this file. */
 export function renderScene(scene, { withDebris = true } = {}) {
   const pal = PALETTE[scene.variant] ?? PALETTE.beach;
-  const rnd = prng(scene.seed || 1);
+  scene = { ...scene, seed: Number(scene.seed) || 1 };
+  const rnd = prng(scene.seed);
   const shoreY = 300 + rnd() * 60;
   const wave = (y, amp, k) => {
     let d = `M0 ${y}`;

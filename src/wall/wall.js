@@ -20,7 +20,8 @@ const FOCUS_MS = 12000;
 const TZ = 'Asia/Dubai';
 
 const $ = (sel) => document.querySelector(sel);
-const bandOf = (k) => k.priority?.override?.band ?? k.priority?.band ?? 'LOW';
+const BANDS = ['HIGH', 'MEDIUM', 'LOW'];
+const bandOf = (k) => { const b = k.priority?.override?.band ?? k.priority?.band; return BANDS.includes(b) ? b : 'LOW'; };
 const isOpen = (k) => OPEN.includes(k.status);
 
 // ---------------- time ----------------
@@ -162,7 +163,7 @@ function renderCrews(s) {
         <span class="crew-dot" aria-hidden="true"></span>
         <span class="crew-name">${esc(c.name)}</span>
         <span class="crew-shift">${c.onShift ? 'On shift' : 'Off shift'}</span>
-        <span class="crew-load" aria-label="${active.length} of ${c.capacity} task slots in use">${Array.from({ length: c.capacity }, (_, i) => `<i class="${i < active.length ? 'on' : ''}"></i>`).join('')}</span>
+        <span class="crew-load" aria-label="${active.length} of ${Number(c.capacity) || 0} task slots in use">${Array.from({ length: Math.min(Number(c.capacity) || 0, 12) }, (_, i) => `<i class="${i < active.length ? 'on' : ''}"></i>`).join('')}</span>
         <span class="crew-tasks">${tasks}</span>
       </li>`;
     })

@@ -308,6 +308,10 @@ function viewTasks(s, filter) {
   const mine = s.tasks.filter((t) => t.crewId === user.crewId);
   const active = mine.filter((t) => t.status !== 'completed');
   const done = mine.filter((t) => t.status === 'completed');
+  // Soonest due first, so a high-priority task never hides below a low one.
+  const dueOf = (t) => Date.parse(byId(s.cases, t.caseId)?.dueAt ?? '') || Infinity;
+  active.sort((a, b) => dueOf(a) - dueOf(b));
+  done.sort((a, b) => Date.parse(b.completedAt ?? b.assignedAt ?? 0) - Date.parse(a.completedAt ?? a.assignedAt ?? 0));
   const showDone = filter === 'done';
   const list = showDone ? done : active;
   return html`${appBar(s, { title: 'My tasks' })}
@@ -438,12 +442,12 @@ function viewReport(s) {
     <ol class="fx-steps" aria-label="Report steps"><li class="on"><i>1</i>Describe</li><li class="on"><i>2</i>Locate</li><li class="on"><i>3</i>Send</li></ol>
     <form id="reportForm" class="fx-card fx-form" novalidate>
       <fieldset class="fx-cats"><legend>What kind of issue?</legend>${Object.entries(REPORT_CATEGORIES).map(([key, c], i) => html`<label class="fx-cat"><input type="radio" name="category" value="${key}" ${i === 0 ? 'checked' : ''}><span>${c.label}</span></label>`)}</fieldset>
-      <label>What did you see?<input name="title" required minlength="4" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
+      <label>What did you see?<input name="title" required minlength="4" maxlength="160" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
       <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
       <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
       <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
       <label class="fx-check"><input type="checkbox" name="useGps"><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
-      <label>Notes<textarea name="note" rows="3" placeholder="Size, access, anything the reviewer should know"></textarea></label>
+      <label>Notes<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label>
       <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid photographing people's faces or car plates.</span></span></label>
       <p class="fx-fine">Your report goes to the coastal reviewer's queue. You get a receipt and can follow it under My reports.</p>
       <button class="fx-btn" type="submit">Send report</button>
@@ -767,7 +771,7 @@ async function onClick(e) {
   const smp = t.closest('[data-samples]');
   if (smp) {
     const v = await formDialog({ title: 'Water samples', intro: 'Label each bottle, keep them cool, and note the time.', fields: [
-      { name: 'bottles', label: 'Bottles filled', type: 'number', value: '2' },
+      { name: 'bottles', label: 'Bottles filled', type: 'number', value: '2', int: true, required: true, minValue: 1, maxValue: 50 },
       { name: 'sampleIds', label: 'Bottle labels', value: 'MW-005-1, MW-005-2', min: 3, hint: 'Separate labels with commas.' },
       { name: 'lab', label: 'Lab', value: 'Accredited lab (to be confirmed)' },
       { name: 'notes', label: 'Notes', type: 'textarea', hint: 'Smell, colour, film thickness, wind and sea state.' }], submitLabel: 'Save samples' });
@@ -777,9 +781,10 @@ async function onClick(e) {
   const qty = t.closest('[data-qty]');
   if (qty) {
     const v = await formDialog({ title: 'Quantity removed', fields: [
-      { name: 'bags', label: 'Bags filled', type: 'number', value: '0' },
+      { name: 'bags', label: 'Bags filled', type: 'number', value: '0', int: true, required: true, minValue: 0, maxValue: 500 },
       { name: 'method', label: 'How do you know?', type: 'select', value: 'counted', options: [{ value: 'counted', label: 'Counted the bags' }, { value: 'weighed', label: 'Weighed (enter kg)' }, { value: 'estimated', label: 'Estimate only' }] },
-      { name: 'weightKg', label: 'Weight in kg (only if weighed)', type: 'number', step: '0.1', value: '' }], submitLabel: 'Save quantity' });
+      { name: 'weightKg', label: 'Weight in kg (only if weighed)', type: 'number', step: '0.1', value: '', minValue: 0, maxValue: 5000 }], submitLabel: 'Save quantity',
+      check: (v) => (v.method === 'weighed' && String(v.weightKg).trim() === '' ? { weightKg: 'Enter the weighed amount, or choose another method.' } : null) });
     if (v) reportResult(act({ type: 'RECORD_QUANTITY', taskId: qty.dataset.qty, bags: Number(v.bags), method: v.method, weightKg: v.weightKg === '' ? null : Number(v.weightKg) }), 'Quantity saved.');
     return;
   }
@@ -844,6 +849,7 @@ async function onSubmit(e) {
   if (busy) return;
   const f = new FormData(e.target);
   const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: String(f.get('note') ?? ''), category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
+  if (action.title.trim().length < 4) { toast('Say in a few words what you saw (at least 4 characters).', { error: true }); e.target.elements.title?.focus(); return; }
   if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
   busy = true;
   try {

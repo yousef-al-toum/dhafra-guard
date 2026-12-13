@@ -139,6 +139,9 @@ export function toast(message, { error = false, suggestion = null, buttons = [],
     el.appendChild(btn);
   }
   host.appendChild(el);
+  // Keep at most three on screen; the oldest plain message goes first (they cover the page on a phone).
+  const shown = [...host.children];
+  if (shown.length > 3) shown.filter((t) => !t.querySelector('button')).slice(0, shown.length - 3).forEach((t) => t.remove());
   setTimeout(() => el.remove(), buttons.length ? ms * 2.5 : ms);
 }
 
@@ -148,7 +151,7 @@ export function toast(message, { error = false, suggestion = null, buttons = [],
  * while another field has that value; hidden fields are not validated.
  * Resolves with values or null when cancelled.
  */
-export function formDialog({ title, intro = '', fields, submitLabel = 'Save', danger = false }) {
+export function formDialog({ title, intro = '', fields, submitLabel = 'Save', danger = false, check = null }) {
   return new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'dlg';
@@ -156,7 +159,7 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
       .map((fd, i) => {
         const id = `f_${i}_${fd.name}`;
         let input;
-        if (fd.type === 'textarea') input = `<textarea id="${id}" name="${esc(fd.name)}">${esc(fd.value ?? '')}</textarea>`;
+        if (fd.type === 'textarea') input = `<textarea id="${id}" name="${esc(fd.name)}" maxlength="${fd.maxLength ?? 2000}">${esc(fd.value ?? '')}</textarea>`;
         else if (fd.type === 'select') {
           const opt = (o) => `<option value="${esc(o.value)}" ${o.value === fd.value ? 'selected' : ''}>${esc(o.label)}</option>`;
           const groups = [...new Set(fd.options.map((o) => o.group ?? ''))];
@@ -165,7 +168,7 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
             return g ? `<optgroup label="${esc(g)}">${os}</optgroup>` : os;
           }).join('');
           input = `<select id="${id}" name="${esc(fd.name)}">${body}</select>`;
-        } else input = `<input id="${id}" name="${esc(fd.name)}" type="${fd.type ?? 'text'}" value="${esc(fd.value ?? '')}" ${fd.placeholder ? `placeholder="${esc(fd.placeholder)}"` : ''} ${fd.step ? `step="${fd.step}"` : ''} autocomplete="off">`;
+        } else input = `<input id="${id}" name="${esc(fd.name)}" type="${fd.type ?? 'text'}" value="${esc(fd.value ?? '')}" ${fd.placeholder ? `placeholder="${esc(fd.placeholder)}"` : ''} ${fd.step ? `step="${fd.step}"` : ''} ${fd.type === 'number' ? `inputmode="${fd.int ? 'numeric' : 'decimal'}"${fd.minValue !== undefined ? ` min="${fd.minValue}"` : ''}${fd.maxValue !== undefined ? ` max="${fd.maxValue}"` : ''}` : `maxlength="${fd.maxLength ?? 2000}"`} autocomplete="off">`;
         const show = fd.showIf ? `data-show-field="${esc(fd.showIf.field)}" data-show-value="${esc(fd.showIf.value)}"` : '';
         return `<div class="field" ${show}><label for="${id}">${esc(fd.label)}</label>${input}${fd.hint ? `<div class="hint">${esc(fd.hint)}</div>` : ''}<div class="err" data-err="${esc(fd.name)}"></div></div>`;
       })
@@ -205,8 +208,28 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
           errEl.textContent = `Please write at least ${fd.min} characters.`;
           ok = false;
         }
+        if (fd.type === 'number' && (v !== '' || fd.required)) {
+          const n = Number(v);
+          const lo = fd.minValue ?? -Infinity;
+          const hi = fd.maxValue ?? Infinity;
+          if (v === '' || !Number.isFinite(n) || (fd.int && !Number.isInteger(n)) || n < lo || n > hi) {
+            const range = Number.isFinite(lo) && Number.isFinite(hi) ? ` from ${lo} to ${hi}` : '';
+            errEl.textContent = `Enter ${fd.int ? 'a whole number' : 'a number'}${range}.`;
+            ok = false;
+          }
+        }
+      }
+      // Cross-field rules stay in the form, so a mistake never closes it and loses what was typed.
+      const extra = ok && check ? check(values) : null;
+      if (extra) {
+        for (const [name, msg] of Object.entries(extra)) {
+          const errEl = form.querySelector(`[data-err="${CSS.escape(name)}"]`);
+          if (errEl) errEl.textContent = msg;
+        }
+        ok = false;
       }
       if (ok) close(values);
+      else form.querySelector('.err:not(:empty)')?.previousElementSibling?.focus?.();
     });
     dlg.showModal();
     const first = form.querySelector('input,textarea,select');
@@ -289,7 +312,7 @@ export function labelFields(current, label = 'What is it?') {
   const known = has(current);
   return [
     { name: 'label', label, type: 'select', options: ANNOTATION_LABELS, value: known ? current : '__custom' },
-    { name: 'customLabel', label: 'Custom label', value: known ? '' : String(current ?? '').replace(/_/g, ' '), min: 3, placeholder: 'For example: shopping trolley', hint: 'A short name for what you see.', showIf: { field: 'label', value: '__custom' } },
+    { name: 'customLabel', label: 'Custom label', maxLength: 60, value: known ? '' : String(current ?? '').replace(/_/g, ' '), min: 3, placeholder: 'For example: shopping trolley', hint: 'A short name for what you see.', showIf: { field: 'label', value: '__custom' } },
   ];
 }
 
@@ -482,8 +505,9 @@ export function bindLightbox() {
     box.querySelector('.lb-cap').textContent = captionOf(el);
     box.querySelector('.lb-count').textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
     const dl = box.querySelector('.lb-open');
-    dl.hidden = !src || src.startsWith('data:');
-    dl.href = src;
+    const safe = (() => { try { const u = new URL(src, location.href); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } })();
+    dl.hidden = !safe;
+    dl.href = safe || '#';
     stage.classList.remove('zoomed');
   }
   function open(el) {
