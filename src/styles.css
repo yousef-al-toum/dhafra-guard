@@ -622,3 +622,8 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .ac-issues { display: grid; gap: 6px; }
 .iss { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: #FBF5E8; }
 .iss.critical { background: #FCEBEA; } .iss span { font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; } .iss p { margin: 0; }
+.assist .card-b { display: grid; gap: 8px; }
+.ins { display: grid; gap: 3px; padding: 9px 11px; border-radius: 10px; background: #F4F6F8; border-left: 3px solid #7FA5C2; font-size: 12.5px; }
+.ins b { font-size: 13px; } .ins span { color: var(--ink-2); } .ins .btn { justify-self: start; margin-top: 4px; }
+.ins.warn { background: #FBF5E8; border-left-color: #C98A16; } .ins.good { background: #EEF6F1; border-left-color: #1D7354; }
+.ann.is-focus { outline: 2px solid #1D7354; outline-offset: -2px; border-radius: 10px; }

@@ -448,3 +448,15 @@ test('fleet health: grounded drones cannot take missions until repaired and retu
   s = run(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-06', target: 'zone:zn_mirfa_public_beach' });
   assert.equal(s.missions.at(-1).uav, 'UAV-06');
 });
+
+test('assistant: flags nearby reports, rough locations and the next step, with reasons', async () => {
+  const { insightsFor } = await import('../src/domain/assist.js');
+  let s = fresh();
+  const titles = (o) => insightsFor(s, o).map((n) => n.title);
+  assert.ok(titles(byId(s.observations, 'obs_001')).some((t) => /within 150 m/.test(t))); // obs_002 is beside it
+  assert.ok(titles(byId(s.observations, 'obs_001')).some((t) => /Next: review 4 regions/.test(t)));
+  s = as(s, 'usr_reviewer');
+  s = reviewAll(s, 'obs_001');
+  assert.ok(titles(byId(s.observations, 'obs_001')).includes('Ready to become a case'));
+  for (const n of insightsFor(s, byId(s.observations, 'obs_005'))) assert.ok(n.why.length > 10, 'every insight explains itself');
+});

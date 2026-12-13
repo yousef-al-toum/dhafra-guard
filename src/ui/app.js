@@ -20,6 +20,7 @@ import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insight
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet } from './fleet.js';
 import { healthOf } from '../domain/fleet.js';
+import { insightsFor } from '../domain/assist.js';
 import { startTracks, TRACKED } from './tracks.js';
 import { proposeRegions, DETECTOR } from './detector.js';
 
@@ -439,6 +440,7 @@ function viewObservations(s, id) {
         </dl><div class="why">${source?.note}</div></div></div>
       </div>
       <div class="stack side">
+        <div class="card assist"><div class="card-h"><h3>Assistant</h3><span class="meta">Rule-based, explains itself</span></div><div class="card-b">${insightsFor(s, obs).map((n) => html`<div class="ins ${n.tone}"><b>${n.title}</b><span>${n.why}</span>${n.action ? (n.action.act === 'go' ? html`<a class="btn sm" href="${n.action.href}">${n.action.label}</a>` : n.action.act === 'link' ? html`<button class="btn sm" data-action="link-dup" data-id="${obs.id}" data-case="${n.action.caseId}">${n.action.label}</button>` : html`<button class="btn sm" data-action="${n.action.act}" data-id="${obs.id}">${n.action.label}</button>`) : ''}</div>`)}</div></div>
         <div class="card"><div class="card-h"><h3>Annotations</h3><span class="meta">${accepted} accepted · ${unreviewed} to review</span></div><div class="card-b tight">${annotations}</div></div>
         <div class="card"><div class="card-h"><h3>Decision</h3></div><div class="card-b" style="display:grid;gap:10px">
           ${kase ? html`<div class="note">Part of <a href="#/cases/${kase.id}">${kase.ref}</a> (${CASE_STATUS_LABEL[kase.status]}).</div>` : ''}
@@ -761,6 +763,9 @@ async function onAction(btn) {
     if (v) reportResult(act({ type: 'HOLD_CASE', caseId: id, reason: v.reason }), 'Case on hold.');
   } else if (a === 'resume') {
     reportResult(act({ type: 'HOLD_CASE', caseId: id, resume: true }), 'Case resumed.');
+  } else if (a === 'link-dup') {
+    const k = byId(s.cases, btn.dataset.case);
+    if (reportResult(act({ type: 'LINK_DUPLICATE', observationId: id, caseId: k.id }), `Linked to ${k.ref}.`)) go(`#/cases/${k.id}`);
   } else if (a === 'detect') {
     const obs = byId(s.observations, id);
     const asset = byId(s.assets, obs?.evidenceAssetId);
@@ -854,12 +859,20 @@ async function onAction(btn) {
   }
 }
 
+/** After a review, focus the next region that still needs one; say so when all are done. */
+function advanceReview(obsId) {
+  const left = detectionsOf(getState(), obsId).filter((d) => d.reviewStatus === 'unreviewed');
+  ui.focusDet = left[0]?.id ?? null;
+  if (!left.length) toast('All regions reviewed. The Assistant shows the next step.');
+  render();
+}
+
 async function onReview(btn) {
   const decision = btn.dataset.review;
   const id = btn.dataset.id;
   const det = byId(getState().detections, id);
   if (decision === 'accept') {
-    reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision: 'accept' }), `Accepted "${humanise(det.label)}".`);
+    if (reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision: 'accept' }), `Accepted "${humanise(det.label)}".`)) advanceReview(det.observationId);
     return;
   }
   if (decision === 'uncertain' || decision === 'lookalike') {
@@ -976,6 +989,21 @@ function bind() {
     const row = e.target.closest?.('tr[data-href]');
     if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(row.dataset.href); }
     if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); $('#q')?.focus(); }
+    // Review shortcuts on Detections: J/K move, A accept, R reject, L relabel, F find objects.
+    if (route().view === 'observations' && !e.target.closest('input,textarea,select,dialog') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const rows = [...document.querySelectorAll('[data-det-row]')];
+      if (!rows.length) return;
+      const cur = Math.max(0, rows.findIndex((r) => r.dataset.detRow === ui.focusDet));
+      const k = e.key.toLowerCase();
+      if (k === 'j' || k === 'k') { e.preventDefault(); ui.focusDet = rows[(cur + (k === 'j' ? 1 : rows.length - 1)) % rows.length].dataset.detRow; render(); $(`[data-det-row="${ui.focusDet}"]`)?.scrollIntoView({ block: 'nearest' }); }
+      const map = { a: 'accept', r: 'reject', l: 'relabel' };
+      if (map[k]) {
+        const target = ui.focusDet ?? rows.find((r) => r.querySelector('[data-review]'))?.dataset.detRow;
+        const btn = $(`[data-det-row="${target}"] [data-review="${map[k]}"]`) ?? $(`[data-det-row="${target}"] [data-review]`);
+        if (btn && btn.dataset.review === map[k]) { e.preventDefault(); ui.focusDet = target; btn.click(); }
+      }
+      if (k === 'f') $('[data-action="detect"]')?.click();
+    }
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'who') {
