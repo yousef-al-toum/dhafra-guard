@@ -19,6 +19,8 @@ import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet } from './fleet.js';
+import { viewSensors } from './sensors.js';
+import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
 import { startTracks, TRACKED } from './tracks.js';
@@ -79,11 +81,12 @@ const ICON = {
   twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  sensors: '<path d="M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1.6"/><path d="M12 14v7"/>',
   fleet: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.5 2.5M16 8l-2.5 2.5M8 16l2.5-2.5M16 16l-2.5-2.5"/><rect x="10" y="10" width="4" height="4" rx="1"/>',
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet' };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 function renderShell(s) {
@@ -100,6 +103,7 @@ function renderShell(s) {
     ${item('observations', 'Detections', c.review, c.review > 0)}
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('fleet', 'Drone fleet', s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0, false)}
+    ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
     ${item('map', 'Map')}
     ${item('analytics', 'Analytics')}
     <div class="nav-section">Act</div>
@@ -689,7 +693,7 @@ function render() {
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => viewFleet(s, currentUser(s)), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => viewFleet(s, currentUser(s)), sensors: () => viewSensors(), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
@@ -988,9 +992,9 @@ function bind() {
     if (e.key === 'Escape' && ui.drawing) { ui.drawing = false; render(); }
     const row = e.target.closest?.('tr[data-href]');
     if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(row.dataset.href); }
-    if (e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); $('#q')?.focus(); }
+    if (e.key === '/' && !e.target.closest?.('input,textarea,select')) { e.preventDefault(); $('#q')?.focus(); }
     // Review shortcuts on Detections: J/K move, A accept, R reject, L relabel, F find objects.
-    if (route().view === 'observations' && !e.target.closest('input,textarea,select,dialog') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (route().view === 'observations' && !e.target.closest?.('input,textarea,select,dialog') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const rows = [...document.querySelectorAll('[data-det-row]')];
       if (!rows.length) return;
       const cur = Math.max(0, rows.findIndex((r) => r.dataset.detRow === ui.focusDet));
