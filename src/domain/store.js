@@ -611,7 +611,7 @@ const HANDLERS = {
         s.assets.push({
           place,
           id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: phone ? 'CREW_PHONE_SCENARIO' : before.assetClass,
-          src: phone ? before.phoneAfterSrc : before.afterSrc, width: 1376, height: 768, regions: [],
+          src: phone ? before.phoneAfterSrc : before.afterSrc, width: phone ? 900 : 1376, height: phone ? 1200 : 768, regions: [],
           caption: phone ? 'Crew phone photo after clean-up, taken at ground level.' : 'Reference after image.',
           capture: phone ? { device: 'Crew phone', view: 'Ground level' } : null,
           location: obs.location?.coordinates ?? null, capturedAt: now, uploadedBy: user.id,

@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 19;
+export const FIXTURE_VERSION = 20;
 
 export const fixture = {
   meta: {
@@ -346,7 +346,7 @@ export const fixture = {
     },
     {
       id: 'ast_after_0008', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'CREW_PHONE_SCENARIO', src: 'assets/media/stills/beach-bbq-litter-phone.jpg',
-      width: 1376, height: 768, regions: [], caption: 'Crew phone photo after clean-up, taken at ground level.', capture: { device: 'Crew phone', view: 'Ground level' },
+      width: 900, height: 1200, regions: [], caption: 'Crew phone photo after clean-up, taken at ground level.', capture: { device: 'Crew phone', view: 'Ground level' },
       place: { source: 'scenario', coordinates: [53.46519, 24.11026], accuracyM: 6, distanceM: 11, farFromSite: false },
       location: [53.4651, 24.1102], capturedAt: '2026-12-12T11:05:00+04:00', uploadedBy: 'usr_lead_a',
     },
