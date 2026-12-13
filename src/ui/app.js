@@ -745,6 +745,10 @@ async function onAction(btn) {
   const s = getState();
   const a = btn.dataset.action;
   const id = btn.dataset.id;
+  if (['export', 'export-csv', 'case-report'].includes(a)) {
+    const ok = can(currentUser(s), 'EXPORT_DATA', s.roles);
+    if (!ok.ok) { toast(ok.reason, { error: true, suggestion: ok.suggestion }); return; }
+  }
   if (a === 'create-case') {
     const r = act({ type: 'CREATE_CASE', observationId: id });
     if (r.ok) { toast(`Created ${byId(getState().cases, r.data.caseId).ref}.`); go(`#/cases/${r.data.caseId}`); return; }

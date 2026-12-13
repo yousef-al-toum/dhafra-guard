@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 17;
+export const FIXTURE_VERSION = 18;
 
 export const fixture = {
   meta: {
@@ -34,6 +34,9 @@ export const fixture = {
     FIELD_CREW_LEAD: { label: 'Field crew lead', short: 'Crew lead' },
     FIELD_WORKER: { label: 'Field worker', short: 'Field worker' },
     AUDITOR_READONLY: { label: 'Auditor (read only)', short: 'Auditor' },
+    DOMAIN_SPECIALIST: { label: 'Marine and wildlife specialist', short: 'Specialist' },
+    GIS_DATA_ADMIN: { label: 'GIS and data admin', short: 'Data admin' },
+    PUBLIC_REPORTER: { label: 'Public reporter', short: 'Public' },
   },
 
   users: [
@@ -42,6 +45,9 @@ export const fixture = {
     { id: 'usr_lead_a', name: 'Saeed', role: 'FIELD_CREW_LEAD', crewId: 'crw_mirfa_a' },
     { id: 'usr_lead_b', name: 'Aisha', role: 'FIELD_CREW_LEAD', crewId: 'crw_mirfa_b' },
     { id: 'usr_lead_m', name: 'Hamad', role: 'FIELD_CREW_LEAD', crewId: 'crw_marine_s' },
+    { id: 'usr_specialist', name: 'Dr Latifa', role: 'DOMAIN_SPECIALIST', crewId: null },
+    { id: 'usr_data', name: 'Faisal', role: 'GIS_DATA_ADMIN', crewId: null },
+    { id: 'usr_public', name: 'Visitor', role: 'PUBLIC_REPORTER', crewId: null },
     { id: 'usr_worker_a', name: 'Rashid', role: 'FIELD_WORKER', crewId: 'crw_mirfa_a' },
     { id: 'usr_auditor', name: 'Auditor', role: 'AUDITOR_READONLY', crewId: null },
   ],

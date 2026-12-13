@@ -509,3 +509,16 @@ test('farm pilot: December ET0 is in a realistic range and the probe-guided plan
     if (b.state !== 'stress') assert.ok(b.smartM3 <= b.fixedM3);
   }
 });
+
+test('roles: public reporters can only report; specialists review sightings; exports are role-gated', async () => {
+  const { can } = await import('../src/domain/permissions.js');
+  let s = as(fresh(), 'usr_public');
+  s = run(s, { type: 'CREATE_OBSERVATION', title: 'Nets on the beach', zoneId: 'zn_mirfa_public_beach', category: 'fishing_gear', consent: true });
+  let r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'accept' }, { now: at() });
+  assert.equal(r.ok, false);
+  s = run(as(s, 'usr_specialist'), { type: 'REVIEW_SIGHTING', sightingId: 'sgt_002', decision: 'confirm', speciesId: 'sp_arabian_oryx', count: 6 });
+  const user = (id) => byId(s.users, id);
+  assert.equal(can(user('usr_lead_a'), 'EXPORT_DATA', s.roles).ok, false);
+  assert.equal(can(user('usr_data'), 'EXPORT_DATA', s.roles).ok, true);
+  assert.equal(can(user('usr_public'), 'EXPORT_DATA', s.roles).ok, false);
+});

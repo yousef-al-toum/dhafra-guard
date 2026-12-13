@@ -15,7 +15,8 @@ import { travelEstimateMin } from '../domain/geo.js';
 import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { lockupHtml, markSvg } from '../brand/logo.js';
 
-const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER'];
+const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER', 'PUBLIC_REPORTER'];
+const isPublic = (s) => currentUser(s)?.role === 'PUBLIC_REPORTER';
 const NEXT_LABEL = { accepted: 'Accept task', en_route: 'Leave for site', arrived: 'Arrived on site', in_progress: 'Start cleaning', completed: 'Mark work complete' };
 const STEP_HINT = {
   assigned: 'The command centre assigned this site to your crew.',
@@ -170,7 +171,7 @@ function appBar(s, { title = null, back = null } = {}) {
       <a class="fx-iconbtn fx-bell" href="#/inbox" aria-label="Inbox, ${unread} unread">${icon('bell')}${unread ? html`<b class="fx-bell-n">${unread}</b>` : ''}</a>
       <a class="fx-crew ${crew?.onShift ? 'on' : ''}" href="#/profile" title="${user?.name ?? ''}">
         <span class="fx-avatar" aria-hidden="true">${initials(user)}</span>
-        <span class="fx-crew-txt"><b>${crew ? crew.name.replace(/\s*\(.*\)/, '') : 'No crew'}</b><span><i class="fx-dot"></i>${shift}</span></span>
+        <span class="fx-crew-txt"><b>${crew ? crew.name.replace(/\s*\(.*\)/, '') : user?.role === 'PUBLIC_REPORTER' ? user.name : 'No crew'}</b><span><i class="fx-dot"></i>${user?.role === 'PUBLIC_REPORTER' ? 'Public reporter' : shift}</span></span>
       </a>
     </div>
     ${navigator.onLine ? '' : html`<div class="fx-offline" role="status">${icon('offline')}<span>Offline: changes are saved on this device</span></div>`}
@@ -182,7 +183,7 @@ function tabBar(view) {
   return html`<nav class="fx-tabs" aria-label="Main">
     <div class="fx-tabs-in">
       ${tab('home', 'Home', 'home', '#/home', ['home', 'safety', 'sync'].includes(view))}
-      ${tab('tasks', 'Tasks', 'tasks', '#/tasks', ['tasks', 'task'].includes(view))}
+      ${isPublic(getState()) ? tab('reports', 'My reports', 'note', '#/reports', ['reports', 'receipt'].includes(view)) : tab('tasks', 'Tasks', 'tasks', '#/tasks', ['tasks', 'task'].includes(view))}
       ${tab('report', 'Report', 'report', '#/report', view === 'report')}
       ${tab('profile', 'Profile', 'user', '#/profile', view === 'profile')}
     </div>
@@ -190,7 +191,24 @@ function tabBar(view) {
 }
 
 /* ---------- Home ---------- */
+function viewPublicHome(s) {
+  const user = currentUser(s);
+  const mine = s.observations.filter((o) => o.reportedById === user.id);
+  return html`${appBar(s)}
+  <main class="fx-main">
+    <section class="fx-card fx-public">
+      <h2>Keep Al Mirfa's coast clean</h2>
+      <p>Seen litter, fishing nets, an oil sheen or a hurt animal on the coast? Send a photo and where it is. The coastal team reviews every report and you can follow what happens.</p>
+      <a class="fx-btn" href="#/report">${icon('camera')} Report an issue</a>
+    </section>
+    <section class="fx-card"><div class="fx-card-head"><h3>My reports</h3><a href="#/reports">All ${icon('chev', 'sm')}</a></div>
+      ${mine.length ? html`<p class="fx-meta">${mine.length} sent. Latest: ${mine.at(-1).title}.</p>` : html`<p class="fx-meta">No reports yet.</p>`}</section>
+    <p class="fx-fine">Stay off soft mud and away from wildlife. Do not touch drums, oil or unknown containers: report them instead.</p>
+  </main>`;
+}
+
 function viewHome(s) {
+  if (isPublic(s)) return viewPublicHome(s);
   const user = currentUser(s);
   const crew = byId(s.crews, user.crewId);
   const mine = s.tasks.filter((t) => t.crewId === user.crewId);
@@ -656,6 +674,7 @@ function render() {
   if (view === 'nav' && navTask === id && $('#navMap')) return;
   if (navStop) { navStop(); navStop = null; navTask = null; }
   let body;
+  if (isPublic(s) && ['task', 'tasks', 'nav'].includes(view)) { location.hash = '#/home'; return; }
   if (view === 'task') body = viewTask(s, id);
   else if (view === 'tasks') body = viewTasks(s, id);
   else if (view === 'report') body = viewReport(s);
