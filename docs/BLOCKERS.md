@@ -6,7 +6,7 @@
 | B-002 | 2026-12-13 | Pushing to a remote needs founder approval (workstation local-first policy) | Same as B-001 | Founder | Open |
 | B-003 | 2026-12-13 | Missed Check-in 2 | None. The founder chose not to pursue it | Founder | Closed |
 | B-004 | 2026-12-13 | Two real testers are needed before 15 Dec 23:59 UAE | Milestone 3 is pass/fail | Founder books sessions, the team prepares the test kit | Open |
-| B-005 | 2026-12-13 | The Git author identity for commits is not set | History will show a placeholder author | Founder | Open |
+| B-005 | 2026-12-13 | The Git author identity for commits is not set | Organiser rule (2026-12-14): every commit must come from a team member. All commits use a placeholder author and must be re-authored before the push | Founder gives the identity, the team rewrites the local history | Open, blocks 15 Dec |
 | B-006 | 2026-12-13 | FFmpeg is not installed on the workstation | Only affects the video montage (P1) | Founder or deferred | Open, not blocking 15 Dec |
 
 ## B-new (13 Dec): licence of Magnific-generated media in a public repo
