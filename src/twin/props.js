@@ -489,7 +489,8 @@ export function buildProps({ field, osm, coast, quality = 1 }) {
   const pr = rng(31121);
   const palmPlan = palms.map((p, i) => ({ e: p.e, n: p.n, y: ground(p.e, p.n) - 0.2, v: i % PALM_MODELS.length, yaw: pr() * Math.PI * 2, s: 0.85 + pr() * 0.35, tone: 0.9 + pr() * 0.1 }));
   let disposed = false;
-  const ready = palms.length ? Promise.all(PALM_MODELS.map((m) => loadModelParts(m.url))).then((models) => {
+  // Model palms are about 3k triangles each, so software renderers keep the light code palms.
+  const ready = palms.length && quality >= 1 ? Promise.all(PALM_MODELS.map((m) => loadModelParts(m.url))).then((models) => {
     if (disposed || models.some((m) => !m)) return false;
     // Both palm files embed the same atlas: one material (and one texture
     // upload) serves every variant. The second copy is dropped.
@@ -502,7 +503,7 @@ export function buildProps({ field, osm, coast, quality = 1 }) {
       // Normalise: trunk base at the origin, total height from PALM_MODELS.
       const box = new THREE.Box3();
       parts.forEach((pt) => box.union(new THREE.Box3().setFromBufferAttribute(pt.geometry.attributes.position)));
-      const k = PALM_MODELS[vi].height / (box.max.y - box.min.y);
+      const k = (PALM_MODELS[vi].height * K) / (box.max.y - box.min.y); // same map-scale boost as the other props
       const base = trunkBase(parts, box);
       for (const pt of parts) {
         const geo = pt.geometry.clone();

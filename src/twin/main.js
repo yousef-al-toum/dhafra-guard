@@ -270,6 +270,8 @@ async function start() {
   flyer.flyTo(views.overview, { instant: true });
 
   let dirty = true;
+  // Redraw once the model palms and boats replace the code meshes (matters when the camera is idle).
+  Promise.all([props?.ready, ambient.ready]).then(() => { renderer.shadowMap.needsUpdate = true; dirty = true; });
   controls.addEventListener('change', () => {
     // Keep the orbit target over the tile.
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, TILE.west, TILE.east);

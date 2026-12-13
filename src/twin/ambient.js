@@ -7,7 +7,7 @@ import { MODEL_DIR, loadModelParts, modelMaterial } from './props.js';
 
 const BOAT_URL = `${MODEL_DIR}boat.glb`; // "Boat" by Pixel, CC BY 3.0, via Poly Pizza
 const BOAT_LENGTH = 8; // metres, bow to stern
-const BOAT_BOW = 1; // the model's bow points along +z; the code boats sail toward -z
+const BOAT_BOW = -1; // the model's bow (the narrower end) points along -z, as the code boats do; 1 would turn it round
 
 /** Boat hull: pointed bow at -z, square stern at +z, with a gentle sheer. */
 function boatHull() {

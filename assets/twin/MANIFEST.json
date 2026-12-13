@@ -58,5 +58,35 @@
     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "retrieved": "2026-12-13",
     "notes": "1k Radiance HDR, unchanged. Image-based lighting through PMREMGenerator (scene.environment) and the sky reflection in the sea shader. The visible sky stays the gradient dome so it matches the fog."
+  },
+  {
+    "file": "models/palm-a.glb",
+    "title": "Palm Tree",
+    "source_url": "https://poly.pizza/m/A6cKJYFsIb",
+    "author": "Quaternius (via Poly Pizza)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "GLB unchanged, about 3.1k triangles, one embedded atlas texture. Loaded with GLTFLoader, merged and drawn as an InstancedMesh for the town and Corniche palms."
+  },
+  {
+    "file": "models/palm-b.glb",
+    "title": "Palm Tree",
+    "source_url": "https://poly.pizza/m/DsrrAYmucG",
+    "author": "Quaternius (via Poly Pizza)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "GLB unchanged, about 3.2k triangles, same atlas. Second palm variant, alternated with palm-a."
+  },
+  {
+    "file": "models/boat.glb",
+    "title": "Boat",
+    "source_url": "https://poly.pizza/m/YwdXrwbN3o",
+    "author": "Pixel (via Poly Pizza)",
+    "licence": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "retrieved": "2026-12-13",
+    "notes": "GLB unchanged, 412 triangles, one embedded texture. Scaled to about 8 m and drawn as an InstancedMesh for the moored and moving boats. Attribution in the twin About dialog."
   }
 ]
