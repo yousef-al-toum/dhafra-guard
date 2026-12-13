@@ -642,3 +642,18 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .q { font-weight: 700; } .q-ok { color: #155A43; } .q-stale { color: #8A5300; } .q-out_of_range { color: #A3221D; }
 .cav { flex-basis: 100%; font-style: italic; }
 .sens-f { font-size: 10.5px; color: var(--ink-3, #8A938E); }
+
+/* ---------- how it works ---------- */
+.hw { width: 100%; height: auto; display: block; }
+.hw-box { fill: #F4F7F5; stroke: #1D7354; stroke-width: 1.5; } .hw-box.human { fill: #FBF5E8; stroke: #C49A4A; }
+.hw-t { font: 700 14px var(--font-display, Poppins, sans-serif); fill: #0F2D23; text-anchor: middle; }
+.hw-s { font: 500 11px var(--font-ui, system-ui); fill: #5A665F; text-anchor: middle; }
+.hw-k { font: 700 10.5px var(--font-ui, system-ui); fill: #8A6A2E; text-anchor: middle; text-transform: uppercase; letter-spacing: .06em; }
+.hw-a { stroke: #1D7354; stroke-width: 2; } .hw-loop { fill: none; stroke: #1D7354; stroke-width: 1.5; stroke-dasharray: 6 5; } .hw-head { fill: #1D7354; }
+.how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+@media (max-width: 1100px) { .how-grid { grid-template-columns: 1fr 1fr; } }
+.how { padding: 16px; display: grid; gap: 4px; color: inherit; text-decoration: none; position: relative; }
+.how:hover { box-shadow: 0 8px 24px rgba(10,40,30,.1); } .how b { font-size: 15px; } .how p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.how-n { width: 26px; height: 26px; border-radius: 50%; background: #155A43; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.how-go { font-size: 12px; font-weight: 700; color: #155A43; margin-top: 4px; }
+.how-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
