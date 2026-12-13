@@ -531,6 +531,8 @@ function viewCase(s, id) {
   const shot = (a, who, how) => html`<div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${assetMedia(a)}</div>
       <div class="evidence-bar"><span class="disclose">${who}</span><span>${fmtTime(a.capturedAt)}</span></div></div><div class="chain-how">${how}</div>`;
   const pending = (title, sub) => html`<div class="chain-empty"><strong>${title}</strong><span>${sub}</span></div>`;
+  const firstAsset = byId(s.assets, primaryObs.evidenceAssetId);
+  const recheckAngle = firstAsset?.recheckView ? firstAsset.recheckView.replace(/ \(.*\)$/, '') : 'same angle as step 1';
   const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
   const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then crew on the ground, then drone again</span></div><div class="card-b">
     <ol class="chain">
@@ -540,8 +542,8 @@ function viewCase(s, id) {
       <li class="chain-step ${phone ? 'done' : ''}"><div class="chain-h"><b>2</b><span>Crew photo after clean-up</span><em>Phone · ground level</em></div>
         ${phone ? html`${shot(phone, phone.kind === 'upload' ? 'Field photo' : ASSET_CLASS_LABEL[phone.assetClass] ?? 'After photo', `${byId(s.users, phone.uploadedBy)?.name ?? 'Crew'} · ${crew?.name ?? ''}${task?.quantity ? ` · ${task.quantity.bags} bags` : ''}`)}${placeLine(phone) ? html`<div class="place-line ${placeLine(phone).tone}">${placeLine(phone).text}</div>` : ''}`
           : pending('Waiting for the crew', 'The crew lead adds a phone photo from the field app.')}</li>
-      <li class="chain-step ${recheck ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Drone re-check</span><em>${recheck?.feed ?? 'Aerial'} · same angle as step 1</em></div>
-        ${recheck ? shot(recheck, 'Drone re-check', 'Compare with step 1: same frame, cleaned shoreline')
+      <li class="chain-step ${recheck ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Drone re-check</span><em>${recheck?.feed ?? 'Aerial'} · ${recheckAngle}</em></div>
+        ${recheck ? shot(recheck, 'Drone re-check', firstAsset?.recheckView ? 'Compare with step 1: same site from a second angle, so the clean-up is not judged from one view' : 'Compare with step 1: same frame, cleaned shoreline')
           : canRecheck ? html`<div class="chain-empty"><strong>Confirm from above</strong><span>Send the drone back over the same spot before closing.</span><button class="btn sm primary" data-action="recheck" data-id="${k.id}">Request drone re-check</button></div>`
           : pending('After the crew photo', 'A reviewer sends the drone back over the site.')}</li>
     </ol>

@@ -137,7 +137,7 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   s.session = { userId: 'usr_reviewer' };
   // Next free number after the scenario's own ids, so new records never collide.
   const after = (list, prefix) => 1 + Math.max(0, ...list.map((x) => Number(String(x.id).replace(prefix, '')) || 0));
-  s.counters = { case: 8, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1, mission: after(s.missions ?? [], 'msn_') };
+  s.counters = { case: 9, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1, mission: after(s.missions ?? [], 'msn_') };
   s.missions ??= []; s.sightings ??= []; s.species ??= []; s.protectedAreas ??= [];
   for (const kase of s.cases) {
     if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
@@ -567,11 +567,11 @@ const HANDLERS = {
     s.assets.push({
       id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: 'DRONE_RECHECK', src: before.afterSrc,
       width: before.width, height: before.height, regions: [], feed: before.feed,
-      caption: `Drone re-check from above (${before.feed ?? 'UAV'}), same angle as the first capture.`,
+      caption: `Drone re-check from above (${before.feed ?? 'UAV'}), ${before.recheckView ?? 'same angle as the first capture'}.`,
       location: obs.location?.coordinates ?? null, capturedAt: now, uploadedBy: user.id,
     });
     kase.recheckAssetIds = [assetId];
-    const event = logEvent(s, now, user.id, 'DRONE_RECHECK', kase.id, `${kase.ref}: drone re-check image added (${before.feed ?? 'aerial'}, same angle as the first capture).`);
+    const event = logEvent(s, now, user.id, 'DRONE_RECHECK', kase.id, `${kase.ref}: drone re-check image added (${before.feed ?? 'aerial'}, ${before.recheckView ?? 'same angle as the first capture'}).`);
     return { ok: true, event, data: { assetId } };
   },
 

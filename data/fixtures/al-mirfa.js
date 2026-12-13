@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 18;
+export const FIXTURE_VERSION = 19;
 
 export const fixture = {
   meta: {
@@ -322,23 +322,38 @@ export const fixture = {
     },
     {
       id: 'ast_obs006_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/pier-nets.jpg',
+      afterSrc: 'assets/media/stills/pier-nets-recheck.jpg', phoneAfterSrc: 'assets/media/stills/pier-nets-phone.jpg', recheckView: 'straight down over the pier (the first pass was oblique)',
       width: 1376, height: 768, feed: 'UAV-01', regions: [{ id: 'd1', x: 0.64, y: 0.76, w: 0.36, h: 0.30, kind: 'net_fragment' }, { id: 'd2', x: 0.84, y: 0.80, w: 0.10, h: 0.10, kind: 'floats' }], caption: 'Oblique still, base of the Mirfa fishing pier at low tide.',
     },
     {
       id: 'ast_obs007_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/beach-bbq-litter.jpg',
+      afterSrc: 'assets/media/stills/beach-bbq-litter-recheck.jpg', phoneAfterSrc: 'assets/media/stills/beach-bbq-litter-phone.jpg', recheckView: 'high oblique along the shore (the first pass was straight down)',
       width: 1376, height: 768, feed: 'UAV-01', regions: [{ id: 'd1', x: 0.65, y: 0.47, w: 0.13, h: 0.17, kind: 'campsite' }, { id: 'd2', x: 0.56, y: 0.37, w: 0.13, h: 0.13, kind: 'packaging' }, { id: 'd3', x: 0.75, y: 0.53, w: 0.08, h: 0.12, kind: 'bottles' }, { id: 'd4', x: 0.66, y: 0.71, w: 0.09, h: 0.09, kind: 'bag' }], caption: 'Nadir still, public beach after a weekend barbecue.',
     },
     {
       id: 'ast_obs008_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/sabkha-dumping.jpg',
+      afterSrc: 'assets/media/stills/sabkha-dumping-recheck.jpg', phoneAfterSrc: 'assets/media/stills/sabkha-dumping-phone.jpg', recheckView: 'straight down over the track (the first pass was a high oblique)',
       width: 1376, height: 768, feed: 'UAV-03', regions: [{ id: 'd1', x: 0.51, y: 0.59, w: 0.28, h: 0.20, kind: 'construction' }, { id: 'd2', x: 0.64, y: 0.59, w: 0.06, h: 0.07, kind: 'tyre' }], caption: 'High oblique still, sabkha beside the track south of town.',
     },
     {
       id: 'ast_obs009_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/mangrove-bags.jpg',
+      afterSrc: 'assets/media/stills/mangrove-bags-recheck.jpg', phoneAfterSrc: 'assets/media/stills/mangrove-bags-phone.jpg', recheckView: 'straight down over the roots (the first pass was a low oblique)',
       width: 1376, height: 768, feed: 'UAV-03', regions: [{ id: 'd1', x: 0.27, y: 0.43, w: 0.07, h: 0.10, kind: 'bag' }, { id: 'd2', x: 0.49, y: 0.51, w: 0.08, h: 0.10, kind: 'bag' }, { id: 'd3', x: 0.63, y: 0.56, w: 0.07, h: 0.10, kind: 'bag' }, { id: 'd4', x: 0.25, y: 0.75, w: 0.13, h: 0.14, kind: 'bag' }], caption: 'Low still, mangrove roots at the east flats creek edge.',
     },
     {
       id: 'ast_obs010_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/tar-balls.jpg',
       width: 1376, height: 768, feed: 'UAV-02', regions: [{ id: 'd1', x: 0.48, y: 0.42, w: 0.14, h: 0.18, kind: 'tar' }, { id: 'd2', x: 0.45, y: 0.70, w: 0.18, h: 0.14, kind: 'tar' }], caption: 'Close nadir still, tide line near the corniche.',
+    },
+    {
+      id: 'ast_after_0008', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'CREW_PHONE_SCENARIO', src: 'assets/media/stills/beach-bbq-litter-phone.jpg',
+      width: 1376, height: 768, regions: [], caption: 'Crew phone photo after clean-up, taken at ground level.', capture: { device: 'Crew phone', view: 'Ground level' },
+      place: { source: 'scenario', coordinates: [53.46519, 24.11026], accuracyM: 6, distanceM: 11, farFromSite: false },
+      location: [53.4651, 24.1102], capturedAt: '2026-12-12T11:05:00+04:00', uploadedBy: 'usr_lead_a',
+    },
+    {
+      id: 'ast_recheck_0008', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'DRONE_RECHECK', src: 'assets/media/stills/beach-bbq-litter-recheck.jpg',
+      width: 1376, height: 768, regions: [], feed: 'UAV-01', caption: 'Drone re-check from above (UAV-01), high oblique along the shore (the first pass was straight down).',
+      location: [53.4651, 24.1102], capturedAt: '2026-12-12T12:20:00+04:00', uploadedBy: 'usr_reviewer',
     },
   ],
 
@@ -446,14 +461,14 @@ export const fixture = {
       observationType: 'shoreline_litter',
       sourceId: 'src_aerial_ai',
       sourceMode: 'synthetic',
-      eventTime: '2026-12-13T06:50:00+04:00',
-      ingestedAt: '2026-12-13T06:50:00+04:00',
+      eventTime: '2026-12-12T07:10:00+04:00',
+      ingestedAt: '2026-12-12T07:10:00+04:00',
       zoneId: 'zn_mirfa_public_beach',
       location: { coordinates: [53.4651, 24.1102], precision: 'scenario_approximate', uncertaintyM: 40 },
       evidenceAssetId: 'ast_obs007_before',
       reportedBy: 'Drone survey',
       qualityFlags: ['scenario_image'],
-      status: 'NEW',
+      status: 'IN_CASE',
       notes: 'Weekend picnic spot. Charcoal still warm in the morning reports.',
     },
     {
@@ -593,10 +608,10 @@ export const fixture = {
     // New shots (13 Dec): pier nets and sabkha dumping are already cases; the rest await review.
     { id: 'det_006_a', observationId: 'obs_006', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'net_fragment', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Abandoned gill net pile', reviewedAt: '2026-12-13T05:40:00+04:00' },
     { id: 'det_006_b', observationId: 'obs_006', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Plastic floats', reviewedAt: '2026-12-13T05:41:00+04:00' },
-    { id: 'det_007_a', observationId: 'obs_007', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'campsite_waste', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
-    { id: 'det_007_b', observationId: 'obs_007', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'food_packaging', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
-    { id: 'det_007_c', observationId: 'obs_007', debrisRef: 'd3', kind: 'illustrative_overlay', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
-    { id: 'det_007_d', observationId: 'obs_007', debrisRef: 'd4', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_007_a', observationId: 'obs_007', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'campsite_waste', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Barbecue waste', reviewedAt: '2026-12-12T07:40:00+04:00' },
+    { id: 'det_007_b', observationId: 'obs_007', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'food_packaging', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Barbecue waste', reviewedAt: '2026-12-12T07:40:00+04:00' },
+    { id: 'det_007_c', observationId: 'obs_007', debrisRef: 'd3', kind: 'illustrative_overlay', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Barbecue waste', reviewedAt: '2026-12-12T07:40:00+04:00' },
+    { id: 'det_007_d', observationId: 'obs_007', debrisRef: 'd4', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Barbecue waste', reviewedAt: '2026-12-12T07:40:00+04:00' },
     { id: 'det_008_a', observationId: 'obs_008', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'construction_debris', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Blocks, rebar and cement bags', reviewedAt: '2026-12-12T16:10:00+04:00' },
     { id: 'det_008_b', observationId: 'obs_008', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Old tyre', reviewedAt: '2026-12-12T16:11:00+04:00' },
     { id: 'det_009_a', observationId: 'obs_009', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
@@ -666,9 +681,42 @@ export const fixture = {
       verification: null,
       outcome: null,
     },
+    {
+      id: 'cas_0008',
+      ref: 'DG-0008',
+      observationIds: ['obs_007'],
+      zoneId: 'zn_mirfa_public_beach',
+      status: 'CLOSED',
+      createdAt: '2026-12-12T07:45:00+04:00',
+      createdBy: 'usr_reviewer',
+      priority: null,
+      priorityConfirmedBy: 'usr_controller',
+      crewId: 'crw_mirfa_a',
+      taskId: 'tsk_0008',
+      recheckAssetIds: ['ast_recheck_0008'],
+      verification: { by: 'usr_controller', at: '2026-12-12T12:40:00+04:00', outcome: 'cleared', note: 'Crew photo and drone re-check agree: charcoal ring raked, waste bagged and collected.', evidenceAssetIds: ['ast_after_0008', 'ast_recheck_0008'], exceptionReason: null },
+      outcome: 'cleared',
+      closedAt: '2026-12-12T12:40:00+04:00',
+    },
   ],
 
   tasks: [
+    {
+      id: 'tsk_0008',
+      caseId: 'cas_0008',
+      crewId: 'crw_mirfa_a',
+      kind: 'cleanup',
+      status: 'completed',
+      assignedAt: '2026-12-12T08:00:00+04:00',
+      acceptedAt: '2026-12-12T08:05:00+04:00',
+      en_routeAt: '2026-12-12T09:30:00+04:00',
+      arrivedAt: '2026-12-12T09:55:00+04:00',
+      in_progressAt: '2026-12-12T10:00:00+04:00',
+      completedAt: '2026-12-12T11:10:00+04:00',
+      afterAssetIds: ['ast_after_0008'],
+      quantity: { bags: 3, weightKg: null, method: 'counted', mode: 'measured', recordedAt: '2026-12-12T11:06:00+04:00', recordedBy: 'usr_lead_a' },
+      fieldNotes: 'Charcoal still warm. Raked the ring and bagged foil trays, cups and bottles.',
+    },
     {
       id: 'tsk_0005',
       caseId: 'cas_0005',
@@ -696,12 +744,19 @@ export const fixture = {
 
   // Closed historical cases (fictional) used only for the recurrence factor.
   history: [
+    { id: 'hist_cas_0008', zoneId: 'zn_mirfa_public_beach', closedAt: '2026-12-12T12:40:00+04:00', caseId: 'cas_0008' },
     { id: 'hist_01', zoneId: 'zn_mirfa_public_beach', closedAt: '2026-11-28T10:00:00+04:00' },
     { id: 'hist_02', zoneId: 'zn_mirfa_public_beach', closedAt: '2026-11-14T10:00:00+04:00' },
     { id: 'hist_03', zoneId: 'zn_mirfa_east_flats', closedAt: '2026-10-30T10:00:00+04:00' },
   ],
 
   activity: [
+    { id: 'evt_seed_07', at: '2026-12-12T07:45:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0008', summary: 'Created DG-0008 from obs_007.' },
+    { id: 'evt_seed_08', at: '2026-12-12T08:00:00+04:00', actorId: 'usr_controller', type: 'CREW_ASSIGNED', entity: 'cas_0008', summary: 'Assigned DG-0008 to Crew A (Mirfa).' },
+    { id: 'evt_seed_09', at: '2026-12-12T11:05:00+04:00', actorId: 'usr_lead_a', type: 'AFTER_EVIDENCE_ADDED', entity: 'cas_0008', summary: 'DG-0008: crew phone photo of the cleaned site added (ground level, taken 11 m from the site).' },
+    { id: 'evt_seed_10', at: '2026-12-12T11:10:00+04:00', actorId: 'usr_lead_a', type: 'TASK_PROGRESS', entity: 'cas_0008', summary: 'DG-0008: field work completed. Awaiting verification.' },
+    { id: 'evt_seed_11', at: '2026-12-12T12:20:00+04:00', actorId: 'usr_reviewer', type: 'DRONE_RECHECK', entity: 'cas_0008', summary: 'DG-0008: drone re-check image added (UAV-01, high oblique along the shore).' },
+    { id: 'evt_seed_12', at: '2026-12-12T12:40:00+04:00', actorId: 'usr_controller', type: 'CASE_CLOSED', entity: 'cas_0008', summary: 'Verified and closed DG-0008: cleared.' },
     { id: 'evt_seed_01', at: '2026-12-12T09:40:00+04:00', actorId: 'usr_reviewer', type: 'OBSERVATION_REJECTED', entity: 'obs_004', summary: 'Rejected obs_004: natural seaweed wrack.' },
     { id: 'evt_seed_02', at: '2026-12-12T16:45:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0007', summary: 'Created DG-0007 from obs_003.' },
     { id: 'evt_seed_04', at: '2026-12-12T16:15:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0005', summary: 'Created DG-0005 from obs_008.' },

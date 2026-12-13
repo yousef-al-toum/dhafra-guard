@@ -51,7 +51,7 @@ test('P0 happy path: observation to verified closure', () => {
   s = r.state;
   const caseId = r.data.caseId;
   let kase = byId(s.cases, caseId);
-  assert.equal(kase.ref, 'DG-0008');
+  assert.equal(kase.ref, 'DG-0009');
   assert.equal(kase.status, 'CONFIRMED');
   assert.equal(kase.priority.factors.length, 6);
 
