@@ -16,7 +16,7 @@ export const DEFAULT_FEEDS = [
   { id: 'UAV-01', place: 'Public beach north', zoneId: 'zn_mirfa_public_beach', family: 'beach-tideline', still: 'beach-tideline-a.jpg', video: 'beach-survey-long.mp4' },
   { id: 'UAV-02', place: 'Mirfa Corniche west', zoneId: 'zn_mirfa_corniche_west', family: 'corniche', still: 'corniche-a.jpg', video: 'corniche-orbit-long.mp4' },
   { id: 'UAV-03', place: 'East tidal flats', zoneId: 'zn_mirfa_east_flats', family: 'mangrove-edge', still: 'mangrove-edge-a.jpg', video: 'mangrove-pushin-long.mp4' },
-  { id: 'UAV-04', place: 'Nearshore waters', zoneId: 'zn_mirfa_nearshore', family: 'sheen', still: 'sheen-nadir.jpg', video: 'sheen-survey-long.mp4' },
+  { id: 'UAV-04', place: 'Marine Watch, nearshore', zoneId: 'zn_mirfa_nearshore', family: 'sheen', still: 'sheen-nadir.jpg', video: 'sheen-survey-long.mp4' },
 ];
 
 const EVIDENCE_EVERY_MS = 16000;
@@ -52,6 +52,7 @@ function evidenceFor(s, feed) {
 
 function detClass(d) {
   const l = String(d.label ?? '');
+  if (/sheen|oil|tar/i.test(l)) return 'sheen';
   if (/net|rope|hazard/i.test(l)) return 'net';
   if (/seaweed|organic|wrack/i.test(l)) return 'organic';
   if (d.kind === 'human_annotation') return 'human';

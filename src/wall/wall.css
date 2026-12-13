@@ -277,3 +277,13 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
   .k-ring-2 { display: none; }
   .feed-video, .feed-boxes, .feed-note, .wmap-tile-layer img, .row { transition: none; }
 }
+
+/* Marine Watch: candidate surface sheen (illustrative shape, needs sampling). */
+.lg-sheen { border-radius: 40% 60% 55% 45%; background: radial-gradient(circle at 45% 50%, #3d3a2c 0 40%, #c9a7d8 62%, #e7c66a 78%, transparent 82%); }
+.s-region { fill: none; stroke: #FF7A6B; stroke-width: 1.5; stroke-dasharray: 6 5; opacity: .9; }
+.s-label { fill: #FFB4A8; font: 600 .85rem var(--font-ui); text-anchor: middle; letter-spacing: .02em; paint-order: stroke; stroke: rgba(6, 20, 15, .9); stroke-width: 4px; }
+.s-fill { transform-box: fill-box; transform-origin: center; animation: sheen-breathe 9s ease-in-out infinite; }
+.s-trail { animation-duration: 12s; animation-delay: -3s; }
+@keyframes sheen-breathe { 0%, 100% { transform: scale(1) translateX(0); opacity: .95; } 50% { transform: scale(1.05, .96) translateX(2%); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .s-fill { animation: none; } }
+.det.sheen { --c: #FF7A6B; }

@@ -28,7 +28,7 @@ const ui = {
 };
 let mapInstance = null;
 
-const MIRFA_CENTER = [53.452, 24.097];
+const MIRFA_CENTER = [53.470, 24.108];
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 
 // ---------------- routing ----------------

@@ -132,6 +132,42 @@ export function createWallMap(container) {
       text(gz, p.x, p.y - r - 0.55 * rem, zone.name, 'z-label');
     }
 
+    // Marine Watch: a candidate surface sheen drawn as an illustrative slick
+    // (about 320 x 100 m, stretched along the shore current), never as a confirmed spill.
+    const gs = el('g', { class: 's-layer' });
+    if (model.observations.some((o) => o.sheen)) {
+      const defs = el('defs', {}, gs);
+      const grad = el('radialGradient', { id: 'sheenFill', cx: '50%', cy: '50%', r: '60%' }, defs);
+      [['0%', '#3d3a2c', .78], ['55%', '#5a5640', .55], ['78%', '#7fa79a', .42], ['88%', '#c9a7d8', .38], ['94%', '#e7c66a', .32], ['100%', '#7fd0c8', 0]]
+        .forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, grad));
+      const blur = el('filter', { id: 'sheenSoft', x: '-20%', y: '-40%', width: '140%', height: '180%' }, defs);
+      el('feGaussianBlur', { stdDeviation: 0.18 * rem }, blur);
+    }
+    for (const o of model.observations.filter((x) => x.sheen)) {
+      const p = px(o.coord);
+      const m = metresPerPixel(o.coord[1], z);
+      const a = Math.max(2.6 * rem, 170 / m);
+      const b = Math.max(0.9 * rem, 55 / m);
+      const g = el('g', { class: 's-slick', transform: `translate(${p.x} ${p.y}) rotate(-18)` }, gs);
+      const blob = (cx, cy, rx, ry, seed) => {
+        const pts = [];
+        for (let i = 0; i < 14; i++) {
+          const t = (i / 14) * Math.PI * 2;
+          const k = 1 + 0.16 * Math.sin(3 * t + seed) + 0.09 * Math.cos(5 * t + seed * 2);
+          pts.push([cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]);
+        }
+        const mid = (i) => pts[i].map((v, j) => (v + pts[(i + 1) % pts.length][j]) / 2);
+        let d = `M${mid(pts.length - 1).join(' ')}`;
+        pts.forEach((q, i) => (d += ` Q${q.join(' ')} ${mid(i).join(' ')}`));
+        return d + 'Z';
+      };
+      el('path', { d: blob(0, 0, a, b, 1.3), class: 's-fill', fill: 'url(#sheenFill)', filter: 'url(#sheenSoft)' }, g);
+      el('path', { d: blob(a * 1.15, b * 0.35, a * 0.32, b * 0.42, 2.1), class: 's-fill s-trail', fill: 'url(#sheenFill)', filter: 'url(#sheenSoft)' }, g);
+      el('path', { d: blob(a * 1.6, b * 0.7, a * 0.16, b * 0.24, 3.7), class: 's-fill s-trail', fill: 'url(#sheenFill)', filter: 'url(#sheenSoft)' }, g);
+      el('rect', { x: -a * 1.15, y: -b * 1.9, width: a * 3.05, height: b * 3.6, rx: 0.4 * rem, class: 's-region' }, g);
+      text(gs, p.x, p.y - b * 2.3 - 0.5 * rem, 'Candidate sheen · needs sampling', 's-label');
+    }
+
     // Observations that are not part of a case yet.
     const go = el('g', { class: 'o-layer' });
     for (const o of model.observations) {

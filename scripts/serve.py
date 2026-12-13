@@ -19,10 +19,16 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # The default backlog of 5 drops bursts of ES module requests on Windows (net::ERR_FAILED).
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
     handler = functools.partial(NoCacheHandler, directory=str(ROOT))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
+    with Server(("127.0.0.1", port), handler) as httpd:
         print(f"Dhafra Guard running at http://localhost:{port}  (field app: /field.html). Ctrl+C to stop.")
         httpd.serve_forever()
 

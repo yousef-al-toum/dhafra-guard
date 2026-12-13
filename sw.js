@@ -10,7 +10,7 @@
 // - Fonts, icons, images: cache first.
 // There is no server sync: the app state lives in localStorage on the device.
 
-const VERSION = 'dg-field-v2';
+const VERSION = 'dg-field-v3';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',

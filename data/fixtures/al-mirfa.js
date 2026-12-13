@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 7;
+export const FIXTURE_VERSION = 8;
 
 export const fixture = {
   meta: {
@@ -108,7 +108,7 @@ export const fixture = {
     {
       id: 'zn_mirfa_public_beach',
       name: 'Al Mirfa Public Beach',
-      centre: [53.4433, 24.1006],
+      centre: [53.4638, 24.1119],
       publicExposure: 0.9,
       habitatSensitivity: 0.4,
       sourceId: 'src_zone_assumptions',
@@ -116,7 +116,7 @@ export const fixture = {
     {
       id: 'zn_mirfa_corniche_west',
       name: 'Mirfa Corniche (west)',
-      centre: [53.4302, 24.0968],
+      centre: [53.4810, 24.1003],
       publicExposure: 0.7,
       habitatSensitivity: 0.3,
       sourceId: 'src_zone_assumptions',
@@ -124,7 +124,7 @@ export const fixture = {
     {
       id: 'zn_mirfa_nearshore',
       name: 'Al Mirfa nearshore waters',
-      centre: [53.4520, 24.1135],
+      centre: [53.4595, 24.1244],
       publicExposure: 0.5,
       habitatSensitivity: 0.8,
       sourceId: 'src_zone_assumptions',
@@ -132,7 +132,7 @@ export const fixture = {
     {
       id: 'zn_mirfa_east_flats',
       name: 'East tidal flats',
-      centre: [53.4688, 24.0921],
+      centre: [53.4756, 24.1010],
       publicExposure: 0.3,
       habitatSensitivity: 0.85,
       sourceId: 'src_zone_assumptions',
@@ -143,7 +143,7 @@ export const fixture = {
     {
       id: 'crw_mirfa_a',
       name: 'Crew A (Mirfa)',
-      base: [53.4401, 24.0952],
+      base: [53.4830, 24.0975],
       capacity: 2,
       onShift: true,
       leadUserId: 'usr_lead_a',
@@ -151,7 +151,7 @@ export const fixture = {
     {
       id: 'crw_mirfa_b',
       name: 'Crew B (Mirfa)',
-      base: [53.4555, 24.0899],
+      base: [53.4725, 24.0975],
       capacity: 1,
       onShift: true,
       leadUserId: 'usr_lead_b',
@@ -159,7 +159,7 @@ export const fixture = {
     {
       id: 'crw_mirfa_c',
       name: 'Crew C (night)',
-      base: [53.4401, 24.0952],
+      base: [53.4830, 24.0975],
       capacity: 2,
       onShift: false,
       leadUserId: null,
@@ -256,7 +256,7 @@ export const fixture = {
       eventTime: '2026-12-13T06:50:00+04:00',
       ingestedAt: '2026-12-13T06:52:10+04:00',
       zoneId: 'zn_mirfa_public_beach',
-      location: { coordinates: [53.4439, 24.1012], precision: 'scenario_approximate', uncertaintyM: 40 },
+      location: { coordinates: [53.4636, 24.1117], precision: 'scenario_approximate', uncertaintyM: 40 },
       evidenceAssetId: 'ast_obs001_before',
       reportedBy: 'Patrol report (demo)',
       qualityFlags: ['scenario_image', 'location_approximate'],
@@ -272,7 +272,7 @@ export const fixture = {
       eventTime: '2026-12-13T07:05:00+04:00',
       ingestedAt: '2026-12-13T07:06:31+04:00',
       zoneId: 'zn_mirfa_public_beach',
-      location: { coordinates: [53.4442, 24.1009], precision: 'reported_approximate', uncertaintyM: 120 },
+      location: { coordinates: [53.4641, 24.1115], precision: 'reported_approximate', uncertaintyM: 120 },
       evidenceAssetId: 'ast_obs002_before',
       reportedBy: 'Public reporter (demo)',
       qualityFlags: ['scenario_image', 'public_report', 'location_approximate'],
@@ -288,7 +288,7 @@ export const fixture = {
       eventTime: '2026-12-12T16:20:00+04:00',
       ingestedAt: '2026-12-12T16:21:00+04:00',
       zoneId: 'zn_mirfa_east_flats',
-      location: { coordinates: [53.4679, 24.0927], precision: 'scenario_approximate', uncertaintyM: 60 },
+      location: { coordinates: [53.4757, 24.1012], precision: 'scenario_approximate', uncertaintyM: 60 },
       evidenceAssetId: 'ast_obs003_before',
       reportedBy: 'Patrol report (demo)',
       qualityFlags: ['scenario_image', 'location_approximate'],
@@ -304,7 +304,7 @@ export const fixture = {
       eventTime: '2026-12-12T09:10:00+04:00',
       ingestedAt: '2026-12-12T09:12:00+04:00',
       zoneId: 'zn_mirfa_corniche_west',
-      location: { coordinates: [53.4298, 24.0971], precision: 'scenario_approximate', uncertaintyM: 50 },
+      location: { coordinates: [53.4811, 24.1001], precision: 'scenario_approximate', uncertaintyM: 50 },
       evidenceAssetId: 'ast_obs004_before',
       reportedBy: 'Patrol report (demo)',
       qualityFlags: ['scenario_image', 'location_approximate'],
@@ -321,7 +321,7 @@ export const fixture = {
       eventTime: '2026-12-13T07:30:00+04:00',
       ingestedAt: '2026-12-13T07:31:40+04:00',
       zoneId: 'zn_mirfa_nearshore',
-      location: { coordinates: [53.4512, 24.1141], precision: 'scenario_approximate', uncertaintyM: 150 },
+      location: { coordinates: [53.4587, 24.1250], precision: 'scenario_approximate', uncertaintyM: 150 },
       evidenceAssetId: 'ast_obs005_before',
       reportedBy: 'Patrol report (demo)',
       qualityFlags: ['scenario_image', 'location_approximate', 'needs_sampling'],

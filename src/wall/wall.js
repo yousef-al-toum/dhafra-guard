@@ -244,7 +244,7 @@ function renderMap(s, focusId) {
   const inCase = new Set(s.cases.flatMap((k) => k.observationIds));
   const observations = s.observations
     .filter((o) => !inCase.has(o.id) && o.location?.coordinates)
-    .map((o) => ({ coord: o.location.coordinates, rejected: o.status === 'REJECTED' }));
+    .map((o) => ({ coord: o.location.coordinates, rejected: o.status === 'REJECTED', sheen: o.observationType === 'surface_sheen' && o.status !== 'REJECTED' }));
   const baseMap = new Map();
   for (const c of s.crews) {
     const key = c.base.join(',');
@@ -260,7 +260,9 @@ function renderMap(s, focusId) {
     .filter((k) => isOpen(k) || k.status === 'CLOSED')
     .map((k) => ({ id: k.id, ref: k.ref, coord: caseCoord(s, k), band: bandOf(k), closed: k.status === 'CLOSED' }))
     .filter((k) => k.coord);
-  const points = [...zones.map((z) => z.centre), ...crews.map((c) => c.coord), ...observations.map((o) => o.coord), ...cases.map((k) => k.coord)];
+  const points = [...zones.map((z) => z.centre), ...crews.map((c) => c.coord), ...observations.map((o) => o.coord), ...cases.map((k) => k.coord),
+    // Head room above a sheen so its label clears the legend.
+    ...observations.filter((o) => o.sheen).map((o) => [o.coord[0], o.coord[1] + 0.006])];
   wallMap.update({ points, zones, crews, observations, cases, focusId });
 }
 
