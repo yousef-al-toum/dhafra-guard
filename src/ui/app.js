@@ -552,7 +552,7 @@ function viewCase(s, id) {
   </div></div>`;
 
   const taskCard = task ? html`<div class="card"><div class="card-h"><h3>Field task</h3><span class="meta mono">${task.id}</span></div><div class="card-b"><dl class="kv">
-      <dt>Crew</dt><dd>${crew?.name}</dd>
+      <dt>Crew</dt><dd>${crew?.name}${crew?.members?.length ? html`<div class="small muted">${crew.members.map((m) => `${m.name} (${m.role.toLowerCase()})`).join(', ')}</div>` : ''}</dd>
       <dt>Status</dt><dd>${statusChip(task.status, TASK_STATUS_LABEL[task.status])}</dd>
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
       ${task.kind === 'sampling' ? html`<dt>Samples</dt><dd>${task.samples ? `${task.samples.bottles} bottles (${task.samples.ids.join(', ')})` : html`<span class="muted">Not recorded</span>`}</dd>` : html`<dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>`}
@@ -619,7 +619,9 @@ function viewCrews(s) {
       const done = s.tasks.filter((t) => t.crewId === cr.id && t.status === 'completed');
       const lead = byId(s.users, cr.leadUserId);
       return html`<div class="card"><div class="card-h"><h3>${cr.name}</h3><span class="meta">${cr.onShift ? statusChip('assigned', 'On shift') : statusChip('REJECTED', 'Off shift')}</span></div><div class="card-b">
-        <div class="small muted">Lead: ${lead?.name ?? 'none'} · capacity ${cr.capacity}</div>
+        <div class="small muted">Lead: ${lead?.name ?? cr.members?.[0]?.name ?? 'none'} · capacity ${cr.capacity}${cr.vehicle ? ` · ${cr.vehicle}` : ''}</div>
+        ${cr.members?.length ? html`<ul class="team">${cr.members.map((m) => html`<li><span class="av ${m.userId ? 'app' : ''}" title="${m.userId ? 'Uses the field app' : 'No app account'}">${m.name[0]}</span><span><b>${m.name}</b><em>${m.role}</em></span><span class="certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></li>`)}</ul>` : ''}
+        ${cr.live && Date.now() - Date.parse(cr.live.at) < 30 * 60e3 ? html`<div class="small" style="margin:6px 0"><span class="due due-ok">Live position</span> ${fmtAgo(cr.live.at)}${cr.live.distanceM != null ? ` · ${cr.live.distanceM} m from the task site` : ''}${cr.live.source === 'simulated' ? ' (simulated drive)' : ''}</div>` : ''}
         <div class="capbar" aria-label="${active.length} of ${cr.capacity} task slots used">${Array.from({ length: cr.capacity }, (_, i) => html`<i class="${i < active.length ? 'on' : ''}"></i>`)}</div>
         ${active.length ? active.map((t) => { const k = byId(s.cases, t.caseId); return html`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1ebdf"><a href="#/cases/${k.id}"><b>${k.ref}</b></a>${statusChip(t.status, TASK_STATUS_LABEL[t.status])}<span class="small muted" style="margin-left:auto">${fmtAgo(t.assignedAt)}</span></div>`; }) : html`<div class="small muted">No active tasks.</div>`}
         <div class="small muted" style="margin-top:6px">${done.length} completed</div></div></div>`;

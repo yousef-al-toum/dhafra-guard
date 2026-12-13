@@ -199,7 +199,7 @@ function viewHome(s) {
   const awaiting = mine.filter((t) => t.status === 'completed' && byId(s.cases, t.caseId)?.status === 'AWAITING_VERIFICATION');
   const closed = mine.filter((t) => byId(s.cases, t.caseId)?.status === 'CLOSED');
   const next = [...active].sort((a, b) => TASK_STATUSES.indexOf(b.status) - TASK_STATUSES.indexOf(a.status))[0];
-  const members = s.users.filter((u) => u.crewId === user.crewId);
+  const members = crew?.members ?? s.users.filter((u) => u.crewId === user.crewId);
   const crewCases = new Set(mine.map((t) => t.caseId));
   const recent = s.activity.filter((e) => crewCases.has(e.entity)).slice(-3).reverse();
 
@@ -589,6 +589,9 @@ function viewProfile(s) {
       <div><h2>${user.name}</h2><p>${ROLE_LABEL[user.role] ?? s.roles[user.role]?.short} · ${crew?.name ?? 'No crew'}</p>
       <span class="fx-shift sm ${crew?.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew?.onShift ? 'On shift' : 'Off shift'}</span></div>
     </section>
+
+    ${crew?.members?.length ? html`<section class="fx-card" aria-labelledby="teamH"><div class="fx-card-head"><h3 id="teamH">${icon('user', 'sm')} My team</h3><span class="fx-meta">${crew.vehicle ?? ''}</span></div>
+      <ul class="fx-team">${crew.members.map((m) => html`<li><span class="fx-avatar" aria-hidden="true">${m.name[0]}</span><div><b>${m.name}${m.userId === user.id ? ' (you)' : ''}</b><span>${m.role}</span><span class="fx-certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></div></li>`)}</ul></section>` : ''}
 
     <section class="fx-card">
       <label class="fx-who" for="who"><span>${icon('swap', 'sm')} Acting as</span>

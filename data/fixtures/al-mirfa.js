@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 13;
+export const FIXTURE_VERSION = 14;
 
 export const fixture = {
   meta: {
@@ -149,6 +149,13 @@ export const fixture = {
       onShift: true,
       leadUserId: 'usr_lead_a',
       skills: ['shoreline_cleanup'],
+      vehicle: '4x4 pickup with trailer',
+      members: [
+        { name: 'Saeed', role: 'Crew lead', userId: 'usr_lead_a', certs: ['First aid', 'Heat safety'] },
+        { name: 'Rashid', role: 'Field worker', userId: 'usr_worker_a', certs: ['Heat safety'] },
+        { name: 'Omar', role: 'Field worker', certs: ['Heat safety', 'Sharps handling'] },
+        { name: 'Yousef', role: 'Driver', certs: ['4x4 on sand'] },
+      ],
     },
     {
       id: 'crw_mirfa_b',
@@ -158,6 +165,12 @@ export const fixture = {
       onShift: true,
       leadUserId: 'usr_lead_b',
       skills: ['shoreline_cleanup'],
+      vehicle: 'Pickup with beach trolley',
+      members: [
+        { name: 'Aisha', role: 'Crew lead', userId: 'usr_lead_b', certs: ['First aid', 'Mangrove access'] },
+        { name: 'Hessa', role: 'Field worker', certs: ['Heat safety', 'Mangrove access'] },
+        { name: 'Khalfan', role: 'Field worker', certs: ['Heat safety'] },
+      ],
     },
     {
       id: 'crw_mirfa_c',
@@ -167,6 +180,11 @@ export const fixture = {
       onShift: false,
       leadUserId: null,
       skills: ['shoreline_cleanup'],
+      vehicle: '4x4 pickup',
+      members: [
+        { name: 'Majid', role: 'Crew lead', certs: ['First aid', 'Night work'] },
+        { name: 'Ali', role: 'Field worker', certs: ['Night work'] },
+      ],
     },
     {
       id: 'crw_marine_s',
@@ -176,6 +194,12 @@ export const fixture = {
       onShift: true,
       leadUserId: 'usr_lead_m',
       skills: ['water_sampling'],
+      vehicle: 'Work boat, 7 m',
+      members: [
+        { name: 'Hamad', role: 'Team lead', userId: 'usr_lead_m', certs: ['Boat skipper', 'Sampling protocol'] },
+        { name: 'Noura', role: 'Sampling technician', certs: ['Sampling protocol', 'Chain of custody'] },
+        { name: 'Sultan', role: 'Deckhand', certs: ['Sea survival'] },
+      ],
       note: 'Boat, sample bottles and cool box at Mirfa harbour; samples go to an accredited lab.',
     },
   ],
