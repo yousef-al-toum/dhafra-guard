@@ -164,6 +164,20 @@ function tickClock() {
 
 // ---------------- views ----------------
 
+const FLOW_ICON = {
+  eye: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h10v9H3z"/><path d="M13 9.5h4l3 3.2v2.8h-7"/><circle cx="7" cy="17.3" r="1.7"/><circle cx="16.5" cy="17.3" r="1.7"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
+};
+/** Small ring meter (0..1) for a KPI tile. */
+function ringSvg(v) {
+  const C = 2 * Math.PI * 20;
+  return `<svg class="kring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="20" class="t"/><circle cx="26" cy="26" r="20" class="v" stroke-dasharray="${(C * v).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 26 26)"/><text x="26" y="30">${Math.round(v * 100)}%</text></svg>`;
+}
+
 function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
@@ -177,7 +191,7 @@ function viewOverview(s) {
     ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
   ].sort((a, b) => a.rank - b.rank);
   const recent = [...s.activity].reverse().slice(0, 7);
-  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img src="${a.src}" alt="" style="width:56px;height:38px;object-fit:cover;border-radius:8px">` : ''; };
+  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img class="th" src="${a.src}" alt="">` : html`<span class="th"></span>`; };
   return html`
     <section class="hero">
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
@@ -188,19 +202,32 @@ function viewOverview(s) {
         <div class="btn-row"><a class="btn accent" href="#/observations">Review detections</a><a class="btn" href="#/aerial">Aerial operations</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
       </div>
     </section>
-    <div class="kpis">
-      <div class="card kpi ${c.review ? 'attn' : ''}"><div class="label">Detections to review</div><div class="value">${c.review}</div><div class="hint">A person reviews before any action</div></div>
-      <div class="card kpi"><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
-      <div class="card kpi ${c.verify ? 'attn' : ''}"><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div>
-      <div class="card kpi"><div class="label">Crews with capacity</div><div class="value">${crewsFree}<span class="muted" style="font-size:18px"> / ${s.crews.length}</span></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed</div></div>
+    <section class="flow card" aria-label="From sighting to closed">
+      <div class="gal-h"><div><h2>From sighting to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
+      <ol class="flow-row">${[
+        ['eye', 'To review', c.review, 'Detections a person must check', '#/observations', c.review ? 'attn' : ''],
+        ['check', 'Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
+        ['truck', 'In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
+        ['shield', 'To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],
+        ['leaf', 'Closed', closed.length, 'Verified clean', '#/cases', 'good'],
+      ].map(([ic, l, n, sub, href, cls], i) => html`<li class="${cls}"><a href="${href}"><span class="fi">${raw(FLOW_ICON[ic])}</span><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
+    </section>
+    <div class="kpis kpis2">
+      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Detections to review</div><div class="value">${c.review}</div><div class="hint">A person reviews before any action</div></div></div>
+      <div class="card kpi2"><span class="ki crit">${raw(FLOW_ICON.flag)}</span><div><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
+        <div class="kbar">${open.map((k) => html`<i class="b-${k.priority.override?.band ?? k.priority.band}"></i>`)}</div></div>
+      <div class="card kpi2"><span class="ki gold">${raw(FLOW_ICON.shield)}</span><div><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div></div>
+      <div class="card kpi2"><span class="ki green">${raw(FLOW_ICON.truck)}</span><div><div class="label">Crews with capacity</div><div class="value">${crewsFree}<small> / ${s.crews.length}</small></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed</div></div>
+        ${raw(ringSvg(s.crews.length ? crewsFree / s.crews.length : 0))}</div>
     </div>
     <div class="dash">
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Needs attention</h2><span class="meta">${attention.length} item${attention.length === 1 ? '' : 's'}</span></div>
-          ${attention.length ? html`<ul class="attn-list">${attention.map((a) => {
+          ${attention.length ? html`<ul class="attn2">${attention.map((a) => {
             const title = a.k ? `${a.k.ref} · ${byId(s.zones, a.k.zoneId).name}` : a.o.title;
             const chip = a.k ? html`${statusChip(a.k.status, CASE_STATUS_LABEL[a.k.status])} ${bandChip(a.k.priority)}` : statusChip(a.o.status);
-            return html`<li>${a.o ? thumb(a.o) : a.k ? thumb(byId(s.observations, a.k.observationIds[0])) : ''}<div class="what"><b>${title}</b><span class="small muted">${a.what}</span></div>${chip}<a class="btn sm" href="${a.href}">Open</a></li>`;
+            const verb = ['Verify', 'Review', 'Confirm', 'Assign'][a.rank];
+            return html`<li class="r${a.rank}"><a href="${a.href}">${a.o ? thumb(a.o) : a.k ? thumb(byId(s.observations, a.k.observationIds[0])) : ''}<div class="what"><b>${title}</b><span>${a.what}</span><div class="chips">${chip}</div></div><span class="go">${verb} ›</span></a></li>`;
           })}</ul>` : html`<div class="empty"><strong>Nothing waiting.</strong>New detections will appear here.</div>`}
         </div>
         <div class="card"><div class="card-h"><h2>Coast map</h2><span class="meta">Detections, cases and crew bases</span></div>
@@ -208,7 +235,7 @@ function viewOverview(s) {
       </div>
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Recent activity</h2><a class="meta" href="#/activity">Audit log</a></div>
-          <ul class="timeline">${recent.map((e) => html`<li><span class="t">${fmtTime(e.at).split(' ').slice(-1)[0]}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name.replace(' (demo)', '') ?? e.actorId}</div></span></li>`)}</ul></div>
+          <ul class="feed2">${recent.map((e) => { const who = byId(s.users, e.actorId)?.name.replace(' (demo)', '') ?? e.actorId; return html`<li><span class="av">${String(who).trim().slice(0, 1).toUpperCase()}</span><div><span>${e.summary}</span><small>${who} · ${fmtAgo(e.at)}</small></div></li>`; })}</ul></div>
         <div class="card"><div class="card-h"><h2>Screens</h2></div><div class="card-b" style="display:grid;gap:8px">
           <a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall for the command room ↗</a>
           <a class="btn" href="field.html" target="_blank" rel="noopener">Field app for crews ↗</a>
