@@ -5,12 +5,11 @@
 //
 // Strategy
 // - Pages (field.html): network first, cached copy when offline.
-// - Scripts, styles, manifest: served from cache first, refreshed in the
-//   background so the next load picks up changes.
+// - Scripts, styles, manifest: network first, cached copy when offline.
 // - Fonts, icons, images: cache first.
 // There is no server sync: the app state lives in localStorage on the device.
 
-const VERSION = 'dg-field-v4';
+const VERSION = 'dg-field-v5';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',
@@ -138,6 +137,7 @@ self.addEventListener('fetch', (event) => {
     if (!(await fromFieldApp(event, url))) return fetch(request);
     if (request.mode === 'navigate' || request.destination === 'document') return networkFirst(request);
     if (/\.(woff2?|png|jpe?g|webp|svg|ico)$/i.test(url.pathname)) return cacheFirst(request);
-    return staleWhileRevalidate(event);
+    // Code and styles: fresh from the network when online so testers always run the latest build; cached copy offline.
+    return networkFirst(request);
   })());
 });

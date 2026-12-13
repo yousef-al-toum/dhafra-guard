@@ -292,3 +292,4 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .media-missing { visibility: hidden; }
 .missing-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #6B746F;
   background: repeating-linear-gradient(135deg, #EEEBE3 0 10px, #E6E2D8 10px 20px); border-radius: inherit; }
+.row-age.due-soon { color: #F2C46B; font-weight: 700; } .row-age.due-overdue { color: #FF8A80; font-weight: 700; }

@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, placeLine,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -15,6 +15,7 @@ import {
 import { can } from '../domain/permissions.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
+import { notificationsFor, dueStatus } from '../domain/attention.js';
 
 const ui = {
   caseFilter: 'open',
@@ -103,11 +104,26 @@ function renderShell(s) {
       <div class="search-results" id="qres" role="listbox"></div></div>
     <div class="spacer"></div>
     <span class="sync-pill" id="syncPill" role="status"></span>
+    ${bellButton(s, user)}
     <span class="clock" id="clock" aria-label="Local time, Gulf Standard Time"></span>
     <label class="identity" for="who">Viewing as
       <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
     <button type="button" class="btn sm ghost" id="resetBtn" title="Restore the starting scenario in every open tab">Reset</button>`);
   tickClock();
+  paintSync();
+}
+
+function bellButton(s, user) {
+  const items = notificationsFor(s, user);
+  const seen = seenIds(user?.id);
+  const unread = items.filter((n) => !seen.has(n.id));
+  return html`<span class="bell-wrap"><button type="button" class="bell ${unread.some((n) => n.tone === 'crit') ? 'crit' : ''}" id="bellBtn" aria-haspopup="true" aria-expanded="${ui.bellOpen ? 'true' : 'false'}" aria-label="Notifications, ${unread.length} unread">
+      ${raw('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>')}
+      ${unread.length ? html`<b class="bell-n">${unread.length}</b>` : ''}</button>
+    ${ui.bellOpen ? html`<div class="bell-panel" role="menu"><div class="bell-h"><b>Notifications</b>${unread.length ? html`<button type="button" class="btn sm ghost" id="bellAll">Mark all read</button>` : ''}</div>
+      ${items.length ? items.map((n) => html`<a class="bell-item tone-${n.tone} ${seen.has(n.id) ? '' : 'unread'}" href="${n.href}" data-note="${n.id}" role="menuitem" ${raw(n.href.startsWith('field.html') ? 'target="_blank" rel="noopener"' : '')}>
+          <span class="bell-dot"></span><span><b>${n.title}</b><span>${n.body}</span><em>${fmtAgo(n.at)}</em></span></a>`)
+        : html`<div class="empty small">Nothing needs you right now.</div>`}</div>` : ''}</span>`;
 }
 
 function tickClock() {
@@ -417,12 +433,13 @@ function viewCases(s, id) {
     <div class="card"><div class="filters"><div class="seg" role="group" aria-label="Filter cases">
       ${[['open', 'Open'], ['verify', 'Awaiting verification'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-casefilter="${k}" aria-pressed="${ui.caseFilter === k}">${l}</button>`)}
       </div><span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span></div>
-    ${rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
+    ${rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Due</th><th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
       ${rows.map((k) => {
         const crew = byId(s.crews, k.crewId);
         const task = taskOfCase(s, k.id);
         return html`<tr class="row" data-href="#/cases/${k.id}" tabindex="0"><td><b>${k.ref}</b></td><td>${byId(s.zones, k.zoneId).name}</td>
           <td>${statusChip(k.status, CASE_STATUS_LABEL[k.status])}</td><td>${bandChip(k.priority)} <span class="num muted small">${k.priority.score}</span></td>
+          <td>${dueChip(k) || html`<span class="muted small">After priority</span>`}</td>
           <td>${crew ? crew.name : html`<span class="muted">Unassigned</span>`}${task ? html` <span class="muted small">· ${TASK_STATUS_LABEL[task.status]}</span>` : ''}</td>
           <td class="small">${k.observationIds.length} obs · ${task?.afterAssetIds.length ?? 0} after</td><td class="small muted">${fmtTime(k.createdAt)}</td></tr>`;
       })}</tbody></table>` : html`<div class="empty"><strong>No cases here.</strong>Create one from the review queue.</div>`}</div>`;
@@ -543,7 +560,7 @@ function viewCase(s, id) {
   const events = s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)).slice().reverse();
   return html`
     <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
-      <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
+      <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
       <div class="actions">${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
     ${stepper}
     <div class="case-layout">
@@ -791,6 +808,12 @@ function bindSearch() {
 function bind() {
   document.addEventListener('click', (e) => {
     const t = e.target;
+    const user = currentUser(getState());
+    if (t.closest('#bellBtn')) { ui.bellOpen = !ui.bellOpen; renderShell(getState()); return; }
+    if (t.closest('#bellAll')) { markSeen(user?.id, notificationsFor(getState(), user).map((n) => n.id)); renderShell(getState()); return; }
+    const note = t.closest('[data-note]');
+    if (note) { markSeen(user?.id, [note.dataset.note]); ui.bellOpen = false; setTimeout(() => renderShell(getState())); }
+    else if (ui.bellOpen && !t.closest('.bell-wrap')) { ui.bellOpen = false; renderShell(getState()); }
     const disabled = t.closest('[aria-disabled="true"]');
     if (disabled) { toast(disabled.dataset.why ?? 'Not available.', { error: true }); return; }
     const actionBtn = t.closest('[data-action]');
@@ -841,8 +864,8 @@ bind();
 subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });
 render();
 setInterval(tickClock, 1000);
-const SYNC_TEXT = { shared: ['ok', 'Shared with all devices'], connecting: ['', 'Connecting'], offline: ['warn', 'Sync paused, retrying'], local: ['', 'This device only'] };
 function paintSync() {
+  const SYNC_TEXT = { shared: ['ok', 'Shared with all devices'], connecting: ['', 'Connecting'], offline: ['warn', 'Sync paused, retrying'], local: ['', 'This device only'] };
   const el = document.getElementById('syncPill');
   if (!el) return;
   const st = getSync();

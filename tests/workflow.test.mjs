@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fixture } from '../data/fixtures/al-mirfa.js';
 import { createInitialState, dispatch, byId, crewSuggestions, detectionBox, DUPLICATE_RADIUS_M } from '../src/domain/store.js';
 import { computePriority, PRIORITY_WEIGHTS } from '../src/domain/priority.js';
+import { dueStatus, notificationsFor, SLA_HOURS } from '../src/domain/attention.js';
 
 const T0 = '2026-12-13T08:00:00+04:00';
 let tick = 0;
@@ -315,4 +316,26 @@ test('Marine Watch: a candidate sheen leads to water sampling and a lab result, 
   assert.equal(r.code, 'VALIDATION'); // needs the lab reference and the response
   s = run(s, { type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'lab_not_oil', note: 'Lab ref 2026-114: algal film' });
   assert.equal(byId(s.cases, k.id).status, 'CLOSED');
+});
+
+test('due times follow the priority band or the tide window, and drive notifications', () => {
+  let s = fresh();
+  const seed = byId(s.cases, 'cas_0007');
+  assert.match(seed.dueReason, /tide/); // east flats close before the 24 h service level
+  s = as(s, 'usr_reviewer');
+  s = reviewAll(s, 'obs_001');
+  s = run(s, { type: 'CREATE_CASE', observationId: 'obs_001' });
+  const id = s.cases.at(-1).id;
+  s = run(s, { type: 'CONFIRM_PRIORITY', caseId: id });
+  const k = byId(s.cases, id);
+  const band = k.priority.override?.band ?? k.priority.band;
+  const hours = (Date.parse(k.dueAt) - Date.parse(k.priorityConfirmedAt)) / 3600e3;
+  assert.ok(hours <= SLA_HOURS[band] + 1e-9);
+  assert.equal(dueStatus(k, Date.parse(k.dueAt) + 60e3).state, 'overdue');
+  const controller = byId(s.users, 'usr_controller');
+  assert.ok(notificationsFor(s, controller).some((n) => n.title === `${k.ref} needs a crew`));
+  const late = notificationsFor(s, controller, Date.parse(k.dueAt) + 60e3);
+  assert.ok(late.some((n) => n.tone === 'crit' && n.title.includes(k.ref)));
+  const aisha = byId(s.users, 'usr_lead_b');
+  assert.ok(notificationsFor(s, aisha).some((n) => n.title === 'New task DG-0007'));
 });

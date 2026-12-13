@@ -4,12 +4,13 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine } from '../ui/components.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
 import { byId, currentUser } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
+import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { lockupHtml, markSvg } from '../brand/logo.js';
 
 const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER'];
@@ -48,6 +49,7 @@ const P = {
   back: '<path d="M15 5 8 12l7 7"/>',
   chev: '<path d="m9 5 7 7-7 7"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/>',
   pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17v.1"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -158,8 +160,12 @@ function appBar(s, { title = null, back = null } = {}) {
     ? html`<a class="fx-iconbtn" href="${back}" aria-label="Back">${icon('back')}</a><h1 class="fx-bar-title">${title}</h1>`
     : title ? html`<h1 class="fx-bar-title root">${title}</h1>`
     : html`<a class="fx-brand" href="#/home" aria-label="Dhafra Guard Field home">${raw(lockupHtml({ size: 30, sub: 'Field' }))}</a>`;
+  const notes = notificationsFor(s, user);
+  const seen = seenIds(user?.id);
+  const unread = notes.filter((n) => !seen.has(n.id)).length;
   return html`<header class="fx-bar">
     <div class="fx-bar-in">${left}
+      <a class="fx-iconbtn fx-bell" href="#/inbox" aria-label="Inbox, ${unread} unread">${icon('bell')}${unread ? html`<b class="fx-bell-n">${unread}</b>` : ''}</a>
       <a class="fx-crew ${crew?.onShift ? 'on' : ''}" href="#/profile" title="${user?.name ?? ''}">
         <span class="fx-avatar" aria-hidden="true">${initials(user)}</span>
         <span class="fx-crew-txt"><b>${crew ? crew.name.replace(/\s*\(.*\)/, '') : 'No crew'}</b><span><i class="fx-dot"></i>${shift}</span></span>
@@ -227,7 +233,7 @@ function viewHome(s) {
         ${tile('#/tasks', 'tasks', 'My tasks', active.length ? `${active.length} open` : 'Nothing open', active.length || '', 'navy')}
         ${tile('#/report', 'report', 'Report an issue', 'Litter, nets, hazards')}
         ${tile('#/safety', 'shield', 'Safety guidance', 'Before you go on site')}
-        ${tile('#/sync', 'sync', 'Sync status', navigator.onLine ? 'Saved on this device' : 'Offline, saved here')}
+        ${tile('#/sync', 'sync', 'Sync status', !navigator.onLine ? 'Offline, saved here' : getSync().mode === 'shared' ? 'Shared with the centre' : getSync().mode === 'offline' ? 'Paused, retrying' : 'Saved on this device')}
       </div>
     </section>
 
@@ -269,7 +275,7 @@ function taskCard(s, t) {
   return html`<a class="fx-task" href="#/task/${t.id}">
     <span class="fx-thumb"><img src="${m.src}" alt="" loading="lazy">${m.prov === 'Field photo' ? html`<span class="prov">Photo</span>` : ''}</span>
     <span class="fx-task-body">
-      <span class="fx-row"><b class="fx-ref">${k.ref}</b>${bandChip(k.priority)}</span>
+      <span class="fx-row"><b class="fx-ref">${k.ref}</b>${bandChip(k.priority)}${dueChip(k, { title: false })}</span>
       <b class="fx-zone">${zone.name}</b>
       <span class="fx-obs">${obs?.title ?? ''}</span>
       <span class="fx-row fx-meta">${statusChip(t.status, TASK_STATUS_LABEL[t.status])}${eta ? html`<span class="fx-eta">${icon('truck', 'sm')}~${eta} min</span>` : ''}<span>${fmtAgo(t.assignedAt)}</span></span>
@@ -336,7 +342,7 @@ function viewTask(s, id) {
 
     <dl class="fx-facts">
       <div>${icon('truck')}<dt>Travel</dt><dd>${eta ? `~${eta} min` : 'Unknown'}</dd></div>
-      <div>${icon('clock')}<dt>Assigned</dt><dd>${fmtAgo(t.assignedAt)}</dd></div>
+      <div>${icon('clock')}<dt>Due</dt><dd>${k.dueAt ? html`${dueStatus(k).text}<small>${k.dueReason ?? ''}</small>` : fmtAgo(t.assignedAt)}</dd></div>
       <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
     </dl>
     ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ icon: obs.observationType === 'surface_sheen' ? 'oil' : obs.zoneId === 'zn_mirfa_east_flats' ? 'drum' : 'litter', coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
@@ -461,6 +467,41 @@ function viewSync(s) {
   </main>`;
 }
 
+/* ---------- Inbox ---------- */
+function viewInbox(s) {
+  const user = currentUser(s);
+  const notes = notificationsFor(s, user);
+  const seen = seenIds(user?.id);
+  setTimeout(() => { if (notes.some((n) => !seen.has(n.id))) { markSeen(user?.id, notes.map((n) => n.id)); updateBadge(); } }, 1200);
+  return html`${appBar(s, { title: 'Inbox', back: '#/home' })}
+  <main class="fx-main">
+    ${notes.length ? html`<ul class="fx-card fx-inbox">${notes.map((n) => html`<li class="tone-${n.tone} ${seen.has(n.id) ? '' : 'unread'}"><a href="${n.href.replace(/^field\.html/, '')}">
+        <span class="fx-inbox-dot"></span><span><b>${n.title}</b><span>${n.body}</span><em>${fmtAgo(n.at)}</em></span>${icon('chev', 'sm')}</a></li>`)}</ul>`
+      : html`<section class="fx-card fx-empty">${icon('check')}<b>All caught up</b><span>New tasks, returned work and due reminders appear here.</span></section>`}
+    <p class="fx-fine">Allow notifications in the browser to get these on the lock screen while the app is open.</p>
+  </main>`;
+}
+
+let lastUnread = null;
+function updateBadge() {
+  const s = getState();
+  const user = currentUser(s);
+  const seen = seenIds(user?.id);
+  const unread = notificationsFor(s, user).filter((n) => !seen.has(n.id));
+  if ('setAppBadge' in navigator) (unread.length ? navigator.setAppBadge(unread.length) : navigator.clearAppBadge?.())?.catch?.(() => {});
+  // Tell the person about items that arrived since the last update (for example a task assigned on the desktop).
+  if (lastUnread) {
+    const fresh = unread.filter((n) => !lastUnread.has(n.id));
+    for (const n of fresh.slice(0, 2)) {
+      toast(`${n.title}. ${n.body}`);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(n.title, { body: n.body, tag: n.id, icon: 'assets/brand/icons/icon-192.png' }); } catch { /* some browsers need a service worker */ }
+      }
+    }
+  }
+  lastUnread = new Set(unread.map((n) => n.id));
+}
+
 /* ---------- Profile ---------- */
 function viewProfile(s) {
   const user = currentUser(s);
@@ -507,6 +548,7 @@ function render() {
   else if (view === 'safety') body = viewSafety(s);
   else if (view === 'sync') body = viewSync(s);
   else if (view === 'profile') body = viewProfile(s);
+  else if (view === 'inbox') body = viewInbox(s);
   else body = viewHome(s);
   // Keep any half-typed report when the state changes in another tab.
   const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
@@ -525,7 +567,7 @@ function render() {
       else el.value = v;
     }
   }
-  const titles = { home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
+  const titles = { inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
   document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
 }
 
@@ -689,9 +731,11 @@ document.addEventListener('submit', onSubmit);
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 window.addEventListener('online', render);
 window.addEventListener('offline', render);
-subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });
+subscribe(() => { render(); updateBadge(); const m = takeNotice(); if (m) toast(m, { error: true }); });
 subscribeSync(() => { if (route().view === 'sync' || route().view === 'home') render(); });
 render();
 registerServiceWorker();
+updateBadge();
+if ('Notification' in window && Notification.permission === 'default') document.addEventListener('click', () => Notification.requestPermission().catch(() => {}), { once: true });
 const n = takeNotice();
 if (n) toast(n, { error: true });

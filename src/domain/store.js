@@ -9,6 +9,7 @@ import { can } from './permissions.js';
 import { computePriority } from './priority.js';
 import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
 import { distanceM, isValidLonLat } from './geo.js';
+import { dueFor } from './attention.js';
 
 /** Where a field photo was taken, compared with the site it is evidence for. */
 export function placeOfCapture(pos, site, siteUncertaintyM = 0) {
@@ -126,6 +127,10 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   s.counters = { case: 8, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1 };
   for (const kase of s.cases) {
     if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
+    if (kase.priorityConfirmedBy && !kase.dueAt) {
+      kase.priorityConfirmedAt ??= kase.createdAt;
+      Object.assign(kase, dueFor(s, kase, kase.priorityConfirmedAt));
+    }
   }
   s.meta.createdAt = now;
   return s;
@@ -402,9 +407,11 @@ const HANDLERS = {
     }
     kase.status = 'PRIORITISED';
     kase.priorityConfirmedBy = user.id;
+    kase.priorityConfirmedAt = now;
+    Object.assign(kase, dueFor(s, kase, now));
     const band = kase.priority.override?.band ?? kase.priority.band;
     const event = logEvent(s, now, user.id, 'PRIORITY_CONFIRMED', kase.id,
-      `Confirmed ${kase.ref} priority as ${band.toLowerCase()}${kase.priority.override ? ` (override: ${kase.priority.override.reason})` : ` (index ${kase.priority.score})`}.`);
+      `Confirmed ${kase.ref} priority as ${band.toLowerCase()}${kase.priority.override ? ` (override: ${kase.priority.override.reason})` : ` (index ${kase.priority.score})`}. Due ${kase.dueReason}.`);
     return { ok: true, event };
   },
 
@@ -636,6 +643,7 @@ const HANDLERS = {
     const task = taskOfCase(s, kase.id);
     task.status = 'in_progress';
     task.returnedReason = a.reason.trim();
+    task.returnedAt = now;
     kase.status = 'IN_PROGRESS';
     const event = logEvent(s, now, user.id, 'RETURNED_TO_FIELD', kase.id, `${kase.ref} returned to the field: ${a.reason.trim()}.`);
     return { ok: true, event };

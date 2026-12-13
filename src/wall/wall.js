@@ -11,6 +11,7 @@ import { esc } from '../ui/dom.js';
 import { createWallMap } from './wallmap.js';
 import { createFeeds } from './feeds.js';
 import { bindMediaFallback } from '../ui/components.js';
+import { dueStatus } from '../domain/attention.js';
 
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 const BAND_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
@@ -138,7 +139,7 @@ function renderStream(s, focusId) {
             <span class="row-main"><span class="row-zone">${esc(zone?.name ?? k.zoneId)}</span>
               <span class="row-status">${esc(CASE_STATUS_LABEL[k.status] ?? k.status)}</span></span>
             ${bandChip(bandOf(k))}
-            <span class="row-age">${esc(age(k.createdAt))}</span>
+            ${(() => { const d = dueStatus(k); return d.state === 'none' ? `<span class="row-age">${esc(age(k.createdAt))}</span>` : `<span class="row-age due-${d.state}">${esc(d.text)}</span>`; })()}
           </li>`;
         })
         .join('') + (list.length > max ? `<li class="row-more">${list.length - max} more open in the console</li>` : '')

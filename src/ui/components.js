@@ -1,6 +1,7 @@
 // Shared UI pieces used by the desktop command centre and the field app.
 
 import { html, raw, esc, humanise } from './dom.js';
+import { dueStatus } from '../domain/attention.js';
 import { renderScene } from './scene.js';
 import { byId, detectionBox } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
@@ -372,4 +373,22 @@ export function placeLine(asset) {
   const acc = p.accuracyM ? ` · GPS ±${p.accuracyM} m` : '';
   if (p.farFromSite) return { text: `Taken ${dist} from the site${acc}. Check before closing.`, tone: 'warn' };
   return { text: `Taken ${dist} from the site${acc}`, tone: 'ok' };
+}
+
+/** Due chip for a case: "Due in 5 h", "Overdue by 2 h" (empty when there is no due time). */
+export function dueChip(kase, { title = true } = {}) {
+  const d = dueStatus(kase);
+  if (d.state === 'none') return '';
+  return html`<span class="due due-${d.state}" ${title && kase.dueReason ? raw(`title="${esc(`Due ${kase.dueReason}`)}"`) : ''}>${d.text}</span>`;
+}
+
+// Read marks for notifications: per person, per device (they are not shared).
+const seenKey = (userId) => `dhafra-guard.seen.${userId}`;
+export function seenIds(userId) {
+  try { return new Set(JSON.parse(localStorage.getItem(seenKey(userId)) ?? '[]')); } catch { return new Set(); }
+}
+export function markSeen(userId, ids) {
+  const set = seenIds(userId);
+  for (const id of ids) set.add(id);
+  localStorage.setItem(seenKey(userId), JSON.stringify([...set].slice(-400)));
 }
