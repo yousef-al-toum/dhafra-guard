@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 15;
+export const FIXTURE_VERSION = 17;
 
 export const fixture = {
   meta: {
@@ -138,6 +138,22 @@ export const fixture = {
       habitatSensitivity: 0.85,
       sourceId: 'src_zone_assumptions',
     },
+    {
+      id: 'zn_mirfa_pier',
+      name: 'Mirfa fishing pier',
+      centre: [53.4867, 24.1019],
+      publicExposure: 0.6,
+      habitatSensitivity: 0.5,
+      sourceId: 'src_zone_assumptions',
+    },
+    {
+      id: 'zn_mirfa_sabkha',
+      name: 'Sabkha track, south of town',
+      centre: [53.4900, 24.0870],
+      publicExposure: 0.2,
+      habitatSensitivity: 0.35,
+      sourceId: 'src_zone_assumptions',
+    },
   ],
 
   crews: [
@@ -209,6 +225,7 @@ export const fixture = {
     { zoneId: 'zn_mirfa_corniche_west', closesInHours: 48, sourceId: 'src_tide_window' },
     { zoneId: 'zn_mirfa_east_flats', closesInHours: 6, sourceId: 'src_tide_window' },
     { zoneId: 'zn_mirfa_nearshore', closesInHours: 12, sourceId: 'src_tide_window' },
+    { zoneId: 'zn_mirfa_pier', closesInHours: 9, sourceId: 'src_tide_window' },
   ],
 
   assets: [
@@ -279,23 +296,43 @@ export const fixture = {
       sourceId: 'src_aerial_ai',
       assetClass: 'AI_GENERATED_AERIAL',
       src: 'assets/media/stills/sheen-nadir.jpg',
-      video: 'assets/media/video/sheen-survey-long.mp4',
+      video: 'assets/media/video/sheen-drift-long.mp4',
       width: 1376, height: 768,
       feed: 'UAV-04',
       regions: [{ id: 'd1', x: 0.40, y: 0.57, w: 0.44, h: 0.30, kind: 'surface_sheen' }],
       caption: 'Nadir aerial still, nearshore water north of Al Mirfa.',
     },
     {
-      id: 'ast_sgt001', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-dugongs-marawah.jpg',
+      id: 'ast_sgt001', kind: 'aerial_image', video: 'assets/media/video/wildlife-dugongs-long.mp4', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-dugongs-marawah.jpg',
       width: 1376, height: 768, feed: 'UAV-05', regions: [{ id: 'r1', x: 0.50, y: 0.475, w: 0.08, h: 0.09, kind: 'animal' }], caption: 'High nadir still over seagrass, Marawah region.',
     },
     {
-      id: 'ast_sgt002', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-oryx-dunes.jpg',
+      id: 'ast_sgt002', kind: 'aerial_image', video: 'assets/media/video/wildlife-oryx-long.mp4', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-oryx-dunes.jpg',
       width: 1376, height: 768, feed: 'UAV-06', regions: [{ id: 'r1', x: 0.49, y: 0.555, w: 0.25, h: 0.21, kind: 'animal' }], caption: 'High oblique still over dunes, Qasr Al Sarab region.',
     },
     {
-      id: 'ast_sgt003', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-cormorants.jpg',
+      id: 'ast_sgt003', kind: 'aerial_image', video: 'assets/media/video/wildlife-cormorants-long.mp4', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-cormorants.jpg',
       width: 1376, height: 768, feed: 'UAV-05', regions: [{ id: 'r1', x: 0.66, y: 0.455, w: 0.26, h: 0.13, kind: 'animal' }, { id: 'r2', x: 0.17, y: 0.70, w: 0.32, h: 0.12, kind: 'animal' }], caption: 'Long-lens still of a flock over open water, Marawah region.',
+    },
+    {
+      id: 'ast_obs006_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/pier-nets.jpg',
+      width: 1376, height: 768, feed: 'UAV-01', regions: [{ id: 'd1', x: 0.64, y: 0.76, w: 0.36, h: 0.30, kind: 'net_fragment' }, { id: 'd2', x: 0.84, y: 0.80, w: 0.10, h: 0.10, kind: 'floats' }], caption: 'Oblique still, base of the Mirfa fishing pier at low tide.',
+    },
+    {
+      id: 'ast_obs007_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/beach-bbq-litter.jpg',
+      width: 1376, height: 768, feed: 'UAV-01', regions: [{ id: 'd1', x: 0.65, y: 0.47, w: 0.13, h: 0.17, kind: 'campsite' }, { id: 'd2', x: 0.56, y: 0.37, w: 0.13, h: 0.13, kind: 'packaging' }, { id: 'd3', x: 0.75, y: 0.53, w: 0.08, h: 0.12, kind: 'bottles' }, { id: 'd4', x: 0.66, y: 0.71, w: 0.09, h: 0.09, kind: 'bag' }], caption: 'Nadir still, public beach after a weekend barbecue.',
+    },
+    {
+      id: 'ast_obs008_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/sabkha-dumping.jpg',
+      width: 1376, height: 768, feed: 'UAV-03', regions: [{ id: 'd1', x: 0.51, y: 0.59, w: 0.28, h: 0.20, kind: 'construction' }, { id: 'd2', x: 0.64, y: 0.59, w: 0.06, h: 0.07, kind: 'tyre' }], caption: 'High oblique still, sabkha beside the track south of town.',
+    },
+    {
+      id: 'ast_obs009_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/mangrove-bags.jpg',
+      width: 1376, height: 768, feed: 'UAV-03', regions: [{ id: 'd1', x: 0.27, y: 0.43, w: 0.07, h: 0.10, kind: 'bag' }, { id: 'd2', x: 0.49, y: 0.51, w: 0.08, h: 0.10, kind: 'bag' }, { id: 'd3', x: 0.63, y: 0.56, w: 0.07, h: 0.10, kind: 'bag' }, { id: 'd4', x: 0.25, y: 0.75, w: 0.13, h: 0.14, kind: 'bag' }], caption: 'Low still, mangrove roots at the east flats creek edge.',
+    },
+    {
+      id: 'ast_obs010_before', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/tar-balls.jpg',
+      width: 1376, height: 768, feed: 'UAV-02', regions: [{ id: 'd1', x: 0.48, y: 0.42, w: 0.14, h: 0.18, kind: 'tar' }, { id: 'd2', x: 0.45, y: 0.70, w: 0.18, h: 0.14, kind: 'tar' }], caption: 'Close nadir still, tide line near the corniche.',
     },
   ],
 
@@ -380,6 +417,86 @@ export const fixture = {
       qualityFlags: ['scenario_image', 'location_approximate', 'needs_sampling'],
       status: 'NEW',
       notes: 'Marine Watch. An image alone cannot confirm oil: sun glint, algae and surfactants look similar. If accepted, the next step is a water sampling and inspection task.',
+    },
+    {
+      id: 'obs_006',
+      title: 'Fishing nets and floats piled at the pier',
+      observationType: 'shoreline_litter',
+      sourceId: 'src_aerial_ai',
+      sourceMode: 'synthetic',
+      eventTime: '2026-12-13T05:20:00+04:00',
+      ingestedAt: '2026-12-13T05:20:00+04:00',
+      zoneId: 'zn_mirfa_pier',
+      location: { coordinates: [53.4867, 24.1019], precision: 'scenario_approximate', uncertaintyM: 40 },
+      evidenceAssetId: 'ast_obs006_before',
+      reportedBy: 'Drone survey',
+      qualityFlags: ['scenario_image'],
+      status: 'IN_CASE',
+      notes: 'Abandoned nets can trap turtles and birds. Heavy when wet: two people and a trolley.',
+    },
+    {
+      id: 'obs_007',
+      title: 'Barbecue litter left on the public beach',
+      observationType: 'shoreline_litter',
+      sourceId: 'src_aerial_ai',
+      sourceMode: 'synthetic',
+      eventTime: '2026-12-13T06:50:00+04:00',
+      ingestedAt: '2026-12-13T06:50:00+04:00',
+      zoneId: 'zn_mirfa_public_beach',
+      location: { coordinates: [53.4651, 24.1102], precision: 'scenario_approximate', uncertaintyM: 40 },
+      evidenceAssetId: 'ast_obs007_before',
+      reportedBy: 'Drone survey',
+      qualityFlags: ['scenario_image'],
+      status: 'NEW',
+      notes: 'Weekend picnic spot. Charcoal still warm in the morning reports.',
+    },
+    {
+      id: 'obs_008',
+      title: 'Construction debris dumped on the sabkha',
+      observationType: 'shoreline_litter',
+      sourceId: 'src_aerial_ai',
+      sourceMode: 'synthetic',
+      eventTime: '2026-12-12T15:30:00+04:00',
+      ingestedAt: '2026-12-12T15:30:00+04:00',
+      zoneId: 'zn_mirfa_sabkha',
+      location: { coordinates: [53.4900, 24.0870], precision: 'scenario_approximate', uncertaintyM: 60 },
+      evidenceAssetId: 'ast_obs008_before',
+      reportedBy: 'Drone survey',
+      qualityFlags: ['scenario_image', 'needs_heavy_vehicle'],
+      status: 'IN_CASE',
+      notes: 'Illegal dumping beside the track. Needs a truck; report to the municipality as well.',
+    },
+    {
+      id: 'obs_009',
+      title: 'Plastic bags caught in mangrove roots',
+      observationType: 'shoreline_litter',
+      sourceId: 'src_aerial_ai',
+      sourceMode: 'synthetic',
+      eventTime: '2026-12-13T07:05:00+04:00',
+      ingestedAt: '2026-12-13T07:05:00+04:00',
+      zoneId: 'zn_mirfa_east_flats',
+      location: { coordinates: [53.4762, 24.1015], precision: 'scenario_approximate', uncertaintyM: 50 },
+      evidenceAssetId: 'ast_obs009_before',
+      reportedBy: 'Drone survey',
+      qualityFlags: ['scenario_image'],
+      status: 'NEW',
+      notes: 'Close to DG-0007. Walk on the mud edge only; do not cut roots.',
+    },
+    {
+      id: 'obs_010',
+      title: 'Tar balls along the tide line',
+      observationType: 'shoreline_litter',
+      sourceId: 'src_aerial_ai',
+      sourceMode: 'synthetic',
+      eventTime: '2026-12-13T07:15:00+04:00',
+      ingestedAt: '2026-12-13T07:15:00+04:00',
+      zoneId: 'zn_mirfa_corniche_west',
+      location: { coordinates: [53.4792, 24.1012], precision: 'scenario_approximate', uncertaintyM: 60 },
+      evidenceAssetId: 'ast_obs010_before',
+      reportedBy: 'Drone survey',
+      qualityFlags: ['scenario_image', 'hazardous'],
+      status: 'NEW',
+      notes: 'Tar balls: wear nitrile gloves, bag separately as hazardous waste.',
     },
   ],
 
@@ -467,6 +584,21 @@ export const fixture = {
   },
 
   detections: [
+    // New shots (13 Dec): pier nets and sabkha dumping are already cases; the rest await review.
+    { id: 'det_006_a', observationId: 'obs_006', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'net_fragment', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Abandoned gill net pile', reviewedAt: '2026-12-13T05:40:00+04:00' },
+    { id: 'det_006_b', observationId: 'obs_006', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Plastic floats', reviewedAt: '2026-12-13T05:41:00+04:00' },
+    { id: 'det_007_a', observationId: 'obs_007', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'campsite_waste', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_007_b', observationId: 'obs_007', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'food_packaging', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_007_c', observationId: 'obs_007', debrisRef: 'd3', kind: 'illustrative_overlay', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_007_d', observationId: 'obs_007', debrisRef: 'd4', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_008_a', observationId: 'obs_008', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'construction_debris', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Blocks, rebar and cement bags', reviewedAt: '2026-12-12T16:10:00+04:00' },
+    { id: 'det_008_b', observationId: 'obs_008', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter', score: null, modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: 'usr_reviewer', reviewReason: 'Old tyre', reviewedAt: '2026-12-12T16:11:00+04:00' },
+    { id: 'det_009_a', observationId: 'obs_009', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_009_b', observationId: 'obs_009', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_009_c', observationId: 'obs_009', debrisRef: 'd3', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_009_d', observationId: 'obs_009', debrisRef: 'd4', kind: 'illustrative_overlay', label: 'plastic_bags', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_010_a', observationId: 'obs_010', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'tar_ball', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
+    { id: 'det_010_b', observationId: 'obs_010', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'tar_ball', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
     // obs_001: four human annotations awaiting review.
     { id: 'det_001_a', observationId: 'obs_001', debrisRef: 'd1', kind: 'illustrative_overlay', label: 'possible_bottles', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
     { id: 'det_001_b', observationId: 'obs_001', debrisRef: 'd2', kind: 'illustrative_overlay', label: 'possible_litter_cluster', score: null, modelId: null, modelVersion: null, reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null },
@@ -483,6 +615,36 @@ export const fixture = {
   ],
 
   cases: [
+    {
+      id: 'cas_0005',
+      ref: 'DG-0005',
+      observationIds: ['obs_008'],
+      zoneId: 'zn_mirfa_sabkha',
+      status: 'IN_PROGRESS',
+      createdAt: '2026-12-12T16:15:00+04:00',
+      createdBy: 'usr_reviewer',
+      priority: null,
+      priorityConfirmedBy: 'usr_controller',
+      crewId: 'crw_mirfa_a',
+      taskId: 'tsk_0005',
+      verification: null,
+      outcome: null,
+    },
+    {
+      id: 'cas_0006',
+      ref: 'DG-0006',
+      observationIds: ['obs_006'],
+      zoneId: 'zn_mirfa_pier',
+      status: 'PRIORITISED',
+      createdAt: '2026-12-13T05:45:00+04:00',
+      createdBy: 'usr_reviewer',
+      priority: null,
+      priorityConfirmedBy: 'usr_reviewer',
+      crewId: null,
+      taskId: null,
+      verification: null,
+      outcome: null,
+    },
     {
       id: 'cas_0007',
       ref: 'DG-0007',
@@ -501,6 +663,19 @@ export const fixture = {
   ],
 
   tasks: [
+    {
+      id: 'tsk_0005',
+      caseId: 'cas_0005',
+      crewId: 'crw_mirfa_a',
+      kind: 'cleanup',
+      status: 'en_route',
+      assignedAt: '2026-12-13T06:30:00+04:00',
+      acceptedAt: '2026-12-13T06:40:00+04:00',
+      en_routeAt: '2026-12-13T07:20:00+04:00',
+      afterAssetIds: [],
+      quantity: null,
+      fieldNotes: '',
+    },
     {
       id: 'tsk_0007',
       caseId: 'cas_0007',
@@ -523,6 +698,9 @@ export const fixture = {
   activity: [
     { id: 'evt_seed_01', at: '2026-12-12T09:40:00+04:00', actorId: 'usr_reviewer', type: 'OBSERVATION_REJECTED', entity: 'obs_004', summary: 'Rejected obs_004: natural seaweed wrack.' },
     { id: 'evt_seed_02', at: '2026-12-12T16:45:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0007', summary: 'Created DG-0007 from obs_003.' },
+    { id: 'evt_seed_04', at: '2026-12-12T16:15:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0005', summary: 'Created DG-0005 from obs_008.' },
+    { id: 'evt_seed_05', at: '2026-12-13T06:30:00+04:00', actorId: 'usr_controller', type: 'CREW_ASSIGNED', entity: 'cas_0005', summary: 'Assigned DG-0005 to Crew A (Mirfa).' },
+    { id: 'evt_seed_06', at: '2026-12-13T05:45:00+04:00', actorId: 'usr_reviewer', type: 'CASE_CREATED', entity: 'cas_0006', summary: 'Created DG-0006 from obs_006.' },
     { id: 'evt_seed_03', at: '2026-12-12T17:00:00+04:00', actorId: 'usr_controller', type: 'CREW_ASSIGNED', entity: 'cas_0007', summary: 'Assigned DG-0007 to Crew B (Mirfa).' },
   ],
 };

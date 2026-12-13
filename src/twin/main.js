@@ -50,7 +50,7 @@ const DRONES = [
   },
   {
     id: 'UAV-04', obsId: 'obs_005', zoneId: 'zn_mirfa_nearshore', pattern: 'orbit', alt: 190, speed: 0.8, phase: 0.2,
-    clip: 'assets/media/video/sheen-survey-long.mp4', poster: 'assets/media/video/sheen-survey-long.jpg',
+    clip: 'assets/media/video/sheen-drift-long.mp4', poster: 'assets/media/video/sheen-drift-long.jpg',
     task: 'Marine Watch, candidate sheen', note: 'An image alone cannot confirm oil. Next step: water sampling.',
   },
 ];

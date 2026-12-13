@@ -31,6 +31,10 @@ export function viewHow() {
   return html`<div class="page-head"><div><div class="eyebrow">Trust</div><h1>How it works</h1>
       <div class="sub">One loop from a sighting to a verified clean coast. People make every decision that changes the coast; software prepares, checks and remembers.</div></div></div>
     <div class="card" style="margin-bottom:14px"><div class="card-b">${diagram()}</div></div>
+    <div class="grid-2" style="margin:0 0 14px">
+      <figure class="card how-clip"><video src="assets/media/video/crew-pickup-long.mp4" poster="assets/media/video/crew-pickup-long.jpg" muted autoplay loop playsinline></video><figcaption><b>Act</b> A crew bags the litter and loads the pickup (training footage).</figcaption></figure>
+      <figure class="card how-clip"><video src="assets/media/video/beach-before-after-long.mp4" poster="assets/media/video/beach-before-after-long.jpg" muted autoplay loop playsinline></video><figcaption><b>Verify</b> The drone re-check from the same angle: litter gone, seaweed left in place (training footage).</figcaption></figure>
+    </div>
     <div class="how-grid">${STAGES.map(([t, d, href], i) => html`<a class="card how" href="${href}" ${raw(href.startsWith('field') ? 'target="_blank" rel="noopener"' : '')}><span class="how-n">${i + 1}</span><b>${t}</b><p>${d}</p><span class="how-go">Open</span></a>`)}</div>
     <div class="grid-2">
       <div class="card"><div class="card-h"><h3>Real in this prototype</h3></div><div class="card-b"><ul class="how-list">

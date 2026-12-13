@@ -175,7 +175,7 @@ function viewOverview(s) {
   const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img src="${a.src}" alt="" style="width:56px;height:38px;object-fit:cover;border-radius:8px">` : ''; };
   return html`
     <section class="hero">
-      <video class="bg" src="assets/media/video/coast-golden-long.mp4" poster="assets/media/video/coast-golden.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
+      <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
         <h1>From a sighting on the shore to a verified clean coast.</h1>
@@ -218,7 +218,7 @@ const FEEDS = [
   { id: 'UAV-01', zone: 'zn_mirfa_public_beach', obs: 'obs_001', video: 'assets/media/video/beach-survey-long.mp4', poster: 'assets/media/video/beach-survey.jpg', task: 'Survey line, high-tide band' },
   { id: 'UAV-02', zone: 'zn_mirfa_public_beach', obs: 'obs_002', video: 'assets/media/video/corniche-orbit-long.mp4', poster: 'assets/media/video/corniche-orbit.jpg', task: 'Orbit, reported hotspot' },
   { id: 'UAV-03', zone: 'zn_mirfa_east_flats', obs: 'obs_003', video: 'assets/media/video/mangrove-pushin-long.mp4', poster: 'assets/media/video/mangrove-pushin.jpg', task: 'Mangrove edge inspection' },
-  { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-survey-long.mp4', poster: 'assets/media/video/sheen-survey-long.jpg', task: 'Marine Watch, nearshore' },
+  { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-drift-long.mp4', poster: 'assets/media/video/sheen-drift-long.jpg', task: 'Marine Watch, nearshore' },
 ];
 
 function pipelineFor(s, obs) {
@@ -240,12 +240,14 @@ function pipelineFor(s, obs) {
 
 // Wider Al Dhafra patrol areas (region level only for wildlife; see docs/MEDIA_SHOTLIST.md).
 const AREAS = [
-  { img: 'wildlife-dugongs-marawah', place: 'Marawah Biosphere Reserve', what: 'Dugong and seagrass survey', note: 'Survey from high altitude; no approach' },
+  { img: 'wildlife-dugongs-marawah', clip: 'wildlife-dugongs-long', place: 'Marawah Biosphere Reserve', what: 'Dugong and seagrass survey', note: 'Survey from high altitude; no approach' },
+  { img: null, clip: 'wildlife-turtle-long', place: 'Al Dhafra seagrass beds', what: 'Green turtle foraging', note: 'High nadir; no approach' },
+  { img: null, clip: 'wildlife-dolphins-long', place: 'Island channels', what: 'Indian Ocean humpback dolphins', note: 'Lateral drift, keep distance' },
   { img: 'khor-al-bazam-channels', place: 'Khor al Bazam', what: 'Tidal channels and mangroves', note: 'Low-tide mapping pass' },
-  { img: 'wildlife-cormorants', place: 'Al Dhafra islands', what: 'Socotra cormorants in flight', note: 'Long-lens, away from colonies' },
+  { img: 'wildlife-cormorants', clip: 'wildlife-cormorants-long', place: 'Al Dhafra islands', what: 'Socotra cormorants in flight', note: 'Long-lens, away from colonies' },
   { img: 'mugheirah-bay-sunrise', place: 'Al Mugheirah Bay', what: 'Beach and shoreline litter', note: 'Next zone for the clean-coast loop' },
   { img: 'moreeb-dune-rise', place: 'Moreeb Dune, Liwa', what: 'Campsite clean-up', note: 'Same loop, desert campsites' },
-  { img: 'wildlife-oryx-dunes', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
+  { img: 'wildlife-oryx-dunes', clip: 'wildlife-oryx-long', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
 ];
 
 /** Overlay of reviewed regions that follows the clip (see tracks.js). */
@@ -279,7 +281,7 @@ function viewAerial(s) {
         <div class="feeds">${tiles}</div>
         ${sel ? html`<div class="card"><div class="card-h"><h2>Evidence pipeline</h2><span class="meta mono">${sel.id}</span></div>${pipelineFor(s, sel)}</div>` : ''}
         <div class="card"><div class="card-h"><h2>Across Al Dhafra</h2><span class="meta">Planned patrol areas beyond the Al Mirfa pilot</span></div>
-          <div class="areas">${AREAS.map((a, i) => html`<figure class="area"><div class="cam ${drift[i % 3]}"><img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy"></div>
+          <div class="areas">${AREAS.map((a, i) => html`<figure class="area"><div class="cam ${a.clip ? '' : drift[i % 3]}">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
             <figcaption><b>${a.place}</b><span>${a.what}</span><em>${a.note}</em></figcaption></figure>`)}</div></div>
       </div>
       <div class="stack">
