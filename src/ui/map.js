@@ -96,7 +96,8 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
     // Route lines and geofence circles.
     const pt = (c) => { const p = project(c, z); return `${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`; };
     svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svgEl.innerHTML = (extra.circles ?? []).map((c) => { const p = project(c.coord, z); return `<circle cx="${(p.x - x0).toFixed(1)}" cy="${(p.y - y0).toFixed(1)}" r="${Math.max(4, c.radiusM / mpp).toFixed(1)}" class="${esc(c.cls ?? 'fence')}"/>`; }).join('')
+    svgEl.innerHTML = (extra.polygons ?? []).map((pg) => `<polygon points="${pg.coords.map(pt).join(' ')}" class="${esc(pg.cls ?? 'area')}"><title>${esc(pg.title ?? '')}</title></polygon>`).join('')
+      + (extra.circles ?? []).map((c) => { const p = project(c.coord, z); return `<circle cx="${(p.x - x0).toFixed(1)}" cy="${(p.y - y0).toFixed(1)}" r="${Math.max(4, c.radiusM / mpp).toFixed(1)}" class="${esc(c.cls ?? 'fence')}"/>`; }).join('')
       + (extra.lines ?? []).map((l) => `<polyline points="${l.coords.map(pt).join(' ')}" class="${esc(l.cls ?? 'route')}"/>`).join('');
     markersEl.innerHTML = items
       .map((m) => {

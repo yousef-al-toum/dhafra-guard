@@ -38,7 +38,7 @@ const ui = {
   activityFilter: 'all',
   feed: null,
   caseZone: '', caseBand: '', caseCrew: '',
-  layers: { cases: true, obs: true, crews: true },
+  layers: { cases: true, obs: true, crews: true, habitats: true },
 };
 let mapInstance = null;
 
@@ -345,9 +345,9 @@ function onMapSelect(id) {
 
 function viewMap(s) {
   return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
-    <div class="actions layer-toggles">${[['cases', 'Cases'], ['obs', 'Detections'], ['crews', 'Crew bases']].map(([k, l]) => html`<label class="small"><input type="checkbox" data-layer="${k}" ${raw(ui.layers[k] ? 'checked' : '')}> ${l}</label>`)}<label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Closed cases</label></div></div>
+    <div class="actions layer-toggles">${[['cases', 'Cases'], ['obs', 'Detections'], ['crews', 'Crews'], ['habitats', 'Habitats']].map(([k, l]) => html`<label class="small"><input type="checkbox" data-layer="${k}" ${raw(ui.layers[k] ? 'checked' : '')}> ${l}</label>`)}<label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Closed cases</label></div></div>
     <div class="card"><div id="bigMap" style="height:calc(100vh - 230px);min-height:420px;border-radius:10px 10px 0 0"></div>
-    <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}
+    <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}<span><i class="lg-hab wet"></i>Mangrove wetland</span><span><i class="lg-hab res"></i>Protected area (drone permit)</span>
     <span class="muted">Basemap: OpenStreetMap contributors, live tiles. Coastline checked against OSM (retrieved Dec 2026). Pins: scenario positions.</span></div></div>`;
 }
 
@@ -653,6 +653,20 @@ function viewCrews(s) {
 
 // Licensed real photos and satellite tiles of Al Dhafra (assets/media/open/MANIFEST.json).
 let openMedia = null;
+// Habitat and protection layers from OpenStreetMap (data/geo/al-mirfa-osm.geojson, ODbL).
+let habitats = null;
+fetch('data/geo/al-mirfa-osm.geojson').then((r) => r.json()).then((g) => {
+  habitats = { polygons: [], lines: [] };
+  for (const f of g.features) {
+    const p = f.properties ?? {};
+    const kind = p.natural === 'wetland' ? 'hab-wetland' : p.natural === 'sand' ? 'hab-sand' : p.natural === 'scrub' ? 'hab-scrub' : p.leisure === 'nature_reserve' ? 'hab-reserve' : null;
+    if (!kind) continue;
+    const title = p.leisure === 'nature_reserve' ? `${p['name:en'] ?? p.name ?? 'Protected area'}: drone flights need an EAD permit` : p.natural === 'wetland' ? 'Mangrove and tidal wetland (OSM)' : p.natural === 'sand' ? 'Sand (OSM)' : 'Scrub (OSM)';
+    if (f.geometry.type === 'Polygon') habitats.polygons.push({ coords: f.geometry.coordinates[0], cls: kind, title });
+    else if (f.geometry.type === 'LineString') habitats.lines.push({ coords: f.geometry.coordinates, cls: kind, title });
+  }
+  if (route().view === 'map') render();
+}).catch(() => { habitats = { polygons: [], lines: [] }; });
 fetch('assets/media/open/MANIFEST.json').then((r) => r.json()).then((m) => { openMedia = m; if (route().view === 'sources') render(); }).catch(() => { openMedia = []; });
 
 function realPlaces() {
@@ -708,7 +722,8 @@ function render() {
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
-    mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect });
+    mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect,
+      overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null });
   }
   if (view === 'aerial') startTracks();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
