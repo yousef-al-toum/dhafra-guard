@@ -50,16 +50,88 @@ function vtolArt(size = 'lg') {
 
 const pill = (tone, text) => html`<span class="fl-pill ${tone}"><i></i>${text}</span>`;
 
-/** Component state from open issues (keyword match), battery and firmware. */
-function components(f, a, h) {
-  const has = (re) => a.issues.find((i) => re.test(i.text));
-  const motor = has(/motor|prop/i), cam = has(/gimbal|camera|lens/i);
-  return [
-    ['camera', 'Camera and gimbal', cam ? (cam.severity === 'critical' ? 'crit' : 'warn') : 'ok', cam ? 'Check dampers' : 'Calibrated'],
-    ['motor', 'Motors', motor ? (motor.severity === 'critical' ? 'crit' : 'warn') : 'ok', motor ? 'Replace before flight' : 'Nominal'],
-    ['battery', 'Battery packs', h.packs.some((b) => b.health < 70) ? 'crit' : h.packs.some((b) => b.health < 80) ? 'warn' : 'ok', `${h.packs.length} pack${h.packs.length === 1 ? '' : 's'}`],
-    ['chip', 'Firmware', a.firmware === f.latestFirmware ? 'ok' : 'warn', a.firmware === f.latestFirmware ? a.firmware : `${a.firmware} to ${f.latestFirmware}`],
+const TONE_HEX = { ok: ['#2E7D5B', '#5FB58C'], warn: ['#B86E0E', '#E6B15E'], crit: ['#B93A2A', '#E07A6C'] };
+const SEGS = 20;
+const segBar = (v, t) => raw(`<span class="fl-seg ${t}">${Array.from({ length: SEGS }, (_, i) => `<i class="${i < Math.round((v / 100) * SEGS) ? 'on' : ''}"></i>`).join('')}</span>`);
+
+/** Health score ring (the plain average of the four checks) and one segmented bar per check. */
+function healthPanel(perf, h) {
+  const score = Math.round(perf.reduce((n, p) => n + p[1], 0) / perf.length);
+  const tone = h.state === 'grounded' ? 'crit' : h.state === 'caution' || score < 80 ? 'warn' : 'ok';
+  const R = 64, C = 2 * Math.PI * R, arc = 0.75;
+  const [c1, c2] = TONE_HEX[tone];
+  const word = { ok: 'Cleared to fly', caution: 'Fly with care', grounded: 'Grounded' }[h.state];
+  return html`<div class="fl-health">
+    <div class="fl-score ${tone}">
+      <svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="fl-sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+        <circle cx="80" cy="80" r="${R}" class="trk" stroke-dasharray="${(C * arc).toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 80 80)"/>
+        <circle cx="80" cy="80" r="${R}" class="val" stroke="url(#fl-sg)" stroke-dasharray="${(C * arc * score / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 80 80)"/>
+        ${raw(Array.from({ length: 31 }, (_, i) => { const a = (135 + i * 9) * Math.PI / 180; return `<line x1="${(80 + Math.cos(a) * 50).toFixed(1)}" y1="${(80 + Math.sin(a) * 50).toFixed(1)}" x2="${(80 + Math.cos(a) * (i % 5 ? 47 : 44)).toFixed(1)}" y2="${(80 + Math.sin(a) * (i % 5 ? 47 : 44)).toFixed(1)}" class="tick"/>`; }).join(''))}
+      </svg>
+      <div class="lbl"><b>${score}</b><span>Health score</span></div>
+      <em class="word"><i></i>${word}</em>
+    </div>
+    <div class="fl-rows">${perf.map(([l, v, t, hint]) => html`<div class="fl-row"><div class="tx"><b>${l}</b><span>${hint}</span></div>${segBar(v, t)}<em class="${t}">${v}%</em></div>`)}
+      <p class="fl-fine">Score is the plain average of the four checks.</p></div>
+  </div>`;
+}
+
+/** Top view of the drone with a callout per component, coloured by its state. */
+function schematic(f, a, h, st) {
+  const find = (re) => a.issues.find((i) => re.test(i.text));
+  const motor = find(/motor|prop/i), cam = find(/gimbal|camera|lens/i);
+  const sev = (i) => (i ? (i.severity === 'critical' ? 'crit' : 'warn') : 'ok');
+  const best = h.packs.length ? Math.max(...h.packs.map((b) => b.health)) : 0;
+  const parts = [
+    { k: 'cam', at: [280, 96], box: [280, 22], t: sev(cam), title: 'Camera and gimbal', sub: cam ? 'Check dampers' : 'Calibrated' },
+    { k: 'm1', at: [186, 78], box: [70, 44], t: 'ok', title: 'Motor M1', sub: 'Nominal' },
+    { k: 'm2', at: [374, 78], box: [490, 44], t: 'ok', title: 'Motor M2', sub: 'Nominal' },
+    { k: 'm3', at: [186, 222], box: [70, 256], t: sev(motor), title: 'Motor M3', sub: motor ? 'Replace before flight' : 'Nominal' },
+    { k: 'm4', at: [374, 222], box: [490, 256], t: 'ok', title: 'Motor M4', sub: 'Nominal' },
+    { k: 'bat', at: [262, 160], box: [70, 150], t: best < 70 ? 'crit' : best < 80 ? 'warn' : 'ok', title: 'Battery', sub: `${h.packs.length} pack${h.packs.length === 1 ? '' : 's'}, best ${best}%` },
+    { k: 'fc', at: [298, 160], box: [490, 150], t: a.firmware === f.latestFirmware ? 'ok' : 'warn', title: 'Flight controller', sub: a.firmware === f.latestFirmware ? `Firmware ${a.firmware}` : `${a.firmware}, update to ${f.latestFirmware}` },
   ];
+  const tone = (k) => parts.find((p) => p.k === k).t;
+  const rotor = (x, y, k) => `<g class="rot ${tone(k)}" transform="translate(${x},${y})"><circle r="44" class="guard"/><circle r="36" class="disc"/><g class="blades ${st === 'IN_FLIGHT' ? 'fast' : ''}"><rect x="-34" y="-3" width="68" height="6" rx="3"/><rect x="-3" y="-34" width="6" height="68" rx="3" opacity=".35"/></g><circle r="7" class="hub"/></g>`;
+  const ok = parts.filter((p) => p.t === 'ok').length;
+  return html`<div class="fl-sch">
+    <div class="fl-sch-stage">
+      <svg viewBox="0 0 560 300" aria-hidden="true">
+        <defs><radialGradient id="fl-sch-bg" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF3EF"/></radialGradient>
+          <pattern id="fl-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#DDE6E0" stroke-width=".7"/></pattern></defs>
+        <rect width="560" height="300" rx="18" fill="url(#fl-grid)"/>
+        ${raw(parts.map((p) => `<polyline points="${p.at.join(',')} ${p.box[0] < 280 ? p.box[0] + 64 : p.box[0] > 280 ? p.box[0] - 64 : p.box[0]},${p.box[1] + (p.box[1] < p.at[1] ? 12 : p.box[1] > p.at[1] ? -12 : 0)}" class="lead ${p.t}"/><circle cx="${p.at[0]}" cy="${p.at[1]}" r="4" class="node ${p.t}"/>`).join(''))}
+        <g class="frame"><path d="M186 78 L374 222 M374 78 L186 222" class="arm"/>
+          ${raw(rotor(186, 78, 'm1') + rotor(374, 78, 'm2') + rotor(186, 222, 'm3') + rotor(374, 222, 'm4'))}
+          <rect x="242" y="110" width="76" height="82" rx="22" class="body"/><rect x="254" y="138" width="52" height="40" rx="10" class="pack ${tone('bat')}"/>
+          <rect x="266" y="92" width="28" height="18" rx="7" class="gimbal ${tone('cam')}"/><circle cx="280" cy="101" r="4.5" class="lens"/></g>
+        <text x="280" y="214" class="fwd">REAR</text><text x="280" y="64" class="fwd">FRONT</text>
+      </svg>
+      ${parts.map((p) => html`<div class="fl-call ${p.t}" style="left:${(p.box[0] / 560) * 100}%;top:${(p.box[1] / 300) * 100}%"><i></i><div><b>${p.title}</b><span>${p.sub}</span></div></div>`)}
+    </div>
+    <div class="fl-sch-foot"><span><b>${ok}</b> of ${parts.length} parts nominal</span>${a.issues.map((i) => html`<span class="iss ${i.severity === 'critical' ? 'crit' : 'warn'}">${i.text}</span>`)}</div>
+  </div>`;
+}
+
+/** Charging rack: one segmented cell per pack, with a summary strip. */
+function bay(f) {
+  const packs = f.batteries.map((b) => ({ ...b, on: f.aircraft.find((x) => x.batteries.includes(b.id)) }));
+  const live = packs.filter((b) => b.on);
+  const avg = live.length ? Math.round(live.reduce((n, b) => n + b.health, 0) / live.length) : 0;
+  const retire = live.filter((b) => b.health < 70).length, watch = live.filter((b) => b.health >= 70 && b.health < 80).length;
+  const word = (b) => (!b.on ? 'Retired' : b.health < 70 ? 'Retire' : b.health < 80 ? 'Watch' : 'Good');
+  return html`<div class="fl-bay2">
+    <div class="fl-bay-sum">
+      <div><span>In service</span><b>${live.length}</b><em>of ${packs.length} packs</em></div>
+      <div><span>Average health</span><b class="${batTone(avg)}">${avg}%</b>${segBar(avg, batTone(avg))}</div>
+      <div><span>Watch</span><b class="${watch ? 'warn' : ''}">${watch}</b><em>70 to 79%</em></div>
+      <div><span>Retire now</span><b class="${retire ? 'crit' : ''}">${retire}</b><em>under 70%</em></div>
+      <div><span>Total cycles</span><b>${live.reduce((n, b) => n + b.cycles, 0)}</b><em>packs in service</em></div>
+    </div>
+    <div class="fl-rack">${packs.map((b) => { const t = b.on ? batTone(b.health) : 'off'; const lit = Math.round(b.health / 10); return html`<div class="fl-cell ${t}" title="${b.id}: ${b.health}% health, ${b.cycles} cycles${b.on ? `, on ${b.on.id}` : ', retired'}">
+      <div class="slot"><span class="cap"></span><span class="cellbody">${raw(Array.from({ length: 10 }, (_, i) => `<i class="${9 - i < lit ? 'on' : ''}"></i>`).join(''))}</span><span class="led"></span></div>
+      <b>${b.health}%</b><span class="mono">${b.id}</span><em class="chip">${word(b)}</em><small>${b.cycles} cycles · ${b.on ? b.on.id : 'off the rack'}</small></div>`; })}</div>
+  </div>`;
 }
 
 function timeline(s, f, selId) {
@@ -106,10 +178,10 @@ export function viewFleet(s, user, selId) {
   const nextMission = s.missions.find((m) => m.uav === a.id && !m.flownAt);
   const crit = a.issues.some((i) => i.severity === 'critical');
   const perf = [
-    ['Best pack', best, batTone(best)],
-    ['Service life', svcLeft, h.hoursToService <= 0 ? 'crit' : h.hoursToService <= 10 ? 'warn' : 'ok'],
-    ['Firmware', a.firmware === f.latestFirmware ? 100 : 60, a.firmware === f.latestFirmware ? 'ok' : 'warn'],
-    ['Airframe', crit ? 20 : a.issues.length ? 70 : 100, crit ? 'crit' : a.issues.length ? 'warn' : 'ok'],
+    ['Best pack', best, batTone(best), h.packs.length ? `${h.packs.find((b) => b.health === best)?.id}, ${h.packs.length} on board` : 'No packs'],
+    ['Service life', svcLeft, h.hoursToService <= 0 ? 'crit' : h.hoursToService <= 10 ? 'warn' : 'ok', h.hoursToService <= 0 ? 'Service overdue' : `${Math.round(h.hoursToService)} h to next service`],
+    ['Firmware', a.firmware === f.latestFirmware ? 100 : 60, a.firmware === f.latestFirmware ? 'ok' : 'warn', a.firmware === f.latestFirmware ? `${a.firmware}, latest` : `${a.firmware}, ${f.latestFirmware} available`],
+    ['Airframe', crit ? 20 : a.issues.length ? 70 : 100, crit ? 'crit' : a.issues.length ? 'warn' : 'ok', a.issues.length ? `${a.issues.length} open issue${a.issues.length === 1 ? '' : 's'}` : 'No open issues'],
   ];
   const prev = rows[(idx - 1 + rows.length) % rows.length].a.id, next = rows[(idx + 1) % rows.length].a.id;
 
@@ -135,12 +207,6 @@ export function viewFleet(s, user, selId) {
             <button class="fl-ghost" data-fl-reset>${icon('undo', 14)} Reset view</button>
             <div class="fl-nav"><a href="#/fleet/${prev}" aria-label="Previous drone">‹</a><a href="#/fleet/${next}" aria-label="Next drone">›</a></div>
           </div>
-        </div>
-        <div class="fl-two">
-          <div class="fl-card"><div class="fl-card-h">${icon('check', 16)}<b>Health overview</b></div>
-            <div class="fl-bars">${perf.map(([l, v, t]) => html`<div class="fl-bar ${t}"><span>${l}</span><i style="height:${Math.max(8, v)}%"></i><b>${v}%</b></div>`)}</div></div>
-          <div class="fl-card"><div class="fl-card-h">${icon('chip', 16)}<b>Component check</b></div>
-            <div class="fl-comps">${components(f, a, h).map(([ic, l, t, sub]) => html`<div class="fl-comp ${t}">${icon(ic, 22)}<b>${l}</b><span><i></i>${sub}</span></div>`)}</div></div>
         </div>
       </section>
 
@@ -173,11 +239,13 @@ export function viewFleet(s, user, selId) {
       </aside>
     </div>
 
+    <div class="fl-two">
+      <section class="fl-card"><div class="fl-card-h">${icon('check', 16)}<b>Health overview</b><span>${a.id}</span></div>${healthPanel(perf, h)}</section>
+      <section class="fl-card"><div class="fl-card-h">${icon('chip', 16)}<b>Component check</b><span>Top view, front up</span></div>${schematic(f, a, h, st)}</section>
+    </div>
+    <section class="fl-card"><div class="fl-card-h">${icon('battery', 16)}<b>Battery bay</b><span>Retire at 70% health</span></div>${bay(f)}</section>
     <section class="fl-card wide"><div class="fl-card-h">${icon('clock', 16)}<b>Last 12 hours</b><span>Hover a bar for details</span></div>${timeline(s, f, a.id)}</section>
-    <div class="fl-bottom">
-      <section class="fl-card"><div class="fl-card-h">${icon('battery', 16)}<b>Battery bay</b><span>Retire at 70% health</span></div>
-        <div class="fl-bay">${f.batteries.map((b) => { const on = f.aircraft.find((x) => x.batteries.includes(b.id)); return html`<div class="fl-pack ${batTone(b.health)} ${on ? '' : 'off'}" title="${b.id}: ${b.health}% health, ${b.cycles} cycles${on ? `, on ${on.id}` : ', retired'}">
-          <span class="cap"></span><span class="tank"><i style="height:${b.health}%"></i></span><b>${b.health}%</b><span class="mono">${b.id}</span><em>${on ? on.id : 'Retired'}</em></div>`; })}</div></section>
+    <div class="fl-bottom one">
       <section class="fl-card"><div class="fl-card-h">${icon('wrench', 16)}<b>Maintenance log</b><span>Newest first</span></div>
         <ol class="fl-log">${f.log.map((l) => html`<li class="${/ground/i.test(l.text) ? 'bad' : ''}"><span class="dot"></span><div><b>${l.uav}</b> ${l.text}<small>${fmtTime(l.at)} · ${byId(s.users, l.by)?.name ?? ''}</small></div></li>`)}</ol></section>
     </div>
