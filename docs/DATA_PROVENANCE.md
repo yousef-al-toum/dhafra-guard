@@ -21,4 +21,5 @@ Prompts for every generated shot: the team's media shot list. Raw downloads are 
 | File | How it was made | Use |
 |---|---|---|
 | `assets/media/stills/mangrove-edge-b-phone.jpg` | Magnific in Chrome, Google Nano Banana 2.1, with `mangrove-edge-b.jpg` as the reference so the site matches; ground-level phone framing, drum and net removed and bagged | Step 2 of DG-0007: crew phone photo after clean-up |
+| `assets/media/stills/beach-tideline-a-phone.jpg`, `corniche-b-phone.jpg` | Same method, with `beach-tideline-a.jpg` and `corniche-b.jpg` as references | Step 2 for beach and corniche cases |
 | `assets/media/stills/*-clean.jpg` | Magnific Retouch of the drone still (same frame, litter removed) | Step 3: drone re-check from above |

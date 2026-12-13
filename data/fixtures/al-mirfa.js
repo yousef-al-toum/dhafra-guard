@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 10;
+export const FIXTURE_VERSION = 11;
 
 export const fixture = {
   meta: {
@@ -181,7 +181,7 @@ export const fixture = {
       assetClass: 'AI_GENERATED_AERIAL',
       src: 'assets/media/stills/beach-tideline-a.jpg',
       afterSrc: 'assets/media/stills/beach-tideline-a-clean.jpg',
-      // phoneAfterSrc: 'assets/media/stills/beach-tideline-a-phone.jpg' (ground-level crew shot, to be made)
+      phoneAfterSrc: 'assets/media/stills/beach-tideline-a-phone.jpg',
       video: 'assets/media/video/beach-survey-long.mp4',
       width: 1920, height: 1086,
       feed: 'UAV-01',
@@ -200,7 +200,7 @@ export const fixture = {
       assetClass: 'AI_GENERATED_AERIAL',
       src: 'assets/media/stills/corniche-b.jpg',
       afterSrc: 'assets/media/stills/corniche-b-clean.jpg',
-      // phoneAfterSrc: 'assets/media/stills/corniche-b-phone.jpg' (ground-level crew shot, to be made)
+      phoneAfterSrc: 'assets/media/stills/corniche-b-phone.jpg',
       video: 'assets/media/video/corniche-orbit-long.mp4',
       width: 1920, height: 1086,
       feed: 'UAV-02',
