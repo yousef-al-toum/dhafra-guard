@@ -35,7 +35,7 @@ export function detectionBox(s, det) {
   if (det.bbox) return det.bbox;
   const obs = byId(s.observations, det.observationId);
   const asset = obs && byId(s.assets, obs.evidenceAssetId);
-  const d = asset?.scene?.debris?.find((x) => x.id === det.debrisRef);
+  const d = (asset?.regions ?? asset?.scene?.debris)?.find((x) => x.id === det.debrisRef);
   if (!d) return null;
   // Scene debris is stored by centre; boxes are [x0, y0, x1, y1] normalised.
   return [d.x - d.w / 2, d.y - d.h / 2, d.x + d.w / 2, d.y + d.h / 2];
@@ -103,7 +103,9 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   s.meta.anchorTime = anchor;
   s.meta.scenarioNow = now;
   s.session = { userId: 'usr_reviewer' };
-  s.counters = { case: 8, event: 1, observation: 5, asset: 1, detection: 1 };
+  // Next free number after the scenario's own ids, so new records never collide.
+  const after = (list, prefix) => 1 + Math.max(0, ...list.map((x) => Number(String(x.id).replace(prefix, '')) || 0));
+  s.counters = { case: 8, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1 };
   for (const kase of s.cases) {
     if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
   }
@@ -452,7 +454,18 @@ const HANDLERS = {
       const kase = byId(s.cases, task.caseId);
       const obs = byId(s.observations, kase.observationIds[0]);
       const before = byId(s.assets, obs.evidenceAssetId);
-      if (!before?.scene) return fail('STATE', 'No synthetic scene to derive an after image from. Upload a photo instead.');
+      if (before?.kind === 'aerial_image' && before.afterSrc) {
+        s.assets.push({
+          id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: before.assetClass, src: before.afterSrc,
+          width: before.width, height: before.height, regions: [], caption: 'Reference after image (AI-generated, for testers without a camera).',
+          capturedAt: now, uploadedBy: user.id,
+        });
+        task.afterAssetIds.push(assetId);
+        const k = byId(s.cases, task.caseId);
+        const ev = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', k.id, `${k.ref}: after evidence added (reference image).`);
+        return { ok: true, event: ev, data: { assetId } };
+      }
+      if (!before?.scene) return fail('STATE', 'No reference after image for this site. Upload a photo instead.');
       s.assets.push({
         id: assetId, kind: 'synthetic_scene', sourceId: 'src_demo_scene', assetClass: 'CODE_GENERATED_ILLUSTRATION',
         scene: { ...before.scene, debris: [] }, caption: 'Synthetic after scene (illustrative, demo only).', capturedAt: now, uploadedBy: user.id,
