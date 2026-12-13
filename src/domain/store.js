@@ -493,11 +493,15 @@ const HANDLERS = {
     if (!crew.onShift) return fail('CAPACITY', `${crew.name} is off shift.`, { suggestion: 'Choose an on-shift crew.' });
     const active = activeTasksOfCrew(s, crew.id).length;
     if (active >= crew.capacity) return fail('CAPACITY', `${crew.name} is at capacity (${active}/${crew.capacity} active tasks).`, { suggestion: 'Choose another crew or wait for a task to finish.' });
-    const taskId = `tsk_${kase.id.slice(4)}`;
+    let taskId = `tsk_${kase.id.slice(4)}`;
+    for (let n = 2; byId(s.tasks, taskId); n++) taskId = `tsk_${kase.id.slice(4)}_${n}`; // a reopened case gets a new task
     s.tasks.push({ id: taskId, caseId: kase.id, crewId: crew.id, kind: kase.kind ?? 'cleanup', status: 'assigned', assignedAt: now, afterAssetIds: [], quantity: null, samples: null, fieldNotes: '' });
     kase.status = 'ASSIGNED';
     kase.crewId = crew.id;
     kase.taskId = taskId;
+    // Approval record: who chose which option, and what else was on the table.
+    const others = crewSuggestions(s, kase.id).filter((o) => o.crew.id !== crew.id);
+    kase.approval = { by: user.id, at: now, chosen: crew.id, considered: others.map((o) => ({ crewId: o.crew.id, why: o.blocked ?? `${o.free} slots free, ${(o.metres / 1000).toFixed(1)} km away` })), note: (a.note ?? '').trim() || null };
     const event = logEvent(s, now, user.id, 'CREW_ASSIGNED', kase.id, `Assigned ${kase.ref} to ${crew.name}.`);
     return { ok: true, event, data: { taskId } };
   },
@@ -659,6 +663,36 @@ const HANDLERS = {
     const kase = byId(s.cases, task.caseId);
     const event = logEvent(s, now, user.id, 'QUANTITY_RECORDED', kase.id,
       `${kase.ref}: ${bags} bag${bags === 1 ? '' : 's'}${weightKg !== null ? `, ${weightKg} kg` : ''} (${a.method}).`);
+    return { ok: true, event };
+  },
+
+  CANCEL_CASE(s, a, { now, user }) {
+    const g = guard(user, 'CANCEL_CASE', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (!canTransitionCase(kase.status, 'CANCELLED')) return fail('STATE', `${kase.ref} cannot be cancelled once a crew is assigned.`, { suggestion: 'Put it on hold, or return the task first.' });
+    const bad = requireText(a.reason, 5, 'Reason');
+    if (bad) return bad;
+    kase.status = 'CANCELLED';
+    kase.cancelled = { by: user.id, at: now, reason: a.reason.trim() };
+    const event = logEvent(s, now, user.id, 'CASE_CANCELLED', kase.id, `${kase.ref} cancelled: ${a.reason.trim()}.`);
+    return { ok: true, event };
+  },
+
+  /** Reopen a closed case (litter came back, or the verification was wrong). The old closure stays on record. */
+  REOPEN_CASE(s, a, { now, user }) {
+    const g = guard(user, 'REOPEN_CASE', s);
+    if (g) return g;
+    const kase = byId(s.cases, a.caseId);
+    if (!kase) return fail('NOT_FOUND', 'Case not found.');
+    if (kase.status !== 'CLOSED') return fail('STATE', 'Only closed cases can be reopened.');
+    const bad = requireText(a.reason, 5, 'Reason');
+    if (bad) return bad;
+    kase.previous = [...(kase.previous ?? []), { verification: kase.verification, outcome: kase.outcome, closedAt: kase.closedAt, taskId: kase.taskId, crewId: kase.crewId, reopenedAt: now, reopenedBy: user.id, reason: a.reason.trim() }];
+    Object.assign(kase, { status: 'CONFIRMED', verification: null, outcome: null, closedAt: null, taskId: null, crewId: null, recheckAssetIds: [], dueAt: null, dueReason: null, approval: null });
+    kase.priority = recomputePriority(s, kase, now);
+    const event = logEvent(s, now, user.id, 'CASE_REOPENED', kase.id, `${kase.ref} reopened: ${a.reason.trim()}. Previous closure kept on record.`);
     return { ok: true, event };
   },
 

@@ -570,6 +570,8 @@ function viewCase(s, id) {
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
       ${task.kind === 'sampling' ? html`<dt>Samples</dt><dd>${task.samples ? `${task.samples.bottles} bottles (${task.samples.ids.join(', ')})` : html`<span class="muted">Not recorded</span>`}</dd>` : html`<dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>`}
       ${task.completionException ? html`<dt>Exception</dt><dd>${task.completionException}</dd>` : ''}
+      ${k.approval ? html`<dt>Approved</dt><dd>${byId(s.users, k.approval.by)?.name} chose ${byId(s.crews, k.approval.chosen)?.name} · ${fmtTime(k.approval.at)}<div class="small muted">Also considered: ${k.approval.considered.map((c) => `${byId(s.crews, c.crewId)?.name} (${c.why})`).join('; ') || 'none'}</div></dd>` : ''}
+      ${task.arrivedPlace ? html`<dt>Arrived</dt><dd>${task.arrivedPlace.inside ? 'Inside the site area' : `Outside the site area, ${task.arrivedPlace.distanceM} m away`}${task.arrivedPlace.reason ? html`<div class="small muted">Reason: ${task.arrivedPlace.reason}</div>` : ''}</dd>` : ''}
       ${(task.notes ?? []).length ? html`<dt>Field notes</dt><dd>${task.notes.map((n) => html`<div class="small"><b>${byId(s.users, n.by)?.name ?? 'Crew'}</b> <span class="muted">${fmtTime(n.at)}</span><br>${n.text}</div>`)}</dd>` : ''}
       ${task.returnedReason ? html`<dt>Returned</dt><dd>${task.returnedReason}</dd>` : ''}
     </dl></div></div>` : '';
@@ -602,6 +604,8 @@ function viewCase(s, id) {
     const v = k.verification;
     next = html`<dl class="kv"><dt>Outcome</dt><dd>${statusChip('CLOSED', humanise(v.outcome))}</dd><dt>Verified by</dt><dd>${byId(s.users, v.by)?.name}</dd><dt>When</dt><dd>${fmtTime(v.at)}</dd>
       ${v.note ? html`<dt>Note</dt><dd>${v.note}</dd>` : ''}${v.exceptionReason ? html`<dt>Exception</dt><dd>${v.exceptionReason}</dd>` : ''}<dt>Evidence</dt><dd>${v.evidenceAssetIds.length} after asset${v.evidenceAssetIds.length === 1 ? '' : 's'}</dd></dl>`;
+  } else if (k.status === 'CANCELLED') {
+    next = html`<div class="note">Cancelled by ${byId(s.users, k.cancelled?.by)?.name ?? 'the controller'}: ${k.cancelled?.reason ?? ''}</div>`;
   } else if (k.status === 'ON_HOLD') {
     next = html`<div class="note warn">On hold: ${k.holdReason}</div><div class="btn-row" style="margin-top:8px">${actionButton(s, user, 'HOLD_CASE', { label: 'Resume', action: 'resume', extra: `data-id="${k.id}"` })}</div>`;
   }
@@ -610,13 +614,14 @@ function viewCase(s, id) {
   return html`
     <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
       <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
-      <div class="actions"><button class="btn" data-action="case-report" data-id="${k.id}">Evidence report</button>${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
+      <div class="actions"><button class="btn" data-action="case-report" data-id="${k.id}">Evidence report</button>${['CONFIRMED', 'PRIORITISED', 'ON_HOLD'].includes(k.status) && can(user, 'CANCEL_CASE', s.roles).ok ? html`<button class="btn danger" data-action="cancel-case" data-id="${k.id}">Cancel case…</button>` : ''}${k.status === 'CLOSED' && can(user, 'REOPEN_CASE', s.roles).ok ? html`<button class="btn" data-action="reopen-case" data-id="${k.id}">Reopen…</button>` : ''}${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
     ${stepper}
     <div class="case-layout">
       <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card"><div class="card-h"><h3>Next action</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
         ${taskCard}
+        ${(k.previous ?? []).length ? html`<div class="card"><div class="card-h"><h3>Earlier closures</h3><span class="meta">${k.previous.length}</span></div><div class="card-b">${k.previous.map((p) => html`<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${humanise(p.outcome ?? 'closed')}</b> ${fmtTime(p.closedAt)} by ${byId(s.users, p.verification?.by)?.name ?? ''}<br><span class="muted">Reopened ${fmtTime(p.reopenedAt)} by ${byId(s.users, p.reopenedBy)?.name}: ${p.reason}</span></div>`)}</div></div>` : ''}
         <div class="card"><div class="card-h"><h3>Case history</h3></div><ul class="timeline">${events.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name}</div></span></li>`)}</ul></div>
       </div>
     </div>`;
@@ -770,6 +775,11 @@ async function onAction(btn) {
     if (v) reportResult(act({ type: 'HOLD_CASE', caseId: id, reason: v.reason }), 'Case on hold.');
   } else if (a === 'resume') {
     reportResult(act({ type: 'HOLD_CASE', caseId: id, resume: true }), 'Case resumed.');
+  } else if (a === 'cancel-case' || a === 'reopen-case') {
+    const reopen = a === 'reopen-case';
+    const k = byId(s.cases, id);
+    const v = await formDialog({ title: reopen ? `Reopen ${k.ref}` : `Cancel ${k.ref}`, intro: reopen ? 'The earlier closure stays on record. The case goes back to priority and assignment.' : 'Cancelled cases stay in the audit log.', fields: [{ name: 'reason', label: reopen ? 'Why reopen?' : 'Why cancel?', type: 'textarea', min: 5, hint: reopen ? 'For example: litter washed back in on the spring tide.' : 'For example: handled by the municipality.' }], submitLabel: reopen ? 'Reopen case' : 'Cancel case', danger: !reopen });
+    if (v) reportResult(act({ type: reopen ? 'REOPEN_CASE' : 'CANCEL_CASE', caseId: id, reason: v.reason }), reopen ? `${k.ref} reopened.` : `${k.ref} cancelled.`);
   } else if (a === 'link-dup') {
     const k = byId(s.cases, btn.dataset.case);
     if (reportResult(act({ type: 'LINK_DUPLICATE', observationId: id, caseId: k.id }), `Linked to ${k.ref}.`)) go(`#/cases/${k.id}`);

@@ -460,3 +460,28 @@ test('assistant: flags nearby reports, rough locations and the next step, with r
   assert.ok(titles(byId(s.observations, 'obs_001')).includes('Ready to become a case'));
   for (const n of insightsFor(s, byId(s.observations, 'obs_005'))) assert.ok(n.why.length > 10, 'every insight explains itself');
 });
+
+test('cases can be cancelled before assignment and reopened after closure, keeping the history', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  s = reviewAll(s, 'obs_001');
+  s = run(s, { type: 'CREATE_CASE', observationId: 'obs_001' });
+  const id = s.cases.at(-1).id;
+  let r = dispatch(s, { type: 'CANCEL_CASE', caseId: id, reason: 'Duplicate of a council job' }, { now: at() });
+  assert.equal(r.code, 'FORBIDDEN'); // controller only
+  s = run(as(s, 'usr_controller'), { type: 'CANCEL_CASE', caseId: id, reason: 'Duplicate of a council job' });
+  assert.equal(byId(s.cases, id).status, 'CANCELLED');
+  // Close DG-0007 the long way, then reopen it.
+  s = as(s, 'usr_lead_b');
+  for (const to of ['accepted', 'en_route', 'arrived', 'in_progress']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId: 'tsk_0007', syntheticAfterOf: true });
+  s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'completed' });
+  s = run(as(s, 'usr_reviewer'), { type: 'VERIFY_CLOSE', caseId: 'cas_0007', outcome: 'cleared', note: 'Clean' });
+  s = run(s, { type: 'REOPEN_CASE', caseId: 'cas_0007', reason: 'Net washed back in on the spring tide' });
+  const k = byId(s.cases, 'cas_0007');
+  assert.equal(k.status, 'CONFIRMED');
+  assert.equal(k.previous.length, 1);
+  s = run(s, { type: 'CONFIRM_PRIORITY', caseId: 'cas_0007' });
+  s = run(as(s, 'usr_controller'), { type: 'ASSIGN_CREW', caseId: 'cas_0007', crewId: 'crw_mirfa_a' });
+  assert.equal(byId(s.cases, 'cas_0007').taskId, 'tsk_0007_2');
+  assert.ok(byId(s.cases, 'cas_0007').approval.considered.length >= 1);
+});
