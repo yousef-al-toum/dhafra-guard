@@ -396,3 +396,18 @@ test('missions over protected areas stay blocked until a permit is recorded', ()
   s = run(s, { type: 'PLAN_MISSION', title: 'Beach pass', uav: 'UAV-01', target: 'zone:zn_mirfa_public_beach' });
   assert.equal(s.missions.at(-1).status, 'APPROVED');
 });
+
+test('model proposals are stored as model outputs with model name, version and score, and skip already marked areas', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  const marked = detectionBox(s, byId(s.detections, 'det_001_a'));
+  s = run(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_001', model: { id: 'colour-anomaly', version: 'v1' }, proposals: [
+    { bbox: marked, score: 0.9, label: 'possible_bottles' },
+    { bbox: [0.5, 0.1, 0.55, 0.15], score: 0.4, label: 'possible_object' },
+  ] });
+  const m = s.detections.filter((d) => d.kind === 'model_output');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].modelId, 'colour-anomaly');
+  assert.equal(m[0].score, 0.4);
+  const r = dispatch(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_001', model: {}, proposals: [] }, { now: at() });
+  assert.equal(r.code, 'VALIDATION');
+});

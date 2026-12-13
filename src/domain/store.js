@@ -291,6 +291,40 @@ const HANDLERS = {
     return { ok: true, event, data: { detectionId: id } };
   },
 
+  /** Store region proposals from an on-device model as model outputs awaiting human review. */
+  ADD_MODEL_DETECTIONS(s, a, { now, user }) {
+    const g = guard(user, 'CREATE_OBSERVATION', s);
+    if (g) return g;
+    const obs = byId(s.observations, a.observationId);
+    if (!obs) return fail('NOT_FOUND', 'Observation not found.');
+    if (caseOfObservation(s, obs.id)) return fail('STATE', 'This observation is already part of a case.');
+    if (!a.model?.id || !a.model?.version) return fail('VALIDATION', 'Model name and version are required for model outputs.');
+    const okBox = (b) => Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && b[2] > b[0] && b[3] > b[1];
+    const iou = (p, q) => {
+      const w = Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0]));
+      const h = Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+      const i = w * h;
+      return i / ((p[2] - p[0]) * (p[3] - p[1]) + (q[2] - q[0]) * (q[3] - q[1]) - i || 1);
+    };
+    const existing = detectionsOf(s, obs.id).map((d) => detectionBox(s, d)).filter(Boolean);
+    const added = [];
+    for (const pr of (a.proposals ?? []).slice(0, 12)) {
+      if (!okBox(pr.bbox) || !Number.isFinite(pr.score)) continue;
+      if (existing.some((b) => iou(b, pr.bbox) > 0.4)) continue; // already marked
+      const id = nextId(s, 'detection', 'det_m_', 3);
+      s.detections.push({
+        id, observationId: obs.id, bbox: pr.bbox, kind: 'model_output', label: String(pr.label || 'possible_object').slice(0, 60),
+        score: Math.round(Math.max(0, Math.min(1, pr.score)) * 100) / 100, modelId: a.model.id, modelVersion: a.model.version,
+        reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null, inferredAt: now, inferredBy: user.id,
+      });
+      existing.push(pr.bbox);
+      added.push(id);
+    }
+    if (added.length && obs.status === 'NEW') obs.status = 'IN_REVIEW';
+    const event = logEvent(s, now, user.id, 'MODEL_PROPOSALS', obs.id, `${a.model.id} ${a.model.version} proposed ${added.length} region${added.length === 1 ? '' : 's'} on ${obs.id} for review.`);
+    return { ok: true, event, data: { added } };
+  },
+
   REVIEW_DETECTION(s, a, { now, user }) {
     const g = guard(user, 'REVIEW_DETECTION', s);
     if (g) return g;

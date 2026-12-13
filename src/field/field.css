@@ -479,3 +479,5 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
 .fx-rsteps li { counter-increment: n; display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: #44524B; }
 .fx-rsteps li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #EEE9DD; font-size: 12px; font-weight: 700; }
 .fx-rsteps li.on { color: #155A43; font-weight: 700; } .fx-rsteps li.on::before { background: #155A43; color: #fff; }
+
+.fx-ai { margin: 0; padding: 10px 12px; border-radius: 12px; background: #EFEDFD; color: #3D338F; font-size: 13px; font-weight: 600; }

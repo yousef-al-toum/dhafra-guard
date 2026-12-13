@@ -6,6 +6,7 @@ import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSy
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
 import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen, fileMeta } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
+import { proposeRegions, DETECTOR } from '../ui/detector.js';
 import { byId, currentUser, caseOfObservation, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
@@ -418,6 +419,7 @@ function viewReport(s) {
       <label>What did you see?<input name="title" required minlength="4" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
       <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
       <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+      <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
       <label class="fx-check"><input type="checkbox" name="useGps"><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
       <label>Notes<textarea name="note" rows="3" placeholder="Size, access, anything the reviewer should know"></textarea></label>
       <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid photographing people's faces or car plates.</span></span></label>
@@ -579,6 +581,7 @@ function viewProfile(s) {
 
 /* ---------- render ---------- */
 let fxMap = null;
+let reportProposals = null;
 
 function render() {
   const s = getState();
@@ -712,6 +715,20 @@ async function onChange(e) {
   } else if (t.name === 'photo' && t.closest('#reportForm')) {
     const label = t.closest('.fx-file')?.querySelector('b');
     if (label) label.textContent = t.files?.[0] ? `Photo: ${t.files[0].name}` : 'Add a photo';
+    reportProposals = null;
+    const hint = $('#aiHint');
+    if (t.files?.[0] && hint) {
+      hint.hidden = false;
+      hint.textContent = 'Checking the photo on this phone…';
+      const url = URL.createObjectURL(t.files[0]);
+      proposeRegions(url).then((props) => {
+        reportProposals = props;
+        const kinds = [...new Set(props.map((p) => p.label.replace('possible_', '').replace(/_/g, ' ')))].slice(0, 3).join(', ');
+        hint.textContent = props.length ? `Spotted ${props.length} object${props.length === 1 ? '' : 's'} that may be litter (${kinds}). A reviewer will check each one.` : 'Nothing stood out automatically. That is fine: a reviewer will look at the photo.';
+        if (props.some((p) => p.label === 'possible_net_fragment')) { const r = $('#reportForm [value=fishing_gear]'); if (r && $('#reportForm [value=litter]')?.checked) r.checked = true; }
+        if (props.some((p) => p.label === 'possible_drum')) { const r = $('#reportForm [value=hazard]'); if (r && $('#reportForm [value=litter]')?.checked) r.checked = true; }
+      }).catch(() => { hint.textContent = ''; hint.hidden = true; }).finally(() => URL.revokeObjectURL(url));
+    }
   }
 }
 
@@ -735,6 +752,8 @@ async function onSubmit(e) {
       else toast('Location unavailable; the zone centre will be used.', { error: true });
     }
     const r = act(action);
+    if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
+    reportProposals = null;
     if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = `#/receipt/${r.data.observationId}`;
   } catch (err) {
     toast(err.message, { error: true });

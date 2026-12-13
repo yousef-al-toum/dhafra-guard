@@ -19,6 +19,7 @@ import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { startTracks, TRACKED } from './tracks.js';
+import { proposeRegions, DETECTOR } from './detector.js';
 
 const ui = {
   caseFilter: 'open',
@@ -384,14 +385,14 @@ function viewObservations(s, id) {
       <button type="button" data-view="original" aria-pressed="${ui.view === 'original'}">Original</button>
       <button type="button" data-view="overlay" aria-pressed="${ui.view === 'overlay'}">Overlay</button>
       <button type="button" data-view="side" aria-pressed="${ui.view === 'side'}">Side by side</button></span>
-    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
+    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="detect" data-id="${obs.id}" style="height:26px" title="Runs ${DETECTOR.id} ${DETECTOR.version} on this device">Find objects</button><button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
 
   const annotations = dets.length ? dets.map((d) => {
     const canReview = can(user, 'REVIEW_DETECTION', s.roles);
     const kindLabel = d.kind === 'human_annotation' ? 'human_annotation' : d.kind === 'illustrative_overlay' ? 'illustrative_overlay' : 'model_output';
     return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
-      <div class="small muted" style="margin-top:4px">Score: ${d.score === null ? 'none (not a model output)' : d.score}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
+      <div class="small muted" style="margin-top:4px">${d.score === null ? 'Score: none (not a model output)' : `Anomaly score ${d.score} · ${d.modelId} ${d.modelVersion} · not a probability`}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
       ${d.kind === 'illustrative_overlay' ? html`<div class="why">Region marked by the team on this image to show the workflow. Not a model detection.</div>` : ''}
       ${obs.observationType === 'surface_sheen' ? html`<div class="why">An image alone cannot confirm oil. Keep it as a candidate (accept or uncertain) to send a sampling team, or mark it a lookalike.</div>` : ''}
       ${!locked ? (canReview.ok ? (obs.observationType === 'surface_sheen' ? html`<div class="btn-row">
@@ -639,6 +640,11 @@ function viewSources(s) {
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
     <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Real Al Dhafra, in licensed photos and satellite views</h3><span class="meta">Real places, not scenario imagery. Each keeps its own licence.</span></div><div class="card-b">${realPlaces()}</div></div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Model card: ${DETECTOR.id} ${DETECTOR.version}</h3><span class="meta">On-device, no download, no external service</span></div><div class="card-b"><dl class="kv">
+      <dt>What it does</dt><dd>Learns each photo's background colours (sand, wet sand, water, seaweed), then boxes the objects that stand out by colour and shape, and guesses a label from colour and shape.</dd>
+      <dt>Measured</dt><dd>On the 5 scenario stills with marked regions it found 5 of 9 regions, with 3 extra proposals. On the 3 cleaned versions of the same scenes it raised 1 false alarm. Measured 13 Dec 2026.</dd>
+      <dt>Limits</dt><dd>Not trained on litter; it finds unusual colours. It misses objects close to sand colour and cannot see oil sheens (a film, not an object). Scores are anomaly strength from 0 to 1, not probabilities.</dd>
+      <dt>Use</dt><dd>Suggests regions for a person to accept, relabel or reject. Nothing becomes a case without that review.</dd></dl></div></div>
     <div class="card"><div class="card-h"><h3>Data modes used in Dhafra Guard</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:170px 1fr">
       ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.'], ['illustrative_overlay', 'Placed by the demo team on a synthetic scene to show the workflow; not a detection.']]
         .map(([m, d]) => html`<dt>${modeChip(m)}</dt><dd>${d}</dd>`)}
@@ -743,6 +749,22 @@ async function onAction(btn) {
     if (v) reportResult(act({ type: 'HOLD_CASE', caseId: id, reason: v.reason }), 'Case on hold.');
   } else if (a === 'resume') {
     reportResult(act({ type: 'HOLD_CASE', caseId: id, resume: true }), 'Case resumed.');
+  } else if (a === 'detect') {
+    const obs = byId(s.observations, id);
+    const asset = byId(s.assets, obs?.evidenceAssetId);
+    const src = asset?.src ?? asset?.dataUrl;
+    if (!src) { toast('This observation has no photo to scan.', { error: true }); return; }
+    if (obs.observationType === 'surface_sheen') toast('This detector looks for objects. A faint sheen is a film, not an object, so expect nothing here.', { ms: 6000 });
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    try {
+      const proposals = await proposeRegions(src);
+      const r = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals });
+      if (r.ok) toast(r.data.added.length ? `${r.data.added.length} new region${r.data.added.length === 1 ? '' : 's'} proposed by ${DETECTOR.id} ${DETECTOR.version}. Review each one.` : 'No new regions found beyond the ones already marked.');
+      else reportResult(r);
+    } catch (e) {
+      toast(e.message, { error: true });
+    }
   } else if (a === 'toggle-draw') {
     ui.drawing = !ui.drawing;
     render();
