@@ -452,7 +452,7 @@ const HANDLERS = {
       location: obs.location?.coordinates ?? null, capturedAt: now, uploadedBy: user.id,
     });
     kase.recheckAssetIds = [assetId];
-    const event = logEvent(s, now, user.id, 'DRONE_RECHECK', kase.id, `${kase.ref}: ${before.feed ?? 'drone'} re-checked the site from above, same angle as the first capture.`);
+    const event = logEvent(s, now, user.id, 'DRONE_RECHECK', kase.id, `${kase.ref}: drone re-check image added (${before.feed ?? 'aerial'}, same angle as the first capture).`);
     return { ok: true, event, data: { assetId } };
   },
 

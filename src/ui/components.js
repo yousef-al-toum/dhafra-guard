@@ -343,3 +343,22 @@ export function bindCopy() {
     }
   });
 }
+
+/** Shows a calm placeholder when an image or video file cannot be loaded. Call once per page. */
+export function bindMediaFallback(root = document) {
+  root.addEventListener('error', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLSourceElement)) return;
+    const media = el instanceof HTMLSourceElement ? el.parentElement : el;
+    if (!media || media.dataset.missing) return;
+    media.dataset.missing = '1';
+    media.classList.add('media-missing');
+    const box = media.parentElement;
+    if (box && !box.querySelector('.missing-note')) {
+      const note = document.createElement('div');
+      note.className = 'missing-note';
+      note.textContent = 'Media file not available';
+      box.appendChild(note);
+    }
+  }, true);
+}

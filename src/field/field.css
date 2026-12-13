@@ -440,3 +440,8 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
 @keyframes pin-pulse { 0% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dgmap-pin > span::before { animation: none; opacity: 0; } }
 .dgmap-unc { background: rgba(46, 127, 168, .12); border: 1.5px dashed rgba(46, 127, 168, .7); }
+
+/* missing media */
+.media-missing { visibility: hidden; }
+.missing-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #6B746F;
+  background: repeating-linear-gradient(135deg, #EEEBE3 0 10px, #E6E2D8 10px 20px); border-radius: inherit; }

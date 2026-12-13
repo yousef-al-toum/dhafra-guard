@@ -10,6 +10,7 @@ import { lockupHtml } from '../brand/logo.js';
 import { esc } from '../ui/dom.js';
 import { createWallMap } from './wallmap.js';
 import { createFeeds } from './feeds.js';
+import { bindMediaFallback } from '../ui/components.js';
 
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 const BAND_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
@@ -274,8 +275,8 @@ function setLink(kind) {
   el.classList.toggle('is-offline', !online);
   const t = clockFmt.format(new Date());
   if (!online) el.querySelector('.link-text').textContent = `Network offline · last sync ${t}`;
-  else if (kind === 'sync') el.querySelector('.link-text').textContent = `Synced with console · ${t}`;
-  else if (kind === 'start') el.querySelector('.link-text').textContent = `Connected · ${t}`;
+  else if (kind === 'sync') el.querySelector('.link-text').textContent = `Scenario updated · ${t}`;
+  else if (kind === 'start') el.querySelector('.link-text').textContent = `Showing the shared scenario · ${t}`;
 }
 
 // ---------------- fullscreen ----------------
@@ -327,6 +328,7 @@ function advanceFocus() {
 
 function boot() {
   $('#brand').innerHTML = lockupHtml({ size: 40, tone: 'light', sub: 'Clean Coast · Al Dhafra' });
+  bindMediaFallback();
   wallMap = createWallMap($('#map'));
   feeds = createFeeds($('#feeds'));
   wireFullscreen();

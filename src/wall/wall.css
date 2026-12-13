@@ -287,3 +287,8 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 @keyframes sheen-breathe { 0%, 100% { transform: scale(1) translateX(0); opacity: .95; } 50% { transform: scale(1.05, .96) translateX(2%); opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .s-fill { animation: none; } }
 .det.sheen { --c: #FF7A6B; }
+
+/* missing media */
+.media-missing { visibility: hidden; }
+.missing-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #6B746F;
+  background: repeating-linear-gradient(135deg, #EEEBE3 0 10px, #E6E2D8 10px 20px); border-radius: inherit; }

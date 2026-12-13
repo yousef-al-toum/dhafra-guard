@@ -171,7 +171,7 @@ body.tw.is-embed { grid-template-rows: 1fr auto; }
 .tw-hud-tr { right: 16px; top: 14px; max-width: 36%; text-align: right; }
 .tw-hud-bl { left: 16px; bottom: 14px; }
 .tw-hud-bl:empty { display: none; }
-.tw-rec { width: 8px; height: 8px; border-radius: 50%; background: #F2B84B; box-shadow: 0 0 6px #F2B84B; animation: twRec 1.6s steps(2, jump-none) infinite; }
+.tw-replay { font: 700 9.5px/1 ui-monospace, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: #F6E7C6; border: 1px solid rgba(246,231,198,.55); border-radius: 4px; padding: 2px 5px; }
 @keyframes twRec { 50% { opacity: .35; } }
 .tw-feed-note { margin: 8px 4px 0; font-size: var(--fs-xs); color: #C9D6D0; }
 .tw-feed-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
@@ -246,5 +246,5 @@ body.no-webgl .tw-panel, body.no-webgl .tw-tools { display: none; }
   .tw-feed { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tw-stage, .tw-card, .tw-tag, .tw-compass, .tw-feed, .tw-rec { transition: none; animation: none; }
+  .tw-stage, .tw-card, .tw-tag, .tw-compass, .tw-feed, .tw-replay { transition: none; animation: none; }
 }

@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -213,7 +213,7 @@ function viewAerial(s) {
     const zone = f.zone && byId(s.zones, f.zone);
     return html`<button type="button" class="feed ${f.obs && f.obs === sel?.id ? 'is-active' : ''}" data-feed="${f.obs ?? ''}" aria-label="${f.id} ${zone?.name ?? 'coastline transit'}">
       <div class="cam ${drift[i]}"><video src="${f.video}" poster="${f.poster}" muted autoplay loop playsinline aria-hidden="true"></video></div>
-      <div class="hud"><div class="tl"><span class="rec"></span><b>${f.id}</b><span>${zone?.name ?? 'Al Mirfa coast'}</span></div>
+      <div class="hud"><div class="tl"><span class="replay" title="Recorded clip played back, not a live feed">Replay</span><b>${f.id}</b><span>${zone?.name ?? 'Al Mirfa coast'}</span></div>
         <div class="tr">${f.task}</div><div class="reticle"><i></i><i></i><i></i><i></i></div>
         <div class="bl">${f.obs ? `Capture ${f.obs}` : 'No capture on this pass'}</div></div>
     </button>`;
@@ -244,7 +244,7 @@ function viewAerial(s) {
 }
 
 function viewTwin() {
-  return html`<div class="page-head"><div><div class="eyebrow">Model of the coast</div><h1>Digital twin</h1><div class="sub">Al Mirfa coast, water and tide, with live cases, crews and the planned drone survey path.</div></div>
+  return html`<div class="page-head"><div><div class="eyebrow">Model of the coast</div><h1>Digital twin</h1><div class="sub">Al Mirfa coast, water and tide, with the current cases, crews and the planned drone survey path.</div></div>
     <div class="actions"><a class="btn" href="twin.html" target="_blank" rel="noopener">Open full screen ↗</a></div></div>
     <iframe class="twin-frame" src="twin.html?embed=1" title="Digital twin of the Al Mirfa coast" loading="lazy"></iframe>`;
 }
@@ -792,6 +792,7 @@ function bind() {
   window.addEventListener('hashchange', () => { ui.focusDet = null; ui.drawing = false; render(); $('#main').scrollTop = 0; });
   bindDrawing();
   bindCopy();
+  bindMediaFallback();
   bindSearch();
 }
 

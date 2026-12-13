@@ -4,7 +4,7 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy } from '../ui/components.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
 import { byId, currentUser } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
@@ -664,6 +664,7 @@ load();
 ensureFieldIdentity();
 document.addEventListener('click', onClick);
 bindCopy();
+bindMediaFallback();
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
