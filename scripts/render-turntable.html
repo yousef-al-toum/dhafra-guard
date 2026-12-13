@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Dev tool: renders assets/models/drone.glb as a 36-frame turntable (transparent PNG) for the
+     fleet screen's no-WebGL view. Serve the repo (scripts/serve.py), open this page in a browser
+     with WebGL, and it posts each frame to scripts/receive_frames.py on 127.0.0.1:8097. -->
+<html lang="en"><head><meta charset="utf-8"><title>Render drone turntable</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script></head>
+<body style="background:#EEF2EF;font:14px system-ui"><p id="log">Rendering…</p><canvas id="c" width="720" height="440" style="background:#fff"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
+const log = (t) => { document.getElementById('log').textContent = t; };
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(720, 440, false);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9e6df, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xe9d2a6, 1.2); rim.position.set(-4, 2, -3); scene.add(rim);
+const cam = new THREE.PerspectiveCamera(30, 720 / 440, 0.01, 100);
+const gltf = await new Promise((res, rej) => new GLTFLoader().load('../assets/models/drone.glb', res, undefined, rej));
+const obj = gltf.scene;
+const box = new THREE.Box3().setFromObject(obj);
+const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+const k = 2 / Math.max(size.x, size.y, size.z);
+obj.scale.setScalar(k); obj.position.sub(centre.multiplyScalar(k));
+scene.add(obj);
+const R = 3.55, EL = 0.42;
+for (let i = 0; i < 36; i++) {
+  const a = (i / 36) * Math.PI * 2;
+  cam.position.set(Math.sin(a) * R * Math.cos(EL), R * Math.sin(EL), Math.cos(a) * R * Math.cos(EL));
+  cam.lookAt(0, -0.05, 0);
+  r.render(scene, cam);
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+  await fetch(`http://127.0.0.1:8097/frame-${String(i).padStart(2, '0')}.png`, { method: 'POST', body: blob });
+  log(`Frame ${i + 1} of 36 sent`);
+}
+log('Done: 36 frames sent');
+</script></body></html>

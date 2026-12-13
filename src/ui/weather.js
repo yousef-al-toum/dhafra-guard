@@ -84,7 +84,7 @@ function scenarioData() {
   };
 }
 
-function getData() {
+export function getData() {
   if (cache?.data && Date.now() - cache.at < TTL) return Promise.resolve(cache.data);
   if (cache?.promise) return cache.promise;
   const promise = fetchLive().catch(() => scenarioData()).then((data) => { cache = { at: Date.now(), data }; return data; });
