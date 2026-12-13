@@ -1,139 +1,514 @@
-// Field app for crew leads and field workers (phone-first). Shares the same
-// canonical state and domain rules as the desktop command centre.
+// Dhafra Guard Field: phone-first app for crew leads and field workers.
+// Shares the same canonical state and domain rules as the desktop command
+// centre (src/ui/persist.js + src/domain/*). Installable as a PWA (see sw.js).
 
 import { load, getState, act, reset, subscribe, takeNotice } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, LOGO } from '../ui/components.js';
-import { byId, currentUser, taskOfCase } from '../domain/store.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage } from '../ui/components.js';
+import { byId, currentUser } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
+import { lockupHtml, markSvg } from '../brand/logo.js';
 
 const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER'];
 const NEXT_LABEL = { accepted: 'Accept task', en_route: 'Leave for site', arrived: 'Arrived on site', in_progress: 'Start cleaning', completed: 'Mark work complete' };
-let busy = false;
+const STEP_HINT = {
+  assigned: 'The command centre assigned this site to your crew.',
+  accepted: 'Your crew lead accepted the task.',
+  en_route: 'The crew is travelling to the site.',
+  arrived: 'The crew is on site. Photos and quantities can be added.',
+  in_progress: 'Clean-up under way.',
+  completed: 'Work finished and sent for verification.',
+};
+const STILL = 'assets/media/stills/';
+const ZONE_STILL = {
+  zn_mirfa_public_beach: 'beach-tideline-a.jpg',
+  zn_mirfa_corniche_west: 'corniche-a.jpg',
+  zn_mirfa_east_flats: 'mangrove-edge-a.jpg',
+};
+const CLASS_LABEL = { AI_GENERATED_AERIAL: 'AI-generated aerial image', AI_GENERATED_ILLUSTRATION: 'AI-generated illustration', TEAM_CAPTURED: 'Photo captured in this app' };
+const classLabel = (c) => ASSET_CLASS_LABEL[c] ?? CLASS_LABEL[c] ?? humanise(c);
+const ROLE_LABEL = { FIELD_CREW_LEAD: 'Crew lead', FIELD_WORKER: 'Field worker' };
 
+let busy = false;
+let installPrompt = null;
+let swState = 'off'; // off | registering | ready | unsupported
+let cacheInfo = null;
+
+/* ---------- icons (drawn for this app, 24px grid, stroke) ---------- */
+const P = {
+  home: '<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
+  tasks: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9 1.5 1.5L12 8"/><path d="M14 9.5h3"/><path d="m8 15 1.5 1.5L12 14"/><path d="M14 15.5h3"/>',
+  report: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v4"/><path d="M12 13.6v.1"/>',
+  user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+  shield: '<path d="M12 3 5 6v5.5c0 4.3 3 7.9 7 9.5 4-1.6 7-5.2 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
+  back: '<path d="M15 5 8 12l7 7"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17v.1"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  camera: '<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.3"/>',
+  download: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>',
+  offline: '<path d="M3 3l18 18"/><path d="M8.5 8.8A9.8 9.8 0 0 0 4 11.5"/><path d="M20 11.5a9.8 9.8 0 0 0-6.6-2.9"/><path d="M7.5 15a6 6 0 0 1 6.7-1"/><path d="M12 19.2v.1"/>',
+  truck: '<path d="M3 6.5h11v9H3z"/><path d="M14 9.5h3.8l3.2 3.5v2.5h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  bag: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6"/><path d="M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14c0 3.6-2.4 6.5-6 6.5-2.4 0-4-1.2-5.2-3.2L4 14.2a1.5 1.5 0 0 1 2.5-1.6L8 14"/>',
+  wave: '<path d="M3 9c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/><path d="M3 15c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  note: '<path d="M6 3.5h9l3 3V20.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h4"/>',
+  swap: '<path d="M7 4 4 7l3 3"/><path d="M4 7h13"/><path d="m17 20 3-3-3-3"/><path d="M20 17H7"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8v.1"/>',
+  desk: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
+};
+const icon = (name, cls = '') => raw(`<svg class="fx-ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] ?? ''}</svg>`);
+
+/* ---------- helpers ---------- */
 function route() {
-  const [, view = 'tasks', id = null] = (location.hash || '#/tasks').split('/');
-  return { view, id };
+  const [, view = 'home', id = null] = (location.hash || '#/home').split('/');
+  return { view: view || 'home', id };
 }
 
 function ensureFieldIdentity() {
   const s = getState();
   const u = currentUser(s);
-  if (!u || !FIELD_ROLES.includes(u.role)) act({ type: 'SET_IDENTITY', userId: 'usr_lead_a' });
+  if (u && FIELD_ROLES.includes(u.role)) return;
+  // Start as the crew lead with the most open work, so a first-time tester sees a task.
+  const open = (crewId) => s.tasks.filter((t) => t.crewId === crewId && t.status !== 'completed').length;
+  const leads = s.users.filter((x) => x.role === 'FIELD_CREW_LEAD');
+  const best = leads.sort((a, b) => open(b.crewId) - open(a.crewId))[0];
+  act({ type: 'SET_IDENTITY', userId: best && open(best.crewId) > 0 ? best.id : 'usr_lead_a' });
 }
 
-function header(s, title, back) {
+const firstName = (u) => String(u?.name ?? '').replace(/\s*\(.*\)\s*$/, '').split(' ')[0] || 'there';
+const initials = (u) => firstName(u).slice(0, 1).toUpperCase();
+
+function dubaiHour() {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date()));
+}
+function greeting() {
+  const h = dubaiHour();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+function todayLabel() {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+}
+
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function taskBits(s, t) {
+  const k = byId(s.cases, t.caseId);
+  const zone = byId(s.zones, k.zoneId);
+  const crew = byId(s.crews, t.crewId);
+  const obs = byId(s.observations, k.observationIds[0]);
+  const eta = crew && zone ? travelEstimateMin(crew.base, zone.centre) : null;
+  return { k, zone, crew, obs, eta };
+}
+
+/** Picture for a case: the observation's own image when it has a path or upload, else a zone still. */
+function heroMedia(s, obs, zone) {
+  const a = obs ? byId(s.assets, obs.evidenceAssetId) : null;
+  if (a?.src) return { src: a.src, prov: a.assetClass === 'TEAM_CAPTURED' ? 'Field photo' : a.kind === 'aerial_image' ? '' : 'AI-generated image', alt: a.caption ?? `${zone?.name ?? 'Site'} image` };
+  if (a?.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(a.dataUrl ?? '')) return { src: a.dataUrl, prov: 'Field photo', alt: a.caption ?? 'Photo from the field report' };
+  return { src: STILL + (ZONE_STILL[zone?.id] ?? 'coast-golden-a.jpg'), prov: '', alt: `Aerial view of ${zone?.name ?? 'the coast'} (AI-generated illustration)` };
+}
+
+function safetyFlags(s, k, zone, obs) {
+  const flags = [];
+  const win = s.accessWindows?.find((w) => w.zoneId === zone?.id);
+  if (win && win.closesInHours <= 12) flags.push({ ic: 'wave', t: 'Short tide window', d: `Scenario forecast: access closes about ${win.closesInHours} h after the start of the scenario. Plan to be off the flats before the tide returns.` });
+  if (zone?.habitatSensitivity >= 0.7) flags.push({ ic: 'leaf', t: 'Sensitive habitat', d: 'Stay on firm sand and marked tracks. Do not drive on vegetation or disturb nesting birds.' });
+  const labels = s.detections.filter((d) => d.observationId === obs?.id && d.reviewStatus !== 'rejected').map((d) => d.label);
+  const text = `${obs?.title ?? ''} ${obs?.notes ?? ''} ${labels.join(' ')}`.toLowerCase();
+  if (/drum|cylinder|barrel|oil|chemical|medical|syringe/.test(text)) flags.push({ ic: 'alert', t: 'Possible hazardous item', d: 'Do not open or move drums or unknown containers. Photograph from a distance and tell the command centre.' });
+  if (labels.some((l) => /net|line|rope/.test(l)) || /\bnets?\b|fishing line|rope/.test(text)) flags.push({ ic: 'hand', t: 'Net or line fragments', d: 'Wear cut-resistant gloves. Cut tangled line free rather than pulling it.' });
+  return flags;
+}
+
+/* ---------- media (works before and after components.js learns about image paths) ---------- */
+const UNSUPPORTED = 'Unsupported media';
+function media(a) {
+  const m = assetMedia(a);
+  if (a?.src && String(m.value ?? '').includes(UNSUPPORTED)) return html`<img src="${a.src}" alt="${a.caption ?? 'Site image'}" loading="lazy">`;
+  return m;
+}
+function beforeViewer(s, obs) {
+  const a = byId(s.assets, obs.evidenceAssetId);
+  const v = evidenceViewer(s, obs, { overlay: true, onlyAccepted: true });
+  if (!a?.src || !String(v.value ?? '').includes(UNSUPPORTED)) return v;
+  return html`<div class="evidence"><div class="media">${media(a)}</div>
+    <div class="evidence-bar"><span class="disclose">${classLabel(a.assetClass)}</span><span>Not a photograph of a real incident.</span></div></div>`;
+}
+
+/* ---------- shell ---------- */
+function appBar(s, { title = null, back = null } = {}) {
   const user = currentUser(s);
-  const crew = byId(s.crews, user.crewId);
-  return html`<header class="f-top">
-    <div class="f-row">${back ? html`<a class="f-back" href="${back}" aria-label="Back">‹</a>` : html`<span class="brand-mark sm">${LOGO}</span>`}
-      <div class="f-title"><b>${title}</b><span>${crew?.name ?? 'No crew'} · ${user.name}</span></div>
-      <span class="demo-badge">DEMO</span></div>
-    <label class="f-who">Acting as <select id="who">${s.users.filter((u) => FIELD_ROLES.includes(u.role)).map((u) => html`<option value="${u.id}" ${raw(u.id === user.id ? 'selected' : '')}>${u.name} · ${s.roles[u.role].short}</option>`)}</select></label>
+  const crew = byId(s.crews, user?.crewId);
+  const shift = crew ? (crew.onShift ? 'On shift' : 'Off shift') : 'No crew';
+  const left = back
+    ? html`<a class="fx-iconbtn" href="${back}" aria-label="Back">${icon('back')}</a><h1 class="fx-bar-title">${title}</h1>`
+    : title ? html`<h1 class="fx-bar-title root">${title}</h1>`
+    : html`<a class="fx-brand" href="#/home" aria-label="Dhafra Guard Field home">${raw(lockupHtml({ size: 30, sub: 'Field' }))}</a>`;
+  return html`<header class="fx-bar">
+    <div class="fx-bar-in">${left}
+      <a class="fx-crew ${crew?.onShift ? 'on' : ''}" href="#/profile" title="${user?.name ?? ''}">
+        <span class="fx-avatar" aria-hidden="true">${initials(user)}</span>
+        <span class="fx-crew-txt"><b>${crew ? crew.name.replace(/\s*\(.*\)/, '') : 'No crew'}</b><span><i class="fx-dot"></i>${shift}</span></span>
+      </a>
+    </div>
+    ${navigator.onLine ? '' : html`<div class="fx-offline" role="status">${icon('offline')}<span>Offline: changes are saved on this device</span></div>`}
   </header>`;
 }
 
-function syncNote() {
-  return html`<div class="f-sync" role="status"><span class="dot ${navigator.onLine ? 'on' : 'off'}"></span>${navigator.onLine ? 'Online' : 'Offline'} · Saved on this device. This prototype has no server sync.</div>`;
+function tabBar(view) {
+  const tab = (key, label, ic, href, on) => html`<a class="fx-tab ${on ? 'on' : ''}" href="${href}" ${raw(on ? 'aria-current="page"' : '')}>${icon(ic)}<span>${label}</span></a>`;
+  return html`<nav class="fx-tabs" aria-label="Main">
+    <div class="fx-tabs-in">
+      ${tab('home', 'Home', 'home', '#/home', ['home', 'safety', 'sync'].includes(view))}
+      ${tab('tasks', 'Tasks', 'tasks', '#/tasks', ['tasks', 'task'].includes(view))}
+      ${tab('report', 'Report', 'report', '#/report', view === 'report')}
+      ${tab('profile', 'Profile', 'user', '#/profile', view === 'profile')}
+    </div>
+  </nav>`;
 }
 
-function viewTasks(s) {
+/* ---------- Home ---------- */
+function viewHome(s) {
   const user = currentUser(s);
+  const crew = byId(s.crews, user.crewId);
+  const mine = s.tasks.filter((t) => t.crewId === user.crewId);
+  const active = mine.filter((t) => t.status !== 'completed');
+  const onSite = mine.filter((t) => ['arrived', 'in_progress'].includes(t.status));
+  const awaiting = mine.filter((t) => t.status === 'completed' && byId(s.cases, t.caseId)?.status === 'AWAITING_VERIFICATION');
+  const closed = mine.filter((t) => byId(s.cases, t.caseId)?.status === 'CLOSED');
+  const next = [...active].sort((a, b) => TASK_STATUSES.indexOf(b.status) - TASK_STATUSES.indexOf(a.status))[0];
+  const members = s.users.filter((u) => u.crewId === user.crewId);
+  const crewCases = new Set(mine.map((t) => t.caseId));
+  const recent = s.activity.filter((e) => crewCases.has(e.entity)).slice(-3).reverse();
+
+  const tile = (href, ic, label, sub, badge, tone = '') => html`<a class="fx-tile ${tone}" href="${href}">
+      <span class="fx-tile-ic">${icon(ic)}</span>${badge ? html`<span class="fx-badge">${badge}</span>` : ''}
+      <b>${label}</b><span>${sub}</span></a>`;
+
+  return html`${appBar(s)}
+  <main class="fx-main">
+    <section class="fx-hello">
+      <div class="fx-hello-txt">
+        <span class="fx-date">${todayLabel()}</span>
+        <h2>${greeting()}, ${firstName(user)}</h2>
+        <p>${ROLE_LABEL[user.role] ?? s.roles[user.role]?.short} · ${crew?.name ?? 'No crew'} · ${members.length} ${members.length === 1 ? 'member' : 'members'}</p>
+      </div>
+      <span class="fx-shift ${crew?.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew?.onShift ? 'Crew on shift' : 'Crew off shift'}</span>
+    </section>
+
+    <section class="fx-card fx-today" aria-labelledby="todayH">
+      <div class="fx-card-head"><h3 id="todayH">Today</h3><a href="#/tasks">All tasks ${icon('chev', 'sm')}</a></div>
+      <dl class="fx-stats">
+        <div><dt>Open</dt><dd>${active.length}</dd></div>
+        <div><dt>On site</dt><dd>${onSite.length}</dd></div>
+        <div><dt>Awaiting check</dt><dd>${awaiting.length}</dd></div>
+        <div><dt>Verified</dt><dd>${closed.length}</dd></div>
+      </dl>
+      ${next ? nextUp(s, next) : html`<div class="fx-quiet">${icon('check')}<span>No open tasks for your crew. New assignments from the command centre appear here.</span></div>`}
+    </section>
+
+    <section aria-labelledby="svcH">
+      <h3 class="fx-h" id="svcH">Services</h3>
+      <div class="fx-tiles">
+        ${tile('#/tasks', 'tasks', 'My tasks', active.length ? `${active.length} open` : 'Nothing open', active.length || '', 'navy')}
+        ${tile('#/report', 'report', 'Report an issue', 'Litter, nets, hazards')}
+        ${tile('#/safety', 'shield', 'Safety guidance', 'Before you go on site')}
+        ${tile('#/sync', 'sync', 'Sync status', navigator.onLine ? 'Saved on this device' : 'Offline, saved here')}
+      </div>
+    </section>
+
+    ${installCard()}
+
+    ${recent.length ? html`<section class="fx-card" aria-labelledby="recH"><div class="fx-card-head"><h3 id="recH">Recent updates</h3></div>
+      <ul class="fx-feed">${recent.map((e) => html`<li><span class="fx-feed-dot"></span><div><b>${e.summary}</b><span>${fmtAgo(e.at)} · ${byId(s.users, e.actorId)?.name ?? 'System'}</span></div></li>`)}</ul></section>` : ''}
+  </main>`;
+}
+
+function nextUp(s, t) {
+  const { k, zone, obs, eta } = taskBits(s, t);
+  const m = heroMedia(s, obs, zone);
+  const step = TASK_STATUSES.indexOf(t.status);
+  return html`<a class="fx-next" href="#/task/${t.id}">
+    <span class="fx-next-img"><img src="${m.src}" alt="" loading="lazy"></span>
+    <span class="fx-next-txt"><span class="fx-kicker">Next up · ${k.ref}</span><b>${zone.name}</b>
+      <span class="fx-progress" aria-label="Step ${step + 1} of ${TASK_STATUSES.length}"><i style="width:${Math.round((step / (TASK_STATUSES.length - 1)) * 100)}%"></i></span>
+      <span class="fx-meta">${TASK_STATUS_LABEL[t.status]}${eta ? ` · about ${eta} min away` : ''}</span></span>
+    ${icon('chev', 'fx-next-chev')}</a>`;
+}
+
+function installCard() {
+  if (isStandalone()) return '';
+  if (installPrompt) {
+    return html`<section class="fx-install">${raw(markSvg({ size: 40, tone: 'light' }))}<div><b>Install Dhafra Field</b><span>Open it from your home screen. Works offline on this device.</span></div>
+      <button type="button" class="fx-btn sm amber" data-install>Install</button></section>`;
+  }
+  if (isIos()) {
+    return html`<section class="fx-install">${raw(markSvg({ size: 40, tone: 'light' }))}<div><b>Add to Home Screen</b><span>In Safari, tap Share, then Add to Home Screen.</span></div></section>`;
+  }
+  return '';
+}
+
+/* ---------- Tasks ---------- */
+function taskCard(s, t) {
+  const { k, zone, obs, eta } = taskBits(s, t);
+  const m = heroMedia(s, obs, zone);
+  return html`<a class="fx-task" href="#/task/${t.id}">
+    <span class="fx-thumb"><img src="${m.src}" alt="" loading="lazy">${m.prov === 'Field photo' ? html`<span class="prov">Photo</span>` : ''}</span>
+    <span class="fx-task-body">
+      <span class="fx-row"><b class="fx-ref">${k.ref}</b>${bandChip(k.priority)}</span>
+      <b class="fx-zone">${zone.name}</b>
+      <span class="fx-obs">${obs?.title ?? ''}</span>
+      <span class="fx-row fx-meta">${statusChip(t.status, TASK_STATUS_LABEL[t.status])}${eta ? html`<span class="fx-eta">${icon('truck', 'sm')}~${eta} min</span>` : ''}<span>${fmtAgo(t.assignedAt)}</span></span>
+    </span></a>`;
+}
+
+function viewTasks(s, filter) {
+  const user = currentUser(s);
+  const crew = byId(s.crews, user.crewId);
   const mine = s.tasks.filter((t) => t.crewId === user.crewId);
   const active = mine.filter((t) => t.status !== 'completed');
   const done = mine.filter((t) => t.status === 'completed');
-  const card = (t) => {
-    const k = byId(s.cases, t.caseId);
-    const zone = byId(s.zones, k.zoneId);
-    const crew = byId(s.crews, t.crewId);
-    return html`<a class="f-card" href="#/task/${t.id}">
-      <div class="f-row"><b>${k.ref}</b>${bandChip(k.priority)}<span style="margin-left:auto">${statusChip(t.status, TASK_STATUS_LABEL[t.status])}</span></div>
-      <div class="f-zone">${zone.name}</div>
-      <div class="f-meta">Assigned ${fmtAgo(t.assignedAt)} · ~${travelEstimateMin(crew.base, zone.centre)} min from base</div></a>`;
-  };
-  return html`${header(s, 'My tasks')}
-    <main class="f-main">${syncNote()}
-      <h2 class="f-h">Active <span>${active.length}</span></h2>
-      ${active.length ? active.map(card) : html`<div class="f-empty"><b>No active tasks.</b>New assignments from the command centre appear here.</div>`}
-      <a class="f-btn secondary" href="#/report">+ Report litter</a>
-      ${done.length ? html`<h2 class="f-h">Completed <span>${done.length}</span></h2>${done.map(card)}` : ''}
-      <button type="button" class="f-link" id="resetBtn">Reset demo scenario</button>
-    </main>`;
+  const showDone = filter === 'done';
+  const list = showDone ? done : active;
+  return html`${appBar(s, { title: 'My tasks' })}
+  <main class="fx-main">
+    <div class="fx-seg" role="tablist" aria-label="Task filter">
+      <a role="tab" href="#/tasks" aria-selected="${String(!showDone)}" class="${showDone ? '' : 'on'}">Active <span>${active.length}</span></a>
+      <a role="tab" href="#/tasks/done" aria-selected="${String(showDone)}" class="${showDone ? 'on' : ''}">Completed <span>${done.length}</span></a>
+    </div>
+    ${list.length ? html`<div class="fx-list">${list.map((t) => taskCard(s, t))}</div>`
+      : html`<div class="fx-empty">${icon(showDone ? 'check' : 'tasks')}<b>${showDone ? 'No completed tasks yet.' : 'No active tasks.'}</b>
+        <span>${showDone ? 'Finished work appears here while it waits for verification.' : `New assignments for ${crew?.name ?? 'your crew'} from the command centre appear here.`}</span></div>`}
+    <a class="fx-btn ghost" href="#/report">${icon('report')} Report an issue</a>
+  </main>`;
 }
 
+/* ---------- Task detail ---------- */
 function viewTask(s, id) {
   const t = byId(s.tasks, id);
-  if (!t) return html`${header(s, 'Task', '#/tasks')}<main class="f-main"><div class="f-empty"><b>Task not found.</b><a href="#/tasks">Back to my tasks</a></div></main>`;
+  if (!t) {
+    return html`${appBar(s, { title: 'Task', back: '#/tasks' })}<main class="fx-main"><div class="fx-empty">${icon('info')}<b>Task not found.</b><a href="#/tasks">Back to my tasks</a></div></main>`;
+  }
   const user = currentUser(s);
-  const k = byId(s.cases, t.caseId);
-  const zone = byId(s.zones, k.zoneId);
-  const obs = byId(s.observations, k.observationIds[0]);
+  const { k, zone, obs, eta } = taskBits(s, t);
   const mineCrew = user.crewId === t.crewId;
   const next = nextTaskStatus(t.status);
   const progress = can(user, 'PROGRESS_TASK', s.roles);
   const canEvidence = mineCrew && can(user, 'ADD_FIELD_EVIDENCE', s.roles).ok && ['arrived', 'in_progress'].includes(t.status);
-  const after = t.afterAssetIds.map((aid) => byId(s.assets, aid));
+  const after = t.afterAssetIds.map((aid) => byId(s.assets, aid)).filter(Boolean);
   const idx = TASK_STATUSES.indexOf(t.status);
+  const m = heroMedia(s, obs, zone);
+  const flags = safetyFlags(s, k, zone, obs);
+  const stamp = (st) => (st === 'assigned' ? t.assignedAt : t[`${st}At`]);
 
-  let primary = '';
-  if (!mineCrew) primary = html`<div class="f-why">This task belongs to another crew.</div>`;
-  else if (next && progress.ok) primary = html`<button type="button" class="f-btn" data-next="${next}">${NEXT_LABEL[next]}</button>
-      ${next === 'completed' && !after.length ? html`<div class="f-why">Add an after photo first, or you will be asked why it is not possible.</div>` : ''}`;
-  else if (next) primary = html`<div class="f-why">${progress.reason} Your crew lead moves the task forward; you can still add photos and quantities on site.</div>`;
-  else primary = html`<div class="f-done">✓ Work completed ${fmtTime(t.completedAt)}. ${k.status === 'CLOSED' ? `Verified: ${humanise(k.outcome)}.` : 'Waiting for the reviewer to verify.'}</div>`;
+  let action;
+  if (!mineCrew) action = html`<div class="fx-why">${icon('info')}<span>This task belongs to another crew.</span></div>`;
+  else if (next && progress.ok) {
+    action = html`${next === 'completed' && !after.length ? html`<div class="fx-hint">${icon('camera', 'sm')}Add an after photo first, or you will be asked why it is not possible.</div>` : ''}
+      <button type="button" class="fx-btn" data-next="${next}">${NEXT_LABEL[next]}</button>`;
+  } else if (next) action = html`<div class="fx-why">${icon('info')}<span>${progress.reason} Your crew lead moves the task forward; you can still add photos and quantities on site.</span></div>`;
+  else action = html`<div class="fx-done">${icon('check')}<span>Work completed ${fmtTime(t.completedAt)}. ${k.status === 'CLOSED' ? `Verified: ${humanise(k.outcome)}.` : 'Waiting for the reviewer to verify.'}</span></div>`;
 
-  return html`${header(s, k.ref, '#/tasks')}
-    <main class="f-main">${syncNote()}
-      ${t.returnedReason && t.status === 'in_progress' ? html`<div class="note warn">Returned by reviewer: ${t.returnedReason}</div>` : ''}
-      <section class="f-sec"><div class="f-row"><b>${zone.name}</b>${bandChip(k.priority)}</div>
-        <div class="f-meta">${obs.location.coordinates[1].toFixed(4)}, ${obs.location.coordinates[0].toFixed(4)} ± ${obs.location.uncertaintyM} m (scenario-approximate)</div>
-        <ol class="f-steps">${TASK_STATUSES.map((st, i) => html`<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}">${TASK_STATUS_LABEL[st]}</li>`)}</ol>
-        ${primary}</section>
+  const coords = obs?.location?.coordinates;
 
-      <section class="f-sec"><h3>What was reported</h3>${evidenceViewer(s, obs, { overlay: true, onlyAccepted: true })}
-        <div class="f-meta">Boxes show reviewed litter. ${modeChip(obs.sourceMode)}</div></section>
+  return html`${appBar(s, { title: k.ref, back: '#/tasks' })}
+  <main class="fx-main has-action">
+    <section class="fx-hero">
+      <img src="${m.src}" alt="${m.alt}">
+      ${m.prov ? html`<span class="prov">${m.prov}</span>` : ''}
+      <div class="fx-hero-txt"><span class="fx-row">${bandChip(k.priority)}${statusChip(t.status, TASK_STATUS_LABEL[t.status])}</span>
+        <h2>${zone.name}</h2><p>${obs?.title ?? ''}</p></div>
+    </section>
 
-      <section class="f-sec"><h3>After evidence</h3>
-        ${after.length ? html`<div class="f-thumbs">${after.map((a) => html`<figure><div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${assetMedia(a)}</div></div>
-          <figcaption>${ASSET_CLASS_LABEL[a.assetClass]} · ${fmtTime(a.capturedAt)}</figcaption></figure>`)}</div>` : html`<div class="f-meta">No after photo yet.</div>`}
-        ${canEvidence ? html`<label class="f-btn secondary" for="photo">📷 Take or attach after photo</label>
-          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-task="${t.id}">
-          <button type="button" class="f-link" data-demo-after="${t.id}">No camera? Use the synthetic demo after image</button>`
-          : html`<div class="f-why">${mineCrew ? 'You can add after evidence once the crew has arrived on site.' : ''}</div>`}
-      </section>
+    <dl class="fx-facts">
+      <div>${icon('truck')}<dt>Travel</dt><dd>${eta ? `~${eta} min` : 'Unknown'}</dd></div>
+      <div>${icon('clock')}<dt>Assigned</dt><dd>${fmtAgo(t.assignedAt)}</dd></div>
+      <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
+    </dl>
+    ${coords ? html`<p class="fx-fine">Location is scenario-approximate, within about ${obs.location.uncertaintyM} m. Travel time is an estimate from the crew base, not a routed time.</p>` : ''}
 
-      <section class="f-sec"><h3>Quantity removed</h3>
-        ${t.quantity ? html`<div class="f-q">${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''} <span class="f-meta">(${t.quantity.method === 'estimated' ? 'estimate, not measured' : t.quantity.method})</span> ${modeChip(t.quantity.mode)}</div>` : html`<div class="f-meta">Not recorded.</div>`}
-        ${canEvidence ? html`<button type="button" class="f-btn secondary" data-qty="${t.id}">${t.quantity ? 'Update quantity' : 'Record quantity'}</button>` : ''}
-      </section>
-    </main>`;
+    ${t.returnedReason && t.status === 'in_progress' ? html`<div class="fx-alert warn">${icon('alert')}<div><b>Returned by the reviewer</b><span>${t.returnedReason}</span></div></div>` : ''}
+
+    ${flags.length ? html`<section class="fx-card fx-safety" aria-labelledby="safeH"><div class="fx-card-head"><h3 id="safeH">${icon('shield', 'sm')} Safety for this site</h3><a href="#/safety">Guidance ${icon('chev', 'sm')}</a></div>
+      <ul>${flags.map((f) => html`<li>${icon(f.ic)}<div><b>${f.t}</b><span>${f.d}</span></div></li>`)}</ul></section>` : ''}
+
+    <section class="fx-card" aria-labelledby="progH">
+      <div class="fx-card-head"><h3 id="progH">Progress</h3><span class="fx-step-count">Step ${idx + 1} of ${TASK_STATUSES.length}</span></div>
+      <ol class="fx-timeline">${TASK_STATUSES.map((st, i) => {
+        const state = i < idx ? 'done' : i === idx ? (st === 'completed' ? 'done' : 'now') : 'todo';
+        const at = stamp(st);
+        return html`<li class="${state}" ${raw(i === idx ? 'aria-current="step"' : '')}>
+          <span class="fx-node">${state === 'done' ? icon('check') : html`<i>${i + 1}</i>`}</span>
+          <div><b>${TASK_STATUS_LABEL[st]}</b>${state !== 'todo' && at ? html`<time>${fmtTime(at)}</time>` : ''}
+          ${i === idx ? html`<span class="fx-step-hint">${STEP_HINT[st]}</span>` : ''}</div></li>`;
+      })}</ol>
+    </section>
+
+    <section class="fx-card" aria-labelledby="evH">
+      <div class="fx-card-head"><h3 id="evH">Before and after</h3></div>
+      <div class="fx-ba">
+        <figure><figcaption><span class="fx-tag">Before</span>What was reported</figcaption>
+          ${obs ? beforeViewer(s, obs) : ''}
+          <div class="fx-meta">Boxes show reviewed litter. ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
+        <figure><figcaption><span class="fx-tag after">After</span>${after.length ? `${after.length} item${after.length === 1 ? '' : 's'} added` : 'No after photo yet'}</figcaption>
+          ${after.length ? html`<div class="fx-thumbs">${after.map((a) => html`<div class="fx-after"><div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${media(a)}</div></div>
+            <span class="fx-meta">${classLabel(a.assetClass)} · ${fmtTime(a.capturedAt)}</span></div>`)}</div>`
+            : html`<div class="fx-placeholder">${icon('camera')}<span>${mineCrew ? 'Add an after photo once the crew has arrived on site.' : 'No after evidence yet.'}</span></div>`}
+        </figure>
+      </div>
+      ${canEvidence ? html`<label class="fx-btn ghost" for="photo">${icon('camera')} Take or attach after photo</label>
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-task="${t.id}">
+        <button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the reference after image</button>` : ''}
+    </section>
+
+    <section class="fx-card" aria-labelledby="qH">
+      <div class="fx-card-head"><h3 id="qH">Quantity removed</h3></div>
+      ${t.quantity ? html`<div class="fx-q">${icon('bag')}<div><b>${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''}</b>
+        <span class="fx-meta">${t.quantity.method === 'estimated' ? 'Estimate, not measured' : humanise(t.quantity.method)} ${modeChip(t.quantity.mode)}</span></div></div>` : html`<p class="fx-meta">Not recorded yet.</p>`}
+      ${canEvidence ? html`<button type="button" class="fx-btn ghost" data-qty="${t.id}">${t.quantity ? 'Update quantity' : 'Record quantity'}</button>` : ''}
+    </section>
+
+    <section class="fx-card" aria-labelledby="nH">
+      <div class="fx-card-head"><h3 id="nH">Notes</h3></div>
+      <div class="fx-notes">
+        <div>${icon('note')}<div><b>From the report</b><span>${obs?.notes || 'No notes on the report.'}</span></div></div>
+        ${t.completionException ? html`<div>${icon('info')}<div><b>Completed without an after photo</b><span>${t.completionException}</span></div></div>` : ''}
+        ${t.fieldNotes ? html`<div>${icon('user')}<div><b>Field notes</b><span>${t.fieldNotes}</span></div></div>` : ''}
+      </div>
+    </section>
+  </main>
+  <div class="fx-action" role="region" aria-label="Task action"><div class="fx-action-in">${action}</div></div>`;
 }
 
+/* ---------- Report ---------- */
 function viewReport(s) {
-  return html`${header(s, 'Report litter', '#/tasks')}
-    <main class="f-main">${syncNote()}
-      <form id="reportForm" class="f-sec f-form" novalidate>
-        <label>What did you see?<input name="title" required minlength="4" placeholder="e.g. Bottles and bags by the beach path"></label>
-        <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
-        <label>Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
-        <label class="f-check"><input type="checkbox" name="useGps"> Use this device's location</label>
-        <label>Notes<textarea name="note" rows="3"></textarea></label>
-        <div class="f-meta">Your report goes to the coastal reviewer's queue. Photos stay on this device in the prototype. Avoid photographing people's faces or car plates.</div>
-        <button class="f-btn" type="submit">Send report</button>
-      </form>
-    </main>`;
+  return html`${appBar(s, { title: 'Report an issue' })}
+  <main class="fx-main">
+    <ol class="fx-steps" aria-label="Report steps"><li class="on"><i>1</i>Describe</li><li class="on"><i>2</i>Locate</li><li class="on"><i>3</i>Send</li></ol>
+    <form id="reportForm" class="fx-card fx-form" novalidate>
+      <label>What did you see?<input name="title" required minlength="4" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
+      <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
+      <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+      <label class="fx-check"><input type="checkbox" name="useGps"><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
+      <label>Notes<textarea name="note" rows="3" placeholder="Size, access, anything the reviewer should know"></textarea></label>
+      <p class="fx-fine">Your report goes to the coastal reviewer's queue. Avoid photographing people's faces or car plates.</p>
+      <button class="fx-btn" type="submit">Send report</button>
+    </form>
+  </main>`;
 }
 
+/* ---------- Safety ---------- */
+function viewSafety(s) {
+  const items = [
+    ['sun', 'Heat and water', 'Drink water every 20 minutes in the heat. Take shade breaks. Stop and tell your lead if you feel dizzy.'],
+    ['hand', 'Gloves and sharp items', 'Wear gloves at all times. Use a picker for glass, needles and metal. Never reach into a bag by hand.'],
+    ['alert', 'Do not touch hazardous items', 'Drums, gas cylinders, oil, medical waste or unknown containers: keep clear, photograph from a distance and report it.'],
+    ['wave', 'Tides and soft ground', 'Check the access window before going onto the flats. Keep vehicles on firm tracks. Leave before the water turns.'],
+    ['leaf', 'Sensitive habitat', 'Around mangroves and bird areas, walk on marked paths and keep noise down. Do not remove natural seaweed wrack.'],
+    ['eye', 'Privacy', 'Photograph the litter, not people. Avoid faces and car plates.'],
+  ];
+  return html`${appBar(s, { title: 'Safety guidance', back: '#/home' })}
+  <main class="fx-main">
+    <p class="fx-lead">Read before going on site. Your supervisor's safety briefing comes first.</p>
+    <div class="fx-guide">${items.map(([ic, t, d]) => html`<article class="fx-card fx-guide-item"><span class="fx-tile-ic">${icon(ic)}</span><div><h3>${t}</h3><p>${d}</p></div></article>`)}</div>
+    <p class="fx-fine">General guidance written for this prototype. It is not an official safety standard.</p>
+  </main>`;
+}
+
+/* ---------- Sync ---------- */
+function viewSync(s) {
+  const raw0 = localStorage.getItem('dhafra-guard.state.v1') ?? '';
+  const kb = Math.round((raw0.length * 2) / 1024);
+  const last = s.activity[s.activity.length - 1];
+  const offlineReady = swState === 'ready' && !!navigator.serviceWorker?.controller;
+  const row = (ic, label, value, tone = '') => html`<li class="${tone}">${icon(ic)}<div><b>${label}</b><span>${value}</span></div></li>`;
+  return html`${appBar(s, { title: 'Sync status', back: '#/home' })}
+  <main class="fx-main">
+    <section class="fx-card fx-syncbox">
+      <span class="fx-sync-ic ${navigator.onLine ? 'on' : ''}">${icon(navigator.onLine ? 'sync' : 'offline')}</span>
+      <h2>${navigator.onLine ? 'Saved on this device' : 'Offline: changes are saved on this device'}</h2>
+      <p>This prototype has no server sync. Your updates are stored in this browser and shared with the command centre when it is open in the same browser on this device.</p>
+    </section>
+    <ul class="fx-card fx-rows">
+      ${row(navigator.onLine ? 'sync' : 'offline', 'Connection', navigator.onLine ? 'Online' : 'Offline', navigator.onLine ? 'ok' : 'warn')}
+      ${row('download', 'App files', offlineReady ? `Ready to open offline${cacheInfo ? ` (${cacheInfo.entries} files saved)` : ''}` : swState === 'unsupported' ? 'Offline mode needs HTTPS or localhost' : 'Preparing offline copy. Reload once to finish.', offlineReady ? 'ok' : '')}
+      ${row('note', 'Data on this device', `${kb} KB of scenario data and photos`)}
+      ${row('clock', 'Last change', last ? `${fmtAgo(last.at)}: ${last.summary}` : 'No changes yet')}
+    </ul>
+  </main>`;
+}
+
+/* ---------- Profile ---------- */
+function viewProfile(s) {
+  const user = currentUser(s);
+  const crew = byId(s.crews, user.crewId);
+  return html`${appBar(s, { title: 'Profile' })}
+  <main class="fx-main">
+    <section class="fx-card fx-me">
+      <span class="fx-avatar lg" aria-hidden="true">${initials(user)}</span>
+      <div><h2>${user.name}</h2><p>${ROLE_LABEL[user.role] ?? s.roles[user.role]?.short} · ${crew?.name ?? 'No crew'}</p>
+      <span class="fx-shift sm ${crew?.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew?.onShift ? 'On shift' : 'Off shift'}</span></div>
+    </section>
+
+    <section class="fx-card">
+      <label class="fx-who" for="who"><span>${icon('swap', 'sm')} Acting as</span>
+        <select id="who">${s.users.filter((u) => FIELD_ROLES.includes(u.role)).map((u) => html`<option value="${u.id}" ${raw(u.id === user.id ? 'selected' : '')}>${u.name} · ${s.roles[u.role].short}</option>`)}</select></label>
+      <p class="fx-fine">Switch between field identities to try the crew lead and field worker views.</p>
+    </section>
+
+    <ul class="fx-card fx-menu">
+      ${installPrompt && !isStandalone() ? html`<li><button type="button" data-install>${icon('download')}<span>Install app</span>${icon('chev', 'sm')}</button></li>` : ''}
+      <li><a href="#/sync">${icon('sync')}<span>Sync status</span>${icon('chev', 'sm')}</a></li>
+      <li><a href="#/safety">${icon('shield')}<span>Safety guidance</span>${icon('chev', 'sm')}</a></li>
+      <li><a href="index.html">${icon('desk')}<span>Open the command centre</span>${icon('chev', 'sm')}</a></li>
+      <li><button type="button" id="resetBtn" class="danger">${icon('reset')}<span>Reset scenario data</span></button></li>
+    </ul>
+    ${!installPrompt && !isStandalone() && isIos() ? html`<p class="fx-fine">To install on iPhone: tap Share in Safari, then Add to Home Screen.</p>` : ''}
+
+    <footer class="fx-about">${raw(lockupHtml({ size: 26, sub: '' }))}
+      <p>Prototype for Tatweer Edition 2. Scenario data; aerial images are AI-generated.</p></footer>
+  </main>`;
+}
+
+/* ---------- render ---------- */
 function render() {
   const s = getState();
   const { view, id } = route();
   const app = $('#app');
-  if (view === 'task') mount(app, viewTask(s, id));
-  else if (view === 'report') mount(app, viewReport(s));
-  else mount(app, viewTasks(s));
-  document.title = `Dhafra Guard Field · ${view}`;
+  let body;
+  if (view === 'task') body = viewTask(s, id);
+  else if (view === 'tasks') body = viewTasks(s, id);
+  else if (view === 'report') body = viewReport(s);
+  else if (view === 'safety') body = viewSafety(s);
+  else if (view === 'sync') body = viewSync(s);
+  else if (view === 'profile') body = viewProfile(s);
+  else body = viewHome(s);
+  // Keep any half-typed report when the state changes in another tab.
+  const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
+  mount(app, html`${body}${view === 'task' ? '' : tabBar(view)}`);
+  if (draft && $('#reportForm')) {
+    for (const [k, v] of draft.entries()) {
+      const el = $(`#reportForm [name="${k}"]`);
+      if (!el || el.type === 'file') continue;
+      if (el.type === 'checkbox') el.checked = true;
+      else el.value = v;
+    }
+  }
+  const titles = { home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
+  document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
 }
 
 function getPosition() {
@@ -147,6 +522,7 @@ function getPosition() {
   });
 }
 
+/* ---------- events ---------- */
 async function onClick(e) {
   const t = e.target;
   if (busy) return;
@@ -165,7 +541,7 @@ async function onClick(e) {
   }
   const demo = t.closest('[data-demo-after]');
   if (demo) {
-    reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'Synthetic demo after image added (labelled as synthetic).');
+    reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'Reference after image added (labelled as not a field photo).');
     return;
   }
   const qty = t.closest('[data-qty]');
@@ -177,9 +553,18 @@ async function onClick(e) {
     if (v) reportResult(act({ type: 'RECORD_QUANTITY', taskId: qty.dataset.qty, bags: Number(v.bags), method: v.method, weightKg: v.weightKg === '' ? null : Number(v.weightKg) }), 'Quantity saved.');
     return;
   }
-  if (t.id === 'resetBtn') {
-    const v = await formDialog({ title: 'Reset the demo?', intro: 'Restores the starting scenario on this device, in every open tab.', fields: [], submitLabel: 'Reset', danger: true });
-    if (v) { reset(); toast('Demo scenario reset.'); location.hash = '#/tasks'; }
+  if (t.closest('[data-install]') && installPrompt) {
+    const p = installPrompt;
+    installPrompt = null;
+    p.prompt();
+    const choice = await p.userChoice.catch(() => null);
+    if (choice?.outcome !== 'accepted') installPrompt = null;
+    render();
+    return;
+  }
+  if (t.closest('#resetBtn')) {
+    const v = await formDialog({ title: 'Reset scenario data?', intro: 'Restores the starting scenario on this device, in every open tab.', fields: [], submitLabel: 'Reset', danger: true });
+    if (v) { reset(); toast('Scenario data reset.'); location.hash = '#/home'; }
   }
 }
 
@@ -199,6 +584,9 @@ async function onChange(e) {
     } finally {
       busy = false;
     }
+  } else if (t.name === 'photo' && t.closest('#reportForm')) {
+    const label = t.closest('.fx-file')?.querySelector('b');
+    if (label) label.textContent = t.files?.[0] ? `Photo: ${t.files[0].name}` : 'Add a photo';
   }
 }
 
@@ -218,7 +606,7 @@ async function onSubmit(e) {
       else toast('Location unavailable; the zone centre will be used.', { error: true });
     }
     const r = act(action);
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = '#/tasks';
+    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = '#/home';
   } catch (err) {
     toast(err.message, { error: true });
   } finally {
@@ -226,6 +614,40 @@ async function onSubmit(e) {
   }
 }
 
+/* ---------- PWA ---------- */
+function registerServiceWorker() {
+  const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) {
+    swState = 'unsupported';
+    return;
+  }
+  swState = 'registering';
+  navigator.serviceWorker.register('sw.js').catch(() => { swState = 'unsupported'; });
+  navigator.serviceWorker.ready.then((reg) => {
+    swState = 'ready';
+    reg.active?.postMessage('cache-status');
+    if (route().view === 'sync') render();
+  });
+  navigator.serviceWorker.addEventListener('message', (ev) => {
+    if (ev.data?.type === 'cache-status') {
+      cacheInfo = ev.data;
+      if (route().view === 'sync') render();
+    }
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  render();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  toast('Dhafra Field installed. Open it from your home screen.');
+  render();
+});
+
+/* ---------- boot ---------- */
 load();
 ensureFieldIdentity();
 document.addEventListener('click', onClick);
@@ -236,5 +658,6 @@ window.addEventListener('online', render);
 window.addEventListener('offline', render);
 subscribe(render);
 render();
+registerServiceWorker();
 const n = takeNotice();
 if (n) toast(n, { error: true });

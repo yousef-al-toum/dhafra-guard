@@ -1,0 +1,24 @@
+{
+  "id": "./field.html",
+  "name": "Dhafra Guard Field",
+  "short_name": "Dhafra Field",
+  "description": "Coastal clean-up tasks for field crews in Al Dhafra. Prototype for Tatweer Edition 2 with scenario data.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "field.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0F4433",
+  "background_color": "#F4F3EE",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "assets/brand/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My tasks", "url": "field.html#/tasks", "icons": [{ "src": "assets/brand/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Report an issue", "url": "field.html#/report", "icons": [{ "src": "assets/brand/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
