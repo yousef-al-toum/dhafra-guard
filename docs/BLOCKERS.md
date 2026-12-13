@@ -8,3 +8,6 @@
 | B-004 | 2026-12-13 | Two real testers are needed before 15 Dec 23:59 UAE | Milestone 3 is pass/fail | Founder books sessions, the team prepares the test kit | Open |
 | B-005 | 2026-12-13 | The Git author identity for commits is not set | History will show a placeholder author | Founder | Open |
 | B-006 | 2026-12-13 | FFmpeg is not installed on the workstation | Only affects the video montage (P1) | Founder or deferred | Open, not blocking 15 Dec |
+
+## B-new (13 Dec): licence of Magnific-generated media in a public repo
+Generated stills and clips come from the founder's paid Magnific/Freepik account. Their licence allows commercial use, but may not allow redistribution of the files themselves in a public repository. Founder to confirm before the public push (also applies to any Magnific 3D models from other projects).
