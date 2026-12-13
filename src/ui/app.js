@@ -16,6 +16,7 @@ import { can } from '../domain/permissions.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
 import { notificationsFor, dueStatus } from '../domain/attention.js';
+import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 
 const ui = {
   caseFilter: 'open',
@@ -26,6 +27,8 @@ const ui = {
   drawing: false,
   activityFilter: 'all',
   feed: null,
+  caseZone: '', caseBand: '', caseCrew: '',
+  layers: { cases: true, obs: true, crews: true },
 };
 let mapInstance = null;
 
@@ -67,10 +70,12 @@ const ICON = {
   activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   aerial: '<path d="M4 7l4-3 4 3 4-3 4 3"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="12" cy="15" r="2.5"/>',
   twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log' };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 function renderShell(s) {
@@ -85,6 +90,8 @@ function renderShell(s) {
     ${item('overview', 'Overview')}
     ${item('aerial', 'Aerial operations')}
     ${item('observations', 'Detections', c.review, c.review > 0)}
+    ${item('map', 'Map')}
+    ${item('analytics', 'Analytics')}
     <div class="nav-section">Act</div>
     ${item('cases', 'Cases', c.open, false)}
     ${item('crews', 'Crews')}
@@ -278,18 +285,18 @@ function markerLook(s, o) {
   return { icon: 'litter', tag: 'Litter' };
 }
 
-function mapMarkers(s, { includeClosed = false } = {}) {
+function mapMarkers(s, { includeClosed = false, layers = { cases: true, obs: true, crews: true } } = {}) {
   const m = [];
   for (const o of s.observations) {
-    if (caseOfObservation(s, o.id) || o.status === 'REJECTED') continue;
+    if (!layers.obs || caseOfObservation(s, o.id) || o.status === 'REJECTED') continue;
     m.push({ id: `obs:${o.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: 'obs', ...markerLook(s, o), label: `${o.id}: ${o.title} (awaiting review)` });
   }
   for (const k of s.cases) {
-    if (!includeClosed && !OPEN.includes(k.status)) continue;
+    if (!layers.cases || (!includeClosed && !OPEN.includes(k.status))) continue;
     const o = byId(s.observations, k.observationIds[0]);
     m.push({ id: `case:${k.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: k.status === 'CLOSED' ? 'closed' : 'case', band: k.priority.override?.band ?? k.priority.band, ...markerLook(s, o), tag: `${k.ref} · ${markerLook(s, o).tag}`, label: `${k.ref}: ${CASE_STATUS_LABEL[k.status]}` });
   }
-  for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', icon: 'truck', tag: cr.name.replace(/\s*\(.*\)/, ''), label: `${cr.name} base` });
+  if (layers.crews) for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', icon: 'truck', tag: cr.name.replace(/\s*\(.*\)/, ''), label: `${cr.name} base` });
   return m;
 }
 
@@ -302,10 +309,10 @@ function onMapSelect(id) {
 
 function viewMap(s) {
   return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
-    <div class="actions"><label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Show closed cases</label></div></div>
+    <div class="actions layer-toggles">${[['cases', 'Cases'], ['obs', 'Detections'], ['crews', 'Crew bases']].map(([k, l]) => html`<label class="small"><input type="checkbox" data-layer="${k}" ${raw(ui.layers[k] ? 'checked' : '')}> ${l}</label>`)}<label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Closed cases</label></div></div>
     <div class="card"><div id="bigMap" style="height:calc(100vh - 230px);min-height:420px;border-radius:10px 10px 0 0"></div>
     <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}
-    <span class="muted">Basemap: ${modeChip('published')} OpenStreetMap. Pins: ${modeChip('synthetic')} scenario.</span></div></div>`;
+    <span class="muted">Basemap: OpenStreetMap contributors, live tiles. Coastline checked against OSM (retrieved Dec 2026). Pins: scenario positions.</span></div></div>`;
 }
 
 // ----- observations / review -----
@@ -420,7 +427,8 @@ function viewObservations(s, id) {
 
 function caseRows(s) {
   const f = ui.caseFilter;
-  const rows = s.cases.filter((k) => (f === 'open' ? OPEN.includes(k.status) : f === 'verify' ? k.status === 'AWAITING_VERIFICATION' : f === 'closed' ? k.status === 'CLOSED' : true));
+  const rows = s.cases.filter((k) => (f === 'open' ? OPEN.includes(k.status) : f === 'verify' ? k.status === 'AWAITING_VERIFICATION' : f === 'closed' ? k.status === 'CLOSED' : true))
+    .filter((k) => (!ui.caseZone || k.zoneId === ui.caseZone) && (!ui.caseBand || (k.priority?.override?.band ?? k.priority?.band) === ui.caseBand) && (!ui.caseCrew || k.crewId === ui.caseCrew));
   const { key, dir } = ui.caseSort;
   const val = (k) => (key === 'priority' ? k.priority.score : key === 'created' ? Date.parse(k.createdAt) : key === 'ref' ? k.ref : CASE_STATUS_LABEL[k.status]);
   return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
@@ -433,7 +441,11 @@ function viewCases(s, id) {
   return html`<div class="page-head"><div><h1>Cases</h1><div class="sub">Every case links back to reviewed evidence and forward to a verified outcome.</div></div></div>
     <div class="card"><div class="filters"><div class="seg" role="group" aria-label="Filter cases">
       ${[['open', 'Open'], ['verify', 'Awaiting verification'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-casefilter="${k}" aria-pressed="${ui.caseFilter === k}">${l}</button>`)}
-      </div><span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span></div>
+      </div>
+      <select class="fsel" data-casefield="caseZone" aria-label="Zone"><option value="">All zones</option>${s.zones.map((z) => html`<option value="${z.id}" ${raw(ui.caseZone === z.id ? 'selected' : '')}>${z.name}</option>`)}</select>
+      <select class="fsel" data-casefield="caseBand" aria-label="Priority"><option value="">All priorities</option>${['HIGH', 'MEDIUM', 'LOW'].map((b) => html`<option value="${b}" ${raw(ui.caseBand === b ? 'selected' : '')}>${b[0] + b.slice(1).toLowerCase()}</option>`)}</select>
+      <select class="fsel" data-casefield="caseCrew" aria-label="Crew"><option value="">All crews</option>${s.crews.map((c) => html`<option value="${c.id}" ${raw(ui.caseCrew === c.id ? 'selected' : '')}>${c.name}</option>`)}</select>
+      <span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span><button class="btn sm" data-action="export-csv">Export CSV</button></div>
     ${rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Due</th><th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
       ${rows.map((k) => {
         const crew = byId(s.crews, k.crewId);
@@ -536,7 +548,7 @@ function viewCase(s, id) {
   } else if (k.status === 'PRIORITISED') {
     const sugg = crewSuggestions(s, k.id);
     const canAssign = can(user, 'ASSIGN_CREW', s.roles);
-    next = html`<p class="small">Crews ranked by availability, then estimated travel from base (estimate, not a routed time).</p>
+    next = canAssign.ok ? html`<p class="small">Compare the options in <b>Options</b> and assign the recommended crew, or another one.</p>` : html`<p class="small">Crews ranked by availability, then estimated travel from base (estimate, not a routed time).</p>
       ${sugg.map((o, i) => html`<div class="crew-opt ${o.blocked ? 'blocked' : ''}"><div><b>${o.crew.name}</b>${i === 0 && !o.blocked ? html` <span class="chip plain" style="background:var(--accent-50);color:var(--accent-600)">Suggested</span>` : ''}
         <div class="cap">${o.blocked ?? `${o.free} of ${o.crew.capacity} slots free`} · ~${travelEstimateMin(o.crew.base, zone.centre)} min · ${(o.metres / 1000).toFixed(1)} km</div></div>
         ${o.blocked ? html`<span class="small muted">Unavailable</span>` : canAssign.ok ? html`<button class="btn sm primary" data-action="assign" data-id="${k.id}" data-crew="${o.crew.id}">Assign</button>` : ''}</div>`)}
@@ -563,10 +575,10 @@ function viewCase(s, id) {
   return html`
     <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
       <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
-      <div class="actions">${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
+      <div class="actions"><button class="btn" data-action="case-report" data-id="${k.id}">Evidence report</button>${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
     ${stepper}
     <div class="case-layout">
-      <div class="stack">${samplingChain ?? evidence}${priority}</div>
+      <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card"><div class="card-h"><h3>Next action</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
         ${taskCard}
@@ -630,11 +642,11 @@ function render() {
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
-    mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed }), onSelect: onMapSelect });
+    mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect });
   }
   const locEl = $('#locMap');
   if (locEl) locMapInstance = mountLocationMap(locEl);
@@ -707,13 +719,33 @@ async function onAction(btn) {
     ui.drawing = !ui.drawing;
     render();
   } else if (a === 'new-observation') {
-    const v = await formDialog({ title: 'Log an observation', intro: 'Logged from the desktop without a photo. Field users can attach photos in the field app.', fields: [
+    const local = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 16);
+    const v = await formDialog({ title: 'Log an observation', intro: 'For phone calls, patrol radio and emails. Field users attach photos in the field app.', fields: [
+      { name: 'category', label: 'Kind of issue', type: 'select', value: 'litter', options: Object.entries(REPORT_CATEGORIES).map(([value, c]) => ({ value, label: c.label })) },
       { name: 'title', label: 'What was seen', min: 4 },
       { name: 'zoneId', label: 'Zone', type: 'select', value: s.zones[0].id, options: s.zones.map((z) => ({ value: z.id, label: z.name })) },
+      { name: 'eventTime', label: 'When was it seen? (Gulf time)', type: 'datetime-local', value: local },
+      { name: 'coords', label: 'Exact location (optional)', placeholder: '24.11170, 53.46360', required: false, hint: 'Latitude, longitude. Leave empty to use the zone centre.' },
       { name: 'note', label: 'Notes', type: 'textarea', required: false }], submitLabel: 'Log observation' });
     if (!v) return;
-    const r = act({ type: 'CREATE_OBSERVATION', ...v });
+    const action = { type: 'CREATE_OBSERVATION', title: v.title, zoneId: v.zoneId, note: v.note, category: v.category, eventTime: v.eventTime ? new Date(`${v.eventTime}:00+04:00`).toISOString() : undefined };
+    const m = String(v.coords ?? '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (m) Object.assign(action, { coordinates: [Number(m[2]), Number(m[1])], precision: 'reported_by_caller', uncertaintyM: 100 });
+    const r = act(action);
     if (reportResult(r, `Logged ${r.data?.observationId}.`)) go(`#/observations/${r.data.observationId}`);
+  } else if (a === 'export-csv') {
+    const blob = new Blob([casesCsv(s)], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `dhafra-guard-cases-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    toast('Cases exported as CSV.');
+  } else if (a === 'case-report') {
+    const w = window.open('', '_blank');
+    if (!w) { toast('Allow pop-ups to open the report.', { error: true }); return; }
+    w.document.write(caseReportHtml(s, byId(s.cases, id)));
+    w.document.close();
   } else if (a === 'export') {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), scenario: s.meta, activity: s.activity }, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
@@ -853,6 +885,8 @@ function bind() {
       if (r.ok) { const u = currentUser(getState()); toast(`Now acting as ${u.name} (${getState().roles[u.role].label}).`); }
     } else if (e.target.id === 'atype') { ui.activityFilter = e.target.value; render(); }
     else if (e.target.id === 'showClosed') { ui.showClosed = e.target.checked; render(); }
+    else if (e.target.dataset.layer) { ui.layers[e.target.dataset.layer] = e.target.checked; render(); }
+    else if (e.target.dataset.casefield) { ui[e.target.dataset.casefield] = e.target.value; render(); }
   });
   window.addEventListener('hashchange', () => { ui.focusDet = null; ui.drawing = false; render(); $('#main').scrollTop = 0; });
   bindDrawing();

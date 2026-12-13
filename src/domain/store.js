@@ -211,6 +211,14 @@ const HANDLERS = {
       precision = a.precision ?? 'device_reported';
       uncertaintyM = Number.isFinite(a.uncertaintyM) ? a.uncertaintyM : 50;
     }
+    let eventTime = now;
+    if (a.eventTime) {
+      const t = Date.parse(a.eventTime);
+      if (!Number.isFinite(t)) return fail('VALIDATION', 'The time it was seen is not a valid date.');
+      if (t > Date.parse(now) + 5 * 60e3) return fail('VALIDATION', 'The time it was seen cannot be in the future.');
+      if (t < Date.parse(now) - 30 * 86400e3) return fail('VALIDATION', 'Log sightings from the last 30 days only.');
+      eventTime = new Date(t).toISOString();
+    }
     let assetId = null;
     let sourceMode = 'reported'; // a person's report without a photo: real, but unverified
     let sourceId = 'src_demo_report';
@@ -244,7 +252,7 @@ const HANDLERS = {
       category,
       sourceId,
       sourceMode,
-      eventTime: now,
+      eventTime,
       ingestedAt: now,
       zoneId: zone.id,
       location: { coordinates, precision, uncertaintyM },
