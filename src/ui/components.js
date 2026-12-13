@@ -138,7 +138,9 @@ export function toast(message, { error = false, suggestion = null, buttons = [],
 }
 
 /**
- * Promise-based form dialog. fields: [{name, label, type:'text'|'textarea'|'select', options, min, hint, value, required}]
+ * Promise-based form dialog. fields: [{name, label, type:'text'|'textarea'|'select', options, min, hint, value, required, placeholder, showIf}]
+ * Select options may carry `group` (rendered as optgroups). `showIf: {field, value}` shows a field only
+ * while another field has that value; hidden fields are not validated.
  * Resolves with values or null when cancelled.
  */
 export function formDialog({ title, intro = '', fields, submitLabel = 'Save', danger = false }) {
@@ -150,10 +152,17 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
         const id = `f_${i}_${fd.name}`;
         let input;
         if (fd.type === 'textarea') input = `<textarea id="${id}" name="${esc(fd.name)}">${esc(fd.value ?? '')}</textarea>`;
-        else if (fd.type === 'select')
-          input = `<select id="${id}" name="${esc(fd.name)}">${fd.options.map((o) => `<option value="${esc(o.value)}" ${o.value === fd.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
-        else input = `<input id="${id}" name="${esc(fd.name)}" type="${fd.type ?? 'text'}" value="${esc(fd.value ?? '')}" ${fd.step ? `step="${fd.step}"` : ''}>`;
-        return `<div class="field"><label for="${id}">${esc(fd.label)}</label>${input}${fd.hint ? `<div class="hint">${esc(fd.hint)}</div>` : ''}<div class="err" data-err="${esc(fd.name)}"></div></div>`;
+        else if (fd.type === 'select') {
+          const opt = (o) => `<option value="${esc(o.value)}" ${o.value === fd.value ? 'selected' : ''}>${esc(o.label)}</option>`;
+          const groups = [...new Set(fd.options.map((o) => o.group ?? ''))];
+          const body = groups.map((g) => {
+            const os = fd.options.filter((o) => (o.group ?? '') === g).map(opt).join('');
+            return g ? `<optgroup label="${esc(g)}">${os}</optgroup>` : os;
+          }).join('');
+          input = `<select id="${id}" name="${esc(fd.name)}">${body}</select>`;
+        } else input = `<input id="${id}" name="${esc(fd.name)}" type="${fd.type ?? 'text'}" value="${esc(fd.value ?? '')}" ${fd.placeholder ? `placeholder="${esc(fd.placeholder)}"` : ''} ${fd.step ? `step="${fd.step}"` : ''} autocomplete="off">`;
+        const show = fd.showIf ? `data-show-field="${esc(fd.showIf.field)}" data-show-value="${esc(fd.showIf.value)}"` : '';
+        return `<div class="field" ${show}><label for="${id}">${esc(fd.label)}</label>${input}${fd.hint ? `<div class="hint">${esc(fd.hint)}</div>` : ''}<div class="err" data-err="${esc(fd.name)}"></div></div>`;
       })
       .join('');
     dlg.innerHTML = `<form method="dialog" novalidate><h2>${esc(title)}</h2>${intro ? `<div class="note">${esc(intro)}</div>` : ''}${f}
@@ -161,6 +170,21 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
     document.body.appendChild(dlg);
     const form = dlg.querySelector('form');
     const close = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    // Conditional fields (for example a custom label box under "Other").
+    const syncShown = () => {
+      for (const el of form.querySelectorAll('[data-show-field]')) {
+        const ctl = form.elements[el.dataset.showField];
+        const on = ctl?.value === el.dataset.showValue;
+        el.hidden = !on;
+        el.querySelectorAll('input,textarea,select').forEach((i) => (i.disabled = !on));
+      }
+    };
+    form.addEventListener('change', (e) => {
+      syncShown();
+      const shown = form.querySelector(`[data-show-field="${CSS.escape(e.target.name ?? '')}"]:not([hidden]) input`);
+      shown?.focus();
+    });
+    syncShown();
     dlg.querySelector('[data-cancel]').addEventListener('click', () => close(null));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
     form.addEventListener('submit', (e) => {
@@ -168,6 +192,7 @@ export function formDialog({ title, intro = '', fields, submitLabel = 'Save', da
       const values = Object.fromEntries(new FormData(form).entries());
       let ok = true;
       for (const fd of fields) {
+        if (form.querySelector(`[name="${CSS.escape(fd.name)}"]`)?.disabled) continue;
         const errEl = form.querySelector(`[data-err="${CSS.escape(fd.name)}"]`);
         errEl.textContent = '';
         const v = String(values[fd.name] ?? '').trim();
@@ -226,3 +251,44 @@ export async function compressImage(file, { maxSide = 1400, quality = 0.8 } = {}
 }
 
 export const LOGO = raw(markSvg({ size: 30 }));
+
+/** Annotation labels offered in a dropdown, grouped. Values stay snake_case for the data model. */
+export const ANNOTATION_LABELS = [
+  { group: 'Litter', value: 'possible_litter', label: 'Mixed litter' },
+  { group: 'Litter', value: 'bottles', label: 'Plastic bottles' },
+  { group: 'Litter', value: 'plastic_bags', label: 'Plastic bags' },
+  { group: 'Litter', value: 'cans', label: 'Drink cans' },
+  { group: 'Litter', value: 'food_packaging', label: 'Food packaging' },
+  { group: 'Litter', value: 'litter_cluster', label: 'Litter cluster (pile)' },
+  { group: 'Litter', value: 'campsite_waste', label: 'Campsite waste' },
+  { group: 'Fishing gear', value: 'net_fragment', label: 'Fishing net' },
+  { group: 'Fishing gear', value: 'rope', label: 'Rope or line' },
+  { group: 'Fishing gear', value: 'fish_trap', label: 'Fish trap (gargoor)' },
+  { group: 'Hazard', value: 'plastic_drum', label: 'Drum or container' },
+  { group: 'Hazard', value: 'possible_surface_sheen', label: 'Surface sheen (needs sampling)' },
+  { group: 'Hazard', value: 'tar_ball', label: 'Tar balls' },
+  { group: 'Hazard', value: 'sharp_object', label: 'Glass or sharp object' },
+  { group: 'Hazard', value: 'construction_debris', label: 'Construction debris' },
+  { group: 'Natural (not litter)', value: 'seaweed', label: 'Seaweed or wrack' },
+  { group: 'Natural (not litter)', value: 'dead_wildlife', label: 'Dead animal (report to EAD)' },
+  { group: 'Other', value: '__custom', label: 'Other: type a label' },
+];
+
+/** Dropdown plus a custom box shown only for "Other". Pair with resolveLabel(). */
+export function labelFields(current, label = 'What is it?') {
+  // Map scenario labels such as "possible_bottles" onto the list where possible.
+  const has = (v) => ANNOTATION_LABELS.some((o) => o.value === v && v !== '__custom');
+  const bare = String(current ?? '').replace(/^possible_/, '');
+  if (!has(current) && has(bare)) current = bare;
+  if (current === 'possible_litter_cluster') current = 'litter_cluster';
+  const known = has(current);
+  return [
+    { name: 'label', label, type: 'select', options: ANNOTATION_LABELS, value: known ? current : '__custom' },
+    { name: 'customLabel', label: 'Custom label', value: known ? '' : String(current ?? '').replace(/_/g, ' '), min: 3, placeholder: 'For example: shopping trolley', hint: 'A short name for what you see.', showIf: { field: 'label', value: '__custom' } },
+  ];
+}
+
+export function resolveLabel(v) {
+  const raw = v.label === '__custom' ? v.customLabel : v.label;
+  return String(raw ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}

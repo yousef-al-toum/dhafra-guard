@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -649,10 +649,10 @@ async function onReview(btn) {
     return;
   }
   const fields = decision === 'relabel'
-    ? [{ name: 'label', label: 'Correct label', value: det.label, min: 3, hint: 'For example: fishing_net, plastic_bags, bottles' }, { name: 'reason', label: 'Reason', type: 'textarea', min: 3 }]
+    ? [...labelFields(det.label, 'Correct label'), { name: 'reason', label: 'Reason', type: 'textarea', min: 3 }]
     : [{ name: 'reason', label: 'Why reject?', type: 'textarea', min: 3, hint: 'For example: shells, natural debris, shadow.' }];
   const v = await formDialog({ title: decision === 'relabel' ? 'Relabel annotation' : 'Reject annotation', fields, submitLabel: decision === 'relabel' ? 'Relabel' : 'Reject', danger: decision === 'reject' });
-  if (v) reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision, ...v }), decision === 'relabel' ? 'Relabelled.' : 'Rejected annotation.');
+  if (v) reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision, reason: v.reason, ...(decision === 'relabel' ? { label: resolveLabel(v) } : {}) }), decision === 'relabel' ? 'Relabelled.' : 'Rejected annotation.');
 }
 
 function bindDrawing() {
@@ -677,10 +677,11 @@ function bindDrawing() {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       if (!box) { draft.remove(); return; }
-      const v = await formDialog({ title: 'Label this annotation', intro: 'This is recorded as a human annotation with no confidence score.', fields: [{ name: 'label', label: 'Label', value: 'possible_litter', min: 3 }], submitLabel: 'Add annotation' });
+      const v = await formDialog({ title: 'Label this annotation', intro: 'Saved as a person-made annotation, with no confidence score.', fields: labelFields(ui.lastLabel ?? 'possible_litter'), submitLabel: 'Add annotation' });
       draft.remove();
       if (!v) return;
-      const r = act({ type: 'ADD_ANNOTATION', observationId: ov.dataset.ov, bbox: box.map((n) => Math.round(n * 1000) / 1000), label: v.label.trim().replace(/\s+/g, '_') });
+      const r = act({ type: 'ADD_ANNOTATION', observationId: ov.dataset.ov, bbox: box.map((n) => Math.round(n * 1000) / 1000), label: resolveLabel(v) });
+      if (v.label !== '__custom') ui.lastLabel = v.label;
       if (reportResult(r, 'Annotation added. Review it to continue.')) { ui.drawing = false; ui.focusDet = r.data.detectionId; render(); }
     };
     window.addEventListener('pointermove', move);
