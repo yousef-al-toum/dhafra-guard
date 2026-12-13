@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 12;
+export const FIXTURE_VERSION = 13;
 
 export const fixture = {
   meta: {
@@ -261,6 +261,18 @@ export const fixture = {
       regions: [{ id: 'd1', x: 0.40, y: 0.57, w: 0.44, h: 0.30, kind: 'surface_sheen' }],
       caption: 'Nadir aerial still, nearshore water north of Al Mirfa.',
     },
+    {
+      id: 'ast_sgt001', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-dugongs-marawah.jpg',
+      width: 1376, height: 768, feed: 'UAV-05', regions: [{ id: 'r1', x: 0.50, y: 0.475, w: 0.08, h: 0.09, kind: 'animal' }], caption: 'High nadir still over seagrass, Marawah region.',
+    },
+    {
+      id: 'ast_sgt002', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-oryx-dunes.jpg',
+      width: 1376, height: 768, feed: 'UAV-06', regions: [{ id: 'r1', x: 0.49, y: 0.555, w: 0.25, h: 0.21, kind: 'animal' }], caption: 'High oblique still over dunes, Qasr Al Sarab region.',
+    },
+    {
+      id: 'ast_sgt003', kind: 'aerial_image', sourceId: 'src_aerial_ai', assetClass: 'AI_GENERATED_AERIAL', src: 'assets/media/stills/wildlife-cormorants.jpg',
+      width: 1376, height: 768, feed: 'UAV-05', regions: [{ id: 'r1', x: 0.66, y: 0.455, w: 0.26, h: 0.13, kind: 'animal' }, { id: 'r2', x: 0.17, y: 0.70, w: 0.32, h: 0.12, kind: 'animal' }], caption: 'Long-lens still of a flock over open water, Marawah region.',
+    },
   ],
 
   observations: [
@@ -345,6 +357,61 @@ export const fixture = {
       status: 'NEW',
       notes: 'Marine Watch. An image alone cannot confirm oil: sun glint, algae and surfactants look similar. If accepted, the next step is a water sampling and inspection task.',
     },
+  ],
+
+  // Biodiversity: protected areas are kept apart from clean-up zones. Their
+  // locations are generalised to region level on purpose (no nests, dens or
+  // exact animal positions), following the founder's wildlife rules.
+  protectedAreas: [
+    { id: 'pa_marawah', name: 'Marawah Marine Biosphere Reserve', region: 'Al Dhafra coast, west of Al Mirfa', centre: [53.25, 24.28], authority: 'EAD',
+      droneRule: 'Drone flights need permission from EAD and the concerned authorities.', habitats: 'Seagrass, mangroves, coral, islands' },
+    { id: 'pa_qasr_al_sarab', name: 'Qasr Al Sarab Protected Area', region: 'Liwa desert, south of Al Dhafra', centre: [54.35, 22.98], authority: 'EAD',
+      droneRule: 'Drone flights need permission from EAD and the concerned authorities.', habitats: 'Dunes and gravel plains' },
+    { id: 'pa_al_houbara', name: 'Al Houbara Protected Area', region: 'Between Al Mirfa and Ruwais', centre: [52.95, 23.85], authority: 'EAD',
+      droneRule: 'Drones are not allowed without permission from EAD and the concerned authorities (EAD factsheet).', habitats: 'Gravel plains and sand sheets' },
+  ],
+
+  // Species register (from the team's wildlife pack, which cites EAD factsheets and reports).
+  species: [
+    { id: 'sp_dugong', common: 'Dugong', scientific: 'Dugong dugon', group: 'Marine mammal', priority: 'P1', evidence: 'EAD documents populations mainly in the Marawah Marine Biosphere Reserve.', confidence: 'High', method: 'Authorised aerial survey; vessel observation', photo: 'assets/media/open/photo-marawah-dugongs.jpg', photoCredit: 'Sami Ullah Majeed, CC BY-SA 4.0 (Marawah)' },
+    { id: 'sp_green_turtle', common: 'Green turtle', scientific: 'Chelonia mydas', group: 'Marine reptile', priority: 'P1', evidence: 'EAD documents foraging in Abu Dhabi waters.', confidence: 'High', method: 'Authorised nesting-beach survey; vessel survey', photo: null },
+    { id: 'sp_hawksbill', common: 'Hawksbill turtle', scientific: 'Eretmochelys imbricata', group: 'Marine reptile', priority: 'P1', evidence: 'EAD states hawksbills nest on offshore islands in Al Dhafra waters.', confidence: 'High', method: 'Authorised beach nesting surveys', photo: null },
+    { id: 'sp_humpback_dolphin', common: 'Indian Ocean humpback dolphin', scientific: 'Sousa plumbea', group: 'Marine mammal', priority: 'P1', evidence: 'Shallow waters and channels of Abu Dhabi; Al Dhafra hotspots unconfirmed.', confidence: 'High (Abu Dhabi level)', method: 'Authorised vessel or aerial survey', photo: null },
+    { id: 'sp_socotra_cormorant', common: 'Socotra cormorant', scientific: 'Phalacrocorax nigrogularis', group: 'Bird', priority: 'P2', evidence: 'Resident in the Arabian Gulf; EAD 2025 report records colonies.', confidence: 'Medium', method: 'Authorised drone RGB at approved altitude', photo: 'assets/media/stills/wildlife-cormorants.jpg', photoCredit: 'Scenario aerial still' },
+    { id: 'sp_arabian_oryx', common: 'Arabian oryx', scientific: 'Oryx leucoryx', group: 'Terrestrial mammal', priority: 'P1', evidence: 'Qasr Al Sarab Protected Area in Al Dhafra (EAD 2025).', confidence: 'High', method: 'Authorised drone RGB; thermal where valid', photo: 'assets/media/open/photo-sir-bani-yas-arabian-oryx.jpg', photoCredit: 'Losttraveller, CC BY-SA 3.0 (Sir Bani Yas, managed herd)', managed: true },
+    { id: 'sp_sand_gazelle', common: 'Arabian sand gazelle', scientific: 'Gazella marica', group: 'Terrestrial mammal', priority: 'P1', evidence: 'Al Houbara, Al Delfaweya and Barqa Al Suqoor factsheets.', confidence: 'High', method: 'Authorised drone RGB; camera traps', photo: null },
+    { id: 'sp_houbara', common: 'Houbara bustard', scientific: 'Chlamydotis macqueenii', group: 'Bird', priority: 'P1', evidence: 'Reintroduction programme at Al Houbara; Barqa Al Suqoor breeding site.', confidence: 'High', method: 'Authorised drone RGB; ground cameras', photo: null },
+    { id: 'sp_sand_cat', common: 'Sand cat', scientific: 'Felis margarita', group: 'Terrestrial mammal', priority: 'P1', evidence: 'Al Houbara and Al Delfaweya factsheets.', confidence: 'High', method: 'Night camera traps; thermal', photo: null },
+  ],
+
+  // Candidate sightings from authorised surveys. Boxes are drawn by the team on
+  // scenario stills; a person confirms the species, marks it unknown, or rejects it.
+  sightings: [
+    { id: 'sgt_001', title: 'Candidate dugong over seagrass', areaId: 'pa_marawah', missionId: 'msn_010', evidenceAssetId: 'ast_sgt001', sourceId: 'src_aerial_ai', sourceMode: 'synthetic',
+      eventTime: '2026-12-13T06:10:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'candidate_dugong', speciesId: 'sp_dugong', count: 1 }],
+      notes: 'Single animal grazing at the edge of a seagrass bed. Survey altitude kept high; no approach.' },
+    { id: 'sgt_002', title: 'Candidate Arabian oryx herd resting', areaId: 'pa_qasr_al_sarab', missionId: 'msn_011', evidenceAssetId: 'ast_sgt002', sourceId: 'src_aerial_ai', sourceMode: 'synthetic',
+      eventTime: '2026-12-13T05:40:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'candidate_arabian_oryx', speciesId: 'sp_arabian_oryx', count: 5 }],
+      notes: 'Five animals resting near the gravel edge. Count is from one frame; check for animals hidden in shade.' },
+    { id: 'sgt_003', title: 'Bird flock in flight over open water', areaId: 'pa_marawah', missionId: 'msn_010', evidenceAssetId: 'ast_sgt003', sourceId: 'src_aerial_ai', sourceMode: 'synthetic',
+      eventTime: '2026-12-13T06:25:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'bird_flock', speciesId: 'sp_socotra_cormorant', count: 22 }, { id: 'c2', regionRef: 'r2', label: 'bird_flock', speciesId: 'sp_socotra_cormorant', count: 14 }],
+      notes: 'Long line of dark seabirds low over the water. Species needs a closer look: shape fits cormorants.' },
+  ],
+
+  // Drone missions. Flights over protected areas need a permit before they can fly.
+  missions: [
+    { id: 'msn_010', ref: 'MSN-010', title: 'Dugong and seabird survey', uav: 'UAV-05', target: { kind: 'protected_area', id: 'pa_marawah' }, purpose: 'Biodiversity survey', status: 'COMPLETE',
+      permit: { ref: 'EAD permit (scenario) P-118', at: '2026-12-12T15:00:00+04:00', by: 'usr_controller' }, plannedAt: '2026-12-12T12:00:00+04:00', flownAt: '2026-12-13T06:00:00+04:00', completedAt: '2026-12-13T06:40:00+04:00', mode: 'replayed', outputs: ['sgt_001', 'sgt_003'] },
+    { id: 'msn_011', ref: 'MSN-011', title: 'Oryx count', uav: 'UAV-06', target: { kind: 'protected_area', id: 'pa_qasr_al_sarab' }, purpose: 'Biodiversity survey', status: 'COMPLETE',
+      permit: { ref: 'EAD permit (scenario) P-121', at: '2026-12-12T15:10:00+04:00', by: 'usr_controller' }, plannedAt: '2026-12-12T12:10:00+04:00', flownAt: '2026-12-13T05:30:00+04:00', completedAt: '2026-12-13T05:55:00+04:00', mode: 'replayed', outputs: ['sgt_002'] },
+    { id: 'msn_012', ref: 'MSN-012', title: 'Public beach litter survey', uav: 'UAV-01', target: { kind: 'zone', id: 'zn_mirfa_public_beach' }, purpose: 'Clean Coast survey', status: 'COMPLETE',
+      permit: null, plannedAt: '2026-12-13T05:00:00+04:00', flownAt: '2026-12-13T06:15:00+04:00', completedAt: '2026-12-13T06:35:00+04:00', mode: 'replayed', outputs: ['obs_001'] },
+    { id: 'msn_013', ref: 'MSN-013', title: 'East flats mangrove edge', uav: 'UAV-03', target: { kind: 'zone', id: 'zn_mirfa_east_flats' }, purpose: 'Clean Coast survey', status: 'COMPLETE',
+      permit: null, plannedAt: '2026-12-12T10:00:00+04:00', flownAt: '2026-12-12T12:20:00+04:00', completedAt: '2026-12-12T12:50:00+04:00', mode: 'replayed', outputs: ['obs_003'] },
+    { id: 'msn_014', ref: 'MSN-014', title: 'Nearshore Marine Watch pass', uav: 'UAV-04', target: { kind: 'zone', id: 'zn_mirfa_nearshore' }, purpose: 'Marine Watch', status: 'COMPLETE',
+      permit: null, plannedAt: '2026-12-13T06:00:00+04:00', flownAt: '2026-12-13T07:10:00+04:00', completedAt: '2026-12-13T07:28:00+04:00', mode: 'replayed', outputs: ['obs_005'] },
+    { id: 'msn_015', ref: 'MSN-015', title: 'Turtle nesting beach check', uav: 'UAV-05', target: { kind: 'protected_area', id: 'pa_marawah' }, purpose: 'Biodiversity survey', status: 'BLOCKED_PERMISSION',
+      permit: null, plannedAt: '2026-12-13T07:00:00+04:00', flownAt: null, completedAt: null, mode: null, outputs: [] },
   ],
 
   detections: [

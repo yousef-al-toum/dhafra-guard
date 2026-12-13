@@ -365,3 +365,34 @@ test('field depth: consent and category on reports, dated notes, workers move on
   s = run(s, { type: 'ADD_FIELD_NOTE', taskId, text: 'Track flooded at the north end, walking in.' });
   assert.equal(byId(s.tasks, taskId).notes.length, 1);
 });
+
+test('wildlife: sightings are reviewed by a person and keep region-level locations only', () => {
+  let s = as(fresh(), 'usr_lead_a');
+  let r = dispatch(s, { type: 'REVIEW_SIGHTING', sightingId: 'sgt_001', decision: 'confirm', speciesId: 'sp_dugong' }, { now: at() });
+  assert.equal(r.ok, false); // field crews cannot settle species
+  s = as(s, 'usr_reviewer');
+  s = run(s, { type: 'REVIEW_SIGHTING', sightingId: 'sgt_001', decision: 'confirm', speciesId: 'sp_dugong', count: 1 });
+  s = run(s, { type: 'REVIEW_SIGHTING', sightingId: 'sgt_003', decision: 'unknown', reason: 'Too far to tell cormorant from other seabirds' });
+  assert.equal(byId(s.sightings, 'sgt_001').status, 'RECORDED');
+  assert.equal(byId(s.sightings, 'sgt_003').review.speciesId, null);
+  for (const sg of s.sightings) assert.equal(sg.location, undefined, 'sightings carry no exact coordinates');
+  r = dispatch(s, { type: 'REVIEW_SIGHTING', sightingId: 'sgt_001', decision: 'not_wildlife', reason: 'again' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+});
+
+test('missions over protected areas stay blocked until a permit is recorded', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  s = run(s, { type: 'PLAN_MISSION', title: 'Gazelle count', uav: 'UAV-06', target: 'protected_area:pa_al_houbara', purpose: 'Biodiversity survey' });
+  const m = s.missions.at(-1);
+  assert.equal(m.status, 'BLOCKED_PERMISSION');
+  let r = dispatch(s, { type: 'ADVANCE_MISSION', missionId: m.id, to: 'FLOWN' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  r = dispatch(s, { type: 'RECORD_PERMIT', missionId: m.id, permitRef: 'P-200' }, { now: at() });
+  assert.equal(r.ok, false); // only the controller records permits
+  s = run(as(s, 'usr_controller'), { type: 'RECORD_PERMIT', missionId: m.id, permitRef: 'EAD P-200' });
+  s = run(s, { type: 'ADVANCE_MISSION', missionId: m.id, to: 'FLOWN' });
+  s = run(s, { type: 'ADVANCE_MISSION', missionId: m.id, to: 'COMPLETE' });
+  assert.equal(byId(s.missions, m.id).status, 'COMPLETE');
+  s = run(s, { type: 'PLAN_MISSION', title: 'Beach pass', uav: 'UAV-01', target: 'zone:zn_mirfa_public_beach' });
+  assert.equal(s.missions.at(-1).status, 'APPROVED');
+});

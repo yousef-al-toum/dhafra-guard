@@ -135,7 +135,8 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   s.session = { userId: 'usr_reviewer' };
   // Next free number after the scenario's own ids, so new records never collide.
   const after = (list, prefix) => 1 + Math.max(0, ...list.map((x) => Number(String(x.id).replace(prefix, '')) || 0));
-  s.counters = { case: 8, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1 };
+  s.counters = { case: 8, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1, mission: after(s.missions ?? [], 'msn_') };
+  s.missions ??= []; s.sightings ??= []; s.species ??= []; s.protectedAreas ??= [];
   for (const kase of s.cases) {
     if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
     if (kase.priorityConfirmedBy && !kase.dueAt) {
@@ -611,6 +612,77 @@ const HANDLERS = {
     const kase = byId(s.cases, task.caseId);
     const event = logEvent(s, now, user.id, 'QUANTITY_RECORDED', kase.id,
       `${kase.ref}: ${bags} bag${bags === 1 ? '' : 's'}${weightKg !== null ? `, ${weightKg} kg` : ''} (${a.method}).`);
+    return { ok: true, event };
+  },
+
+  /** A reviewer settles a wildlife sighting: confirm a species, mark it unknown, or reject it as not wildlife. */
+  REVIEW_SIGHTING(s, a, { now, user }) {
+    const g = guard(user, 'REVIEW_SIGHTING', s);
+    if (g) return g;
+    const sg = byId(s.sightings ?? [], a.sightingId);
+    if (!sg) return fail('NOT_FOUND', 'Sighting not found.');
+    if (sg.status !== 'NEW') return fail('STATE', 'This sighting was already reviewed.');
+    if (!['confirm', 'unknown', 'not_wildlife'].includes(a.decision)) return fail('VALIDATION', 'Unknown review decision.');
+    const sp = a.decision === 'confirm' ? byId(s.species ?? [], a.speciesId) : null;
+    if (a.decision === 'confirm' && !sp) return fail('VALIDATION', 'Choose the species from the register.');
+    if (a.decision !== 'confirm') {
+      const bad = requireText(a.reason, 3, 'Reason');
+      if (bad) return bad;
+    }
+    const count = a.count === undefined || a.count === '' ? null : Number(a.count);
+    if (count !== null && (!Number.isInteger(count) || count < 0 || count > 5000)) return fail('VALIDATION', 'Count must be a whole number.');
+    sg.review = { decision: a.decision, speciesId: sp?.id ?? null, count, countMethod: count === null ? null : 'counted_on_image', reason: (a.reason ?? '').trim() || null, by: user.id, at: now };
+    sg.status = a.decision === 'not_wildlife' ? 'REJECTED' : 'RECORDED';
+    const area = byId(s.protectedAreas ?? [], sg.areaId);
+    const what = a.decision === 'confirm' ? `${sp.common}${count !== null ? ` x${count}` : ''}` : a.decision === 'unknown' ? 'unknown animal' : 'not wildlife';
+    const event = logEvent(s, now, user.id, 'SIGHTING_REVIEWED', sg.id, `${sg.id}: recorded as ${what} in ${area?.name ?? 'a protected area'} (location kept at region level).`);
+    return { ok: true, event };
+  },
+
+  /** Plan a drone mission. Over a protected area it is blocked until a permit is recorded. */
+  PLAN_MISSION(s, a, { now, user }) {
+    const g = guard(user, 'PLAN_MISSION', s);
+    if (g) return g;
+    const bad = requireText(a.title, 4, 'Mission title');
+    if (bad) return bad;
+    const [kind, id] = String(a.target ?? '').split(':');
+    const target = kind === 'zone' ? byId(s.zones, id) : kind === 'protected_area' ? byId(s.protectedAreas ?? [], id) : null;
+    if (!target) return fail('VALIDATION', 'Choose where the drone will fly.');
+    if (!/^UAV-\d{2}$/.test(a.uav ?? '')) return fail('VALIDATION', 'Choose a drone.');
+    const n = s.counters.mission ?? 1;
+    const mid = nextId(s, 'mission', 'msn_', 3);
+    const protectedArea = kind === 'protected_area';
+    const m = { id: mid, ref: `MSN-${String(n).padStart(3, '0')}`, title: a.title.trim(), uav: a.uav, target: { kind, id }, purpose: a.purpose || 'Survey', status: protectedArea ? 'BLOCKED_PERMISSION' : 'APPROVED', permit: null, plannedAt: now, plannedBy: user.id, flownAt: null, completedAt: null, mode: null, outputs: [] };
+    s.missions.push(m);
+    const event = logEvent(s, now, user.id, 'MISSION_PLANNED', mid, `${m.ref} planned: ${m.title} (${a.uav}).${protectedArea ? ` Blocked until a permit is recorded: ${target.droneRule}` : ''}`);
+    return { ok: true, event, data: { missionId: mid } };
+  },
+
+  RECORD_PERMIT(s, a, { now, user }) {
+    const g = guard(user, 'RECORD_PERMIT', s);
+    if (g) return g;
+    const m = byId(s.missions ?? [], a.missionId);
+    if (!m) return fail('NOT_FOUND', 'Mission not found.');
+    if (m.status !== 'BLOCKED_PERMISSION') return fail('STATE', `${m.ref} does not need a permit.`);
+    const bad = requireText(a.permitRef, 4, 'Permit reference');
+    if (bad) return bad;
+    m.permit = { ref: a.permitRef.trim(), at: now, by: user.id };
+    m.status = 'APPROVED';
+    const event = logEvent(s, now, user.id, 'MISSION_PERMIT', m.id, `${m.ref}: permit ${m.permit.ref} recorded; mission approved.`);
+    return { ok: true, event };
+  },
+
+  ADVANCE_MISSION(s, a, { now, user }) {
+    const g = guard(user, 'PLAN_MISSION', s);
+    if (g) return g;
+    const m = byId(s.missions ?? [], a.missionId);
+    if (!m) return fail('NOT_FOUND', 'Mission not found.');
+    const next = { APPROVED: ['FLOWN', 'CANCELLED'], BLOCKED_PERMISSION: ['CANCELLED'], FLOWN: ['COMPLETE'] }[m.status] ?? [];
+    if (!next.includes(a.to)) return fail('STATE', `${m.ref} cannot move from ${m.status.toLowerCase().replace('_', ' ')} to ${String(a.to).toLowerCase()}.`, m.status === 'BLOCKED_PERMISSION' ? { suggestion: 'Record the permit first.' } : {});
+    m.status = a.to;
+    if (a.to === 'FLOWN') { m.flownAt = now; m.mode = 'replayed'; }
+    if (a.to === 'COMPLETE') m.completedAt = now;
+    const event = logEvent(s, now, user.id, 'MISSION_PROGRESS', m.id, `${m.ref}: ${a.to === 'FLOWN' ? 'flight recorded (scenario replay)' : a.to.toLowerCase()}.`);
     return { ok: true, event };
   },
 

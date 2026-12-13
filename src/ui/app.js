@@ -17,6 +17,7 @@ import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
 import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
+import { viewWildlife, missionsCard } from './wildlife.js';
 
 const ui = {
   caseFilter: 'open',
@@ -66,6 +67,7 @@ const ICON = {
   cases: '<path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3"/>',
   crews: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  wildlife: '<path d="M4 14c2-5 6-8 11-8 2 0 4 .6 5 1.6-1 .4-2 1.2-2.6 2.4-1.6 3.3-4.6 5.6-8.4 6.2L4 17z"/><path d="M9 17l-1 3M13 16l1 3"/><circle cx="16.5" cy="9" r=".8"/>',
   sources: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   aerial: '<path d="M4 7l4-3 4 3 4-3 4 3"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="12" cy="15" r="2.5"/>',
@@ -75,7 +77,7 @@ const ICON = {
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics' };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 function renderShell(s) {
@@ -90,6 +92,7 @@ function renderShell(s) {
     ${item('overview', 'Overview')}
     ${item('aerial', 'Aerial operations')}
     ${item('observations', 'Detections', c.review, c.review > 0)}
+    ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('map', 'Map')}
     ${item('analytics', 'Analytics')}
     <div class="nav-section">Act</div>
@@ -263,7 +266,8 @@ function viewAerial(s) {
           <div class="rail">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id);
             return html`<a href="#/aerial" data-feed="${o.id}" aria-current="${o.id === sel?.id}">${a?.src ? html`<img src="${a.src}" alt="">` : html`<span></span>`}<span><div class="t">${o.title}</div><div class="m">${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${detectionsOf(s, o.id).length} regions</span></div></span></a>`; })}</div></div>
       </div>
-    </div>`;
+    </div>
+    ${missionsCard(s, currentUser(s))}`;
 }
 
 function viewTwin() {
@@ -642,7 +646,7 @@ function render() {
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
@@ -733,6 +737,32 @@ async function onAction(btn) {
     if (m) Object.assign(action, { coordinates: [Number(m[2]), Number(m[1])], precision: 'reported_by_caller', uncertaintyM: 100 });
     const r = act(action);
     if (reportResult(r, `Logged ${r.data?.observationId}.`)) go(`#/observations/${r.data.observationId}`);
+  } else if (a === 'sighting-confirm' || a === 'sighting-unknown' || a === 'sighting-reject') {
+    const sg = byId(s.sightings, id);
+    const first = sg.candidates[0];
+    const confirm = a === 'sighting-confirm';
+    const fields = confirm ? [
+      { name: 'speciesId', label: 'Species', type: 'select', value: first?.speciesId ?? s.species[0].id, options: s.species.map((sp) => ({ value: sp.id, label: `${sp.common} (${sp.scientific})`, group: sp.group })) },
+      { name: 'count', label: 'Count on this frame', type: 'number', value: String(sg.candidates.reduce((n, c) => n + (c.count ?? 0), 0)) },
+    ] : [
+      { name: 'reason', label: a === 'sighting-unknown' ? 'Why can the species not be told?' : 'What is it instead?', type: 'textarea', min: 3, hint: a === 'sighting-unknown' ? 'For example: too far, motion blur, only part of the animal visible.' : 'For example: rock, debris, shadow, boat.' },
+      ...(a === 'sighting-unknown' ? [{ name: 'count', label: 'Count (if clear)', type: 'number', value: '' }] : []),
+    ];
+    const v = await formDialog({ title: confirm ? 'Confirm species' : a === 'sighting-unknown' ? 'Record as unknown animal' : 'Not wildlife', fields, submitLabel: confirm ? 'Confirm and record' : 'Save' });
+    if (v) reportResult(act({ type: 'REVIEW_SIGHTING', sightingId: id, decision: confirm ? 'confirm' : a === 'sighting-unknown' ? 'unknown' : 'not_wildlife', ...v }), 'Sighting recorded at region level.');
+  } else if (a === 'plan-mission') {
+    const targets = [...s.zones.map((z) => ({ value: `zone:${z.id}`, label: z.name, group: 'Clean Coast zones' })), ...s.protectedAreas.map((p) => ({ value: `protected_area:${p.id}`, label: `${p.name} (permit needed)`, group: 'Protected areas' }))];
+    const v = await formDialog({ title: 'Plan a drone mission', intro: 'Missions over protected areas are blocked until the controller records a permit.', fields: [
+      { name: 'title', label: 'Mission', min: 4, placeholder: 'For example: Morning beach survey' },
+      { name: 'target', label: 'Where', type: 'select', value: targets[0].value, options: targets },
+      { name: 'uav', label: 'Drone', type: 'select', value: 'UAV-01', options: ['UAV-01', 'UAV-02', 'UAV-03', 'UAV-04', 'UAV-05', 'UAV-06'].map((u) => ({ value: u, label: u })) },
+      { name: 'purpose', label: 'Purpose', type: 'select', value: 'Clean Coast survey', options: ['Clean Coast survey', 'Marine Watch', 'Biodiversity survey', 'Drone re-check'].map((x) => ({ value: x, label: x })) }], submitLabel: 'Plan mission' });
+    if (v) { const r = act({ type: 'PLAN_MISSION', ...v }); reportResult(r, r.ok && getState().missions.at(-1).status === 'BLOCKED_PERMISSION' ? 'Mission planned. It is blocked until a permit is recorded.' : 'Mission planned and approved.'); }
+  } else if (a === 'mission-permit') {
+    const v = await formDialog({ title: 'Record flight permit', intro: 'Enter the permit issued by EAD and the concerned authorities for this flight.', fields: [{ name: 'permitRef', label: 'Permit reference', min: 4 }], submitLabel: 'Record permit' });
+    if (v) reportResult(act({ type: 'RECORD_PERMIT', missionId: id, permitRef: v.permitRef }), 'Permit recorded. The mission is approved.');
+  } else if (a === 'mission-advance') {
+    reportResult(act({ type: 'ADVANCE_MISSION', missionId: id, to: btn.dataset.to }), 'Mission updated.');
   } else if (a === 'export-csv') {
     const blob = new Blob([casesCsv(s)], { type: 'text/csv' });
     const link = document.createElement('a');
