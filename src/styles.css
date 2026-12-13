@@ -657,3 +657,8 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .how-n { width: 26px; height: 26px; border-radius: 50%; background: #155A43; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
 .how-go { font-size: 12px; font-weight: 700; color: #155A43; margin-top: 4px; }
 .how-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+.drift-map { position: relative; height: 300px; border-radius: 12px; overflow: hidden; }
+.dgmap-svg .drift { fill: none; stroke: #6C5CE0; stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.dgmap-svg .spread { fill: rgba(60,58,44,.22); stroke: #6C5CE0; stroke-width: 1.5; }
+.drift-slide { display: grid; gap: 4px; margin-top: 10px; font-size: 12.5px; } .drift-slide input { width: 100%; accent-color: #6C5CE0; }
+.drift-info { font-size: 13px; margin-top: 6px; } .drift-info .warn { color: #A3221D; font-weight: 600; } .drift-info .ok { color: #155A43; font-weight: 600; }

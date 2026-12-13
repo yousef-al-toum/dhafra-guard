@@ -21,6 +21,7 @@ import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet } from './fleet.js';
 import { viewSensors } from './sensors.js';
 import { viewHow } from './how.js';
+import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
@@ -43,6 +44,7 @@ let mapInstance = null;
 
 const MIRFA_CENTER = [53.470, 24.108];
 let locMapInstance = null;
+let driftInstance = null;
 
 /** Close-up map of one capture point with its uncertainty circle. */
 function mountLocationMap(el) {
@@ -434,6 +436,7 @@ function viewObservations(s, id) {
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
         <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
+        ${sheenObs ? driftCard(obs) : ''}
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
           <dt>Reported by</dt><dd>${obs.reportedBy}${obs.category ? html` <span class="muted small">· ${REPORT_CATEGORIES[obs.category]?.label ?? obs.category}</span>` : ''}${obs.consent ? html` <span class="chip plain" title="${obs.consent.text}">Consent given</span>` : ''}</dd>
@@ -553,7 +556,7 @@ function viewCase(s, id) {
       <li class="chain-step ${k.verification ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Lab result</span><em>Accredited lab</em></div>
         ${k.verification ? html`<div class="lab-result ${k.outcome}"><strong>${LAB[k.outcome] ?? humanise(k.outcome)}</strong><span>${k.verification.note || ''}</span></div>`
           : html`<div class="chain-empty"><strong>Result pending</strong><span>${task?.samples ? 'Record the lab result to close the case.' : 'Comes after the samples reach the lab.'}</span></div>`}</li>
-    </ol></div></div>` : null;
+    </ol></div></div>${driftCard(primaryObs)}` : null;
 
   const priority = html`<div class="card"><div class="card-h"><h3>Priority</h3><span class="meta">${p.method} · computed ${fmtTime(p.computedAt)}</span></div><div class="card-b">
     <div class="score"><span class="n">${p.score}</span><span class="muted">/ 100</span>${bandChip(p)}</div>
@@ -708,6 +711,9 @@ function render() {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect });
   }
   if (view === 'aerial') startTracks();
+  if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
+  const dEl = $('#driftMap');
+  if (dEl) driftInstance = mountDrift(dEl);
   const locEl = $('#locMap');
   if (locEl) locMapInstance = mountLocationMap(locEl);
   document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;

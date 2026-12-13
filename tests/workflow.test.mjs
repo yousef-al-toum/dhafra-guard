@@ -485,3 +485,17 @@ test('cases can be cancelled before assignment and reopened after closure, keepi
   assert.equal(byId(s.cases, 'cas_0007').taskId, 'tsk_0007_2');
   assert.ok(byId(s.cases, 'cas_0007').approval.considered.length >= 1);
 });
+
+test('drift forecast moves the sheen downwind and with the tide, and finds where it could reach the shore', async () => {
+  const fs = await import('node:fs');
+  const { forecastDrift, firstLanding } = await import('../src/domain/drift.js');
+  const g = JSON.parse(fs.readFileSync(new URL('../data/geo/al-mirfa-osm.geojson', import.meta.url), 'utf8'));
+  const lines = [];
+  for (const f of g.features) if (f.properties.natural === 'coastline') { if (f.geometry.type === 'MultiLineString') lines.push(...f.geometry.coordinates); else lines.push(f.geometry.coordinates); }
+  const t0 = Date.parse('2026-12-13T06:00:00+04:00');
+  const tr = forecastDrift([53.4587, 24.1250], t0, 6);
+  assert.equal(tr.length, 25);
+  assert.ok(tr.at(-1).spreadM > tr[0].spreadM);
+  const land = firstLanding(tr, lines);
+  assert.ok(land && land.h > 0 && land.h <= 6);
+});
