@@ -621,12 +621,24 @@ function viewCrews(s) {
 
 // ----- sources -----
 
+// Licensed real photos and satellite tiles of Al Dhafra (assets/media/open/MANIFEST.json).
+let openMedia = null;
+fetch('assets/media/open/MANIFEST.json').then((r) => r.json()).then((m) => { openMedia = m; if (route().view === 'sources') render(); }).catch(() => { openMedia = []; });
+
+function realPlaces() {
+  if (!openMedia) return html`<div class="small muted">Loading the photo library…</div>`;
+  const local = openMedia.filter((m) => (m.kind === 'photo' || m.kind === 'satellite') && !/Abu Dhabi \(|Red Sea/.test(m.place));
+  return html`<div class="real-grid">${local.map((m) => html`<figure class="real"><a href="assets/media/open/${m.file}" target="_blank" rel="noopener"><img src="assets/media/open/${m.file}" alt="${m.title}" loading="lazy"></a>
+    <figcaption><b>${m.place}</b><span>${m.title}</span><em>${m.kind === 'satellite' ? 'Sentinel-2 cloudless 2016 (EOX), ' : ''}${m.author ? `${m.author}, ` : ''}${m.licence}${m.place.includes('Sir Bani Yas') && /oryx/i.test(m.title) ? ' · managed herd' : ''}</em></figcaption></figure>`)}</div>`;
+}
+
 function viewSources(s) {
   const usage = (id) => s.observations.filter((o) => o.sourceId === id).length + s.assets.filter((a) => a.sourceId === id).length;
   return html`<div class="page-head"><div><h1>Sources & data modes</h1><div class="sub">What each piece of data is, where it came from, and how far to trust it.</div></div></div>
     <div class="card" style="margin-bottom:14px"><table class="grid"><thead><tr><th>Source</th><th>Mode</th><th>Provider</th><th>Licence</th><th>Used by</th><th>Note</th></tr></thead><tbody>
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Real Al Dhafra, in licensed photos and satellite views</h3><span class="meta">Real places, not scenario imagery. Each keeps its own licence.</span></div><div class="card-b">${realPlaces()}</div></div>
     <div class="card"><div class="card-h"><h3>Data modes used in Dhafra Guard</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:170px 1fr">
       ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.'], ['illustrative_overlay', 'Placed by the demo team on a synthetic scene to show the workflow; not a detection.']]
         .map(([m, d]) => html`<dt>${modeChip(m)}</dt><dd>${d}</dd>`)}
