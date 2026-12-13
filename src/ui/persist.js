@@ -103,7 +103,10 @@ export function reset() {
   save();
   emit();
   outbox.length = 0;
-  if (sync.mode !== 'local') put(true);
+  if (sync.mode !== 'local') {
+    forceNext = true; // the reset goes out first, through the same queue as later actions
+    flush();
+  }
 }
 
 // ---------------- shared state service ----------------
@@ -113,6 +116,7 @@ const sync = { mode: 'connecting', rev: 0, lastOk: null };
 const outbox = [];
 const syncListeners = new Set();
 let flushing = null;
+let forceNext = false;
 
 /** 'connecting' | 'shared' (all devices on one copy) | 'offline' (service lost, retrying) | 'local' (no service). */
 export const getSync = () => ({ ...sync, pending: outbox.length });
@@ -146,12 +150,16 @@ function flush() {
   if (flushing) return flushing;
   flushing = (async () => {
     try {
-      for (let attempt = 0; outbox.length && attempt < 5; attempt++) {
-        const { status, payload } = await put();
+      for (let attempt = 0; (outbox.length || forceNext) && attempt < 5; attempt++) {
+        const sent = outbox.length;
+        const { status, payload } = await put(forceNext);
         if (status === 200) {
-          outbox.length = 0;
+          // Actions taken while this request was in flight stay queued for the next round.
+          outbox.splice(0, sent);
+          forceNext = false;
           setSync({ mode: 'shared', rev: payload.rev, lastOk: Date.now() });
-          break;
+          if (!outbox.length) break;
+          continue;
         }
         if (status !== 409 || !isUsable(payload.state)) throw new Error(`sync ${status}`);
         // Someone else changed the state first: rebase our actions on theirs.
@@ -173,10 +181,11 @@ function flush() {
       }
     } catch {
       setSync({ mode: 'offline' });
-      setTimeout(() => { flushing = null; if (outbox.length) flush(); }, 3000);
+      setTimeout(() => { flushing = null; if (outbox.length || forceNext) flush(); }, 3000);
       return;
     }
     flushing = null;
+    if (outbox.length || forceNext) flush();
   })();
   return flushing;
 }
@@ -194,7 +203,7 @@ async function poll() {
         if (r.status === 200) sync.rev = r.payload.rev;
         continue;
       }
-      if (rev <= sync.rev) {
+      if (rev <= sync.rev || outbox.length || forceNext) {
         await new Promise((r) => setTimeout(r, 1000)); // nothing new; never spin
         continue;
       }

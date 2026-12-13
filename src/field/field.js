@@ -4,7 +4,7 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback } from '../ui/components.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
 import { byId, currentUser } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
@@ -367,7 +367,7 @@ function viewTask(s, id) {
           <div class="fx-meta">Boxes show reviewed litter. ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
         <figure><figcaption><span class="fx-tag after">After</span>${after.length ? `${after.length} item${after.length === 1 ? '' : 's'} added` : 'No after photo yet'}</figcaption>
           ${after.length ? html`<div class="fx-thumbs">${after.map((a) => html`<div class="fx-after"><div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${media(a)}</div></div>
-            <span class="fx-meta">${classLabel(a.assetClass)} · ${fmtTime(a.capturedAt)}</span></div>`)}</div>`
+            <span class="fx-meta">${classLabel(a.assetClass)} · ${fmtTime(a.capturedAt)}</span>${placeLine(a) ? html`<span class="fx-place ${placeLine(a).tone}">${icon('pin', 'sm')}${placeLine(a).text}</span>` : ''}</div>`)}</div>`
             : html`<div class="fx-placeholder">${icon('camera')}<span>${mineCrew ? 'Add an after photo once the crew has arrived on site.' : 'No after evidence yet.'}</span></div>`}
         </figure>
       </div>
@@ -587,10 +587,13 @@ async function onChange(e) {
     toast(`Now acting as ${currentUser(getState()).name}.`);
   } else if (t.id === 'photo' && t.files?.[0]) {
     busy = true;
-    toast('Compressing photo…', { ms: 1500 });
+    toast('Saving photo and its location…', { ms: 1800 });
     try {
-      const upload = await compressImage(t.files[0]);
-      reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: t.dataset.task, upload }), 'After photo added.');
+      const [upload, fix] = await Promise.all([compressImage(t.files[0]), getPosition()]);
+      const position = fix ? { coordinates: fix.coordinates, accuracyM: fix.uncertaintyM, source: 'gps' } : null;
+      const r = act({ type: 'ADD_FIELD_EVIDENCE', taskId: t.dataset.task, upload, position });
+      const place = r.ok ? placeLine(getState().assets.find((x) => x.id === r.data.assetId)) : null;
+      reportResult(r, place ? `After photo added. ${place.text}.` : 'After photo added.');
     } catch (err) {
       toast(err.message, { error: true });
     } finally {

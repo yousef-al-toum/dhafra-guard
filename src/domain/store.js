@@ -10,6 +10,16 @@ import { computePriority } from './priority.js';
 import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
 import { distanceM, isValidLonLat } from './geo.js';
 
+/** Where a field photo was taken, compared with the site it is evidence for. */
+export function placeOfCapture(pos, site, siteUncertaintyM = 0) {
+  if (!pos || !isValidLonLat(pos.coordinates)) return { source: 'none', coordinates: null, accuracyM: null, distanceM: null, farFromSite: null };
+  const d = Array.isArray(site) ? Math.round(distanceM(pos.coordinates, site)) : null;
+  const limit = Math.max(150, siteUncertaintyM + (pos.accuracyM ?? 0) + 50);
+  return { source: pos.source ?? 'gps', coordinates: pos.coordinates, accuracyM: pos.accuracyM ?? null, distanceM: d, farFromSite: d === null ? null : d > limit };
+}
+
+const placeSummary = (p) => p.source === 'none' ? 'location not shared' : p.farFromSite ? `taken ${p.distanceM >= 1000 ? `${(p.distanceM / 1000).toFixed(1)} km` : `${p.distanceM} m`} from the site, needs a check` : `taken ${p.distanceM} m from the site`;
+
 export const DUPLICATE_RADIUS_M = 150;
 export const MAX_UPLOAD_BYTES = 900_000;
 export const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -464,13 +474,19 @@ const HANDLERS = {
     if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
     if (!['arrived', 'in_progress'].includes(task.status)) return fail('STATE', 'After evidence can be added once the crew has arrived.');
     const assetId = nextId(s, 'asset', 'ast_after_');
+    const siteObs = byId(s.observations, byId(s.cases, task.caseId)?.observationIds[0]);
+    const site = siteObs?.location?.coordinates;
+    const siteUnc = siteObs?.location?.uncertaintyM ?? 0;
+    let place = null;
     if (a.upload) {
       const v = validateUpload(a.upload);
       if (v) return v;
+      place = placeOfCapture(a.position, site, siteUnc);
       s.assets.push({
         id: assetId, kind: 'upload', sourceId: 'src_field_upload', assetClass: 'TEAM_CAPTURED',
         mime: a.upload.mime, bytes: a.upload.bytes, width: a.upload.width, height: a.upload.height,
         dataUrl: a.upload.dataUrl, capturedAt: now, uploadedBy: user.id, caption: 'After photo uploaded by the field crew.',
+        place,
       });
     } else if (a.syntheticAfterOf) {
       // Demo path for testers without a camera: the same synthetic scene with debris removed.
@@ -480,7 +496,11 @@ const HANDLERS = {
       if (before?.kind === 'aerial_image' && (before.phoneAfterSrc || before.afterSrc)) {
         // Scenario phone shot: the crew lead photographs the cleaned site at ground level.
         const phone = Boolean(before.phoneAfterSrc);
+        // Scenario stand-in for the phone's GPS fix: a few metres from the reported spot.
+        const fix = site ? { coordinates: [site[0] + 0.00009, site[1] + 0.00006], accuracyM: 6, source: 'scenario' } : null;
+        place = placeOfCapture(fix, site, siteUnc);
         s.assets.push({
+          place,
           id: assetId, kind: 'aerial_image', sourceId: before.sourceId, assetClass: phone ? 'CREW_PHONE_SCENARIO' : before.assetClass,
           src: phone ? before.phoneAfterSrc : before.afterSrc, width: 1376, height: 768, regions: [],
           caption: phone ? 'Crew phone photo after clean-up, taken at ground level.' : 'Reference after image.',
@@ -489,7 +509,7 @@ const HANDLERS = {
         });
         task.afterAssetIds.push(assetId);
         const k = byId(s.cases, task.caseId);
-        const ev = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', k.id, `${k.ref}: ${phone ? 'crew phone photo of the cleaned site added (ground level)' : 'after evidence added (reference image)'}.`);
+        const ev = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', k.id, `${k.ref}: ${phone ? `crew phone photo of the cleaned site added (ground level, ${placeSummary(place)})` : 'after evidence added (reference image)'}.`);
         return { ok: true, event: ev, data: { assetId } };
       }
       if (!before?.scene) return fail('STATE', 'No reference after image for this site. Upload a photo instead.');
@@ -503,7 +523,7 @@ const HANDLERS = {
     task.afterAssetIds.push(assetId);
     const kase = byId(s.cases, task.caseId);
     const event = logEvent(s, now, user.id, 'AFTER_EVIDENCE_ADDED', kase.id,
-      `${kase.ref}: after evidence added (${a.upload ? 'uploaded photo' : 'synthetic demo scene'}).`);
+      `${kase.ref}: after evidence added (${a.upload ? `uploaded photo, ${placeSummary(place)}` : 'synthetic demo scene'}).`);
     return { ok: true, event, data: { assetId } };
   },
 

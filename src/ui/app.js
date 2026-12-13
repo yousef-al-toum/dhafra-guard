@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, placeLine,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -458,7 +458,7 @@ function viewCase(s, id) {
         <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}</figure>
         <div class="chain-how"><a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> · reviewed regions shown</div></li>
       <li class="chain-step ${phone ? 'done' : ''}"><div class="chain-h"><b>2</b><span>Crew photo after clean-up</span><em>Phone · ground level</em></div>
-        ${phone ? shot(phone, phone.kind === 'upload' ? 'Field photo' : ASSET_CLASS_LABEL[phone.assetClass] ?? 'After photo', `${byId(s.users, phone.uploadedBy)?.name ?? 'Crew'} · ${crew?.name ?? ''}${task?.quantity ? ` · ${task.quantity.bags} bags` : ''}`)
+        ${phone ? html`${shot(phone, phone.kind === 'upload' ? 'Field photo' : ASSET_CLASS_LABEL[phone.assetClass] ?? 'After photo', `${byId(s.users, phone.uploadedBy)?.name ?? 'Crew'} · ${crew?.name ?? ''}${task?.quantity ? ` · ${task.quantity.bags} bags` : ''}`)}${placeLine(phone) ? html`<div class="place-line ${placeLine(phone).tone}">${placeLine(phone).text}</div>` : ''}`
           : pending('Waiting for the crew', 'The crew lead adds a phone photo from the field app.')}</li>
       <li class="chain-step ${recheck ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Drone re-check</span><em>${recheck?.feed ?? 'Aerial'} · same angle as step 1</em></div>
         ${recheck ? shot(recheck, 'Drone re-check', 'Compare with step 1: same frame, cleaned shoreline')

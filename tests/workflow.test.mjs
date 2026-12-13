@@ -270,3 +270,19 @@ test('evidence chain: crew phone photo, then a drone re-check, both kept at clos
   s = run(s, { type: 'VERIFY_CLOSE', caseId: 'cas_0007', outcome: 'cleared', note: 'Phone and drone agree' });
   assert.deepEqual(byId(s.cases, 'cas_0007').verification.evidenceAssetIds, [phone.id, re.id]);
 });
+
+test('crew photos record where they were taken and flag ones far from the site', () => {
+  let s = as(fresh(), 'usr_lead_b');
+  for (const to of ['accepted', 'en_route', 'arrived']) s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to });
+  const site = byId(s.observations, 'obs_003').location.coordinates;
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId: 'tsk_0007', upload: PNG, position: { coordinates: [site[0] + 0.0002, site[1]], accuracyM: 5 } });
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId: 'tsk_0007', upload: PNG, position: { coordinates: [site[0] + 0.05, site[1]], accuracyM: 5 } });
+  s = run(s, { type: 'ADD_FIELD_EVIDENCE', taskId: 'tsk_0007', upload: PNG });
+  const [near, far, none] = byId(s.tasks, 'tsk_0007').afterAssetIds.map((id) => byId(s.assets, id).place);
+  assert.equal(near.farFromSite, false);
+  assert.ok(near.distanceM > 10 && near.distanceM < 40);
+  assert.equal(far.farFromSite, true);
+  assert.ok(far.distanceM > 4000);
+  assert.equal(none.source, 'none');
+  assert.match(s.activity.at(-2).summary, /needs a check/);
+});

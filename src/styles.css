@@ -488,3 +488,6 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 .media-missing { visibility: hidden; }
 .missing-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #6B746F;
   background: repeating-linear-gradient(135deg, #EEEBE3 0 10px, #E6E2D8 10px 20px); border-radius: inherit; }
+
+.place-line { font-size: 12px; font-weight: 600; margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: #EEF4F0; color: #155A43; }
+.place-line.warn { background: #FBF0DC; color: #7A4B00; }

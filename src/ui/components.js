@@ -362,3 +362,14 @@ export function bindMediaFallback(root = document) {
     }
   }, true);
 }
+
+/** One line on where a field photo was taken: { text, tone } with tone '', 'ok' or 'warn'. */
+export function placeLine(asset) {
+  const p = asset?.place;
+  if (!p) return null;
+  if (p.source === 'none') return { text: 'Location not shared by the phone', tone: 'warn' };
+  const dist = p.distanceM >= 1000 ? `${(p.distanceM / 1000).toFixed(1)} km` : `${p.distanceM} m`;
+  const acc = p.accuracyM ? ` · GPS ±${p.accuracyM} m` : '';
+  if (p.farFromSite) return { text: `Taken ${dist} from the site${acc}. Check before closing.`, tone: 'warn' };
+  return { text: `Taken ${dist} from the site${acc}`, tone: 'ok' };
+}
