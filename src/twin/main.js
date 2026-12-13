@@ -120,7 +120,7 @@ async function start() {
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   const software = /swiftshader|llvmpipe|software|basic render/i.test(gpuName);
-  const quality = params.get('quality') === 'low' || software ? 0.55 : 1;
+  const quality = params.get('quality') === 'high' ? 1 : params.get('quality') === 'low' || software ? 0.55 : 1; // ?quality=high forces full detail
 
   // ---------- data and textures (in parallel) ----------
   const texLoader = new THREE.TextureLoader();
