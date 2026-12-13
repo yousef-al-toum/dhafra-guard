@@ -1,0 +1,85 @@
+/* Dhafra Guard brand tokens. Environmental green direction on a light,
+   official, calm canvas (CANON 45). Geometric display type. See docs/BRAND.md.
+   The --dg-navy-* names are legacy aliases kept so older rules still resolve;
+   they hold the GREEN scale now. Prefer --dg-green-* in new code. */
+@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url('../../vendor/fonts/poppins/poppins-400.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url('../../vendor/fonts/poppins/poppins-500.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../../vendor/fonts/poppins/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../../vendor/fonts/poppins/poppins-700.woff2') format('woff2'); }
+
+:root {
+  /* Core palette */
+  --dg-green-900: #06140F; --dg-navy-900: var(--dg-green-900);
+  --dg-green-800: #0F4433;  /* primary: Dhafra green */ --dg-navy-800: var(--dg-green-800);
+  --dg-green-700: #155A43; --dg-navy-700: var(--dg-green-700);
+  --dg-green-600: #1D7354; --dg-navy-600: var(--dg-green-600);
+  --dg-green-400: #5F9A82; --dg-navy-400: #75817A;
+  --dg-green-200: #BCD5C8; --dg-navy-200: var(--dg-green-200);
+  --dg-green-100: #E4EFE8; --dg-navy-100: var(--dg-green-100);
+  --dg-amber-600: #A97F33;
+  --dg-amber-500: #C49A4A;  /* accent: sand gold */
+  --dg-amber-100: #F4EBDA;
+  --dg-amber-ink: #7A5718;  /* gold for text on light (AA) */
+  --dg-cream: #F4F3EE;      /* page */
+  --dg-paper: #FAFAF7;
+  --dg-white: #FFFFFF;
+  --dg-sand-200: #EAE7DE;
+  --dg-sand-300: #DDD5C3;
+  --dg-sea-600: #0F6E7E;    /* water, digital twin */
+  --dg-sea-400: #3FA7B5;
+  --dg-sea-100: #DDF0F2;
+
+  /* Semantic */
+  --dg-ok: #2E7D5B;   --dg-ok-bg: #E3F1EA;
+  --dg-warn: #B86E0E; --dg-warn-bg: #FBEBD3;
+  --dg-crit: #B93A2A; --dg-crit-bg: #F7E2DE;
+  --dg-info: #2A4FA8; --dg-info-bg: #E4E9F6;
+
+  /* Light surface roles (desktop console, field app) */
+  --bg: var(--dg-cream);
+  --surface: var(--dg-white);
+  --surface-2: var(--dg-paper);
+  --ink: #16241E;
+  --ink-2: #44524B;
+  --ink-3: #75817A;
+  --line: #E4E2DA;
+  --line-2: #D3D0C5;
+  --accent: var(--dg-navy-800);
+  --accent-2: var(--dg-amber-500);
+  --focus: #1D7354;
+
+  /* Type */
+  --font-display: 'Poppins', 'Segoe UI Variable Display', 'SF Pro Display', system-ui, sans-serif;
+  --font-ui: 'Segoe UI Variable Text', 'SF Pro Text', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Cascadia Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --fs-xs: 11px; --fs-sm: 12.5px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 26px; --fs-3xl: 34px; --fs-4xl: 48px;
+
+  /* Shape and depth */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+  --sh-1: 0 1px 2px rgba(22,36,30,.05);
+  --sh-2: 0 6px 18px -8px rgba(22,36,30,.16), 0 1px 2px rgba(22,36,30,.05);
+  --sh-3: 0 24px 48px -18px rgba(22,36,30,.26), 0 2px 6px rgba(22,36,30,.08);
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+}
+
+/* Dark roles for the operations wall and drone feeds */
+.theme-dark {
+  --bg: var(--dg-navy-900);
+  --surface: #0B1F18;
+  --surface-2: #0F281F;
+  --ink: #EEF3EF;
+  --ink-2: #BCCAC2;
+  --ink-3: #82938A;
+  --line: rgba(188,213,200,.13);
+  --line-2: rgba(188,213,200,.22);
+  --accent: var(--dg-amber-500);
+}
+
+/* Detection overlay colours, shared by every surface */
+:root {
+  --det-litter: #E8B04F;     /* litter / debris */
+  --det-net: #E86A4A;        /* nets, hazardous */
+  --det-organic: #7CC4A4;    /* seaweed, organic */
+  --det-human: #FFFFFF;      /* human annotation */
+}

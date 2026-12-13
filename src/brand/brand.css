@@ -1,0 +1,28 @@
+/* Shared brand components: lockup, provenance chip, detection overlay boxes. */
+.dg-lockup { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.dg-lockup-text { display: flex; flex-direction: column; line-height: 1.05; }
+.dg-wordmark { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .14em; color: var(--dg-navy-800); white-space: nowrap; }
+.dg-tagline { white-space: nowrap; font-family: var(--font-ui); font-size: 9.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--ink-3); margin-top: 3px; }
+.dg-lockup--light .dg-wordmark { color: #F4F3EE; }
+.dg-lockup--light .dg-tagline { color: var(--dg-navy-200); }
+
+/* Quiet provenance chip (CANON 32): small, never a banner. */
+.prov { display: inline-flex; align-items: center; gap: 5px; font: 500 10px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
+  padding: 3px 6px; border-radius: 4px; color: var(--ink-3); background: color-mix(in srgb, var(--ink-3) 10%, transparent); border: 1px solid color-mix(in srgb, var(--ink-3) 22%, transparent); }
+.prov::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
+
+/* Detection box: L-corner brackets, label tab, no confidence numbers unless measured. */
+.det { position: absolute; pointer-events: auto; --c: var(--det-litter); }
+.det .bx { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); background: color-mix(in srgb, var(--c) 7%, transparent); border-radius: 2px; }
+.det .k { position: absolute; width: 10px; height: 10px; border: 0 solid var(--c); }
+.det .k.tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
+.det .k.tr { right: -1px; top: -1px; border-right-width: 2px; border-top-width: 2px; }
+.det .k.bl { left: -1px; bottom: -1px; border-left-width: 2px; border-bottom-width: 2px; }
+.det .k.br { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
+.det .lab { position: absolute; left: -1px; bottom: calc(100% + 3px); white-space: nowrap; font: 600 9.5px/1 var(--font-mono); letter-spacing: .04em;
+  padding: 3px 5px; border-radius: 3px; color: #0F4433; background: var(--c); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.det.net { --c: var(--det-net); } .det.organic { --c: var(--det-organic); } .det.human { --c: var(--det-human); }
+.det.focus .bx { background: color-mix(in srgb, var(--c) 16%, transparent); }
+.det.focus .k { animation: detPulse 1.4s ease-in-out infinite; }
+@keyframes detPulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .det.focus .k { animation: none; } }
