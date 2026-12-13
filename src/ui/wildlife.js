@@ -23,6 +23,18 @@ function sightingViewer(s, sg) {
     ${asset?.video ? html`<details class="survey-clip"><summary>Play the survey clip (${asset.feed})</summary><video src="${asset.video}" poster="${asset.video.replace('.mp4', '.jpg')}" controls muted loop playsinline preload="none"></video></details>` : ''}`;
 }
 
+const sv = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const EYE = sv('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+const PAW = sv('<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.5" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M8 17c0-3 1.8-5 4-5s4 2 4 5c0 1.5-1.5 2.5-4 2.5S8 18.5 8 17z"/>');
+const LEAF = sv('<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/>');
+const SHIELD = sv('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>');
+const GROUP_ICON = {
+  'Marine reptile': '<path d="M12 5c3.5 0 6 2.8 6 6.5S15.5 18 12 18s-6-2.8-6-6.5S8.5 5 12 5z"/><path d="M12 5V3M7 8L4.5 6.5M17 8l2.5-1.5M7 15l-2.5 1.5M17 15l2.5 1.5M12 18v2.5M9 9.5l3 2 3-2M12 11.5V15"/>',
+  'Marine mammal': '<path d="M3 13c3-4 8-5 13-3l4-3-1 5c0 3-4 5-9 5-3 0-5-1.5-7-4z"/><circle cx="15" cy="11.5" r=".6"/>',
+  'Terrestrial mammal': '<path d="M5 4l3 4h8l3-4v8c0 4-3 7-7 7s-7-3-7-7z"/><circle cx="9.5" cy="12" r=".7"/><circle cx="14.5" cy="12" r=".7"/><path d="M11 15h2l-1 1z"/>',
+  Bird: '<path d="M3 12c4-1 6-4 9-4 2 0 3 1 4 2l5-1-3 3c0 4-3 6-7 6-3 0-6-2-8-6z"/>',
+};
+
 export function viewWildlife(s, id, user) {
   const list = s.sightings.slice().sort((a, b) => (a.status === 'NEW' ? -1 : 0) - (b.status === 'NEW' ? -1 : 0) || Date.parse(b.eventTime) - Date.parse(a.eventTime));
   const sg = byId(s.sightings, id) ?? list[0];
@@ -33,6 +45,12 @@ export function viewWildlife(s, id, user) {
 
   return html`<div class="page-head"><div><div class="eyebrow">Biodiversity</div><h1>Wildlife</h1>
       <div class="sub">Candidate sightings from authorised surveys. A person confirms the species, marks it unknown, or rejects it. Locations are kept at protected-area level so nests, dens and animals cannot be traced.</div></div></div>
+    <section class="dstats card wstats">
+      <div class="ds"><span class="ki sea">${raw(EYE)}</span><div><b>${s.sightings.filter((x) => x.status === 'NEW').length}</b><span>Sightings to review</span></div></div>
+      <div class="ds"><span class="ki green">${raw(PAW)}</span><div><b>${totals.reduce((a, t) => a + t.n, 0)}</b><span>Animals recorded</span></div></div>
+      <div class="ds"><span class="ki gold">${raw(LEAF)}</span><div><b>${s.species.length}</b><span>Species in the register</span></div></div>
+      <div class="ds"><span class="ki crit">${raw(SHIELD)}</span><div><b>${s.protectedAreas.length}</b><span>Protected areas, permit needed</span></div></div>
+    </section>
     <div class="review">
       <div class="card queue"><div class="filters"><b>Sightings</b><span class="muted small" style="margin-left:auto">${s.sightings.filter((x) => x.status === 'NEW').length} to review</span></div>
         ${list.map((x) => { const a = byId(s.assets, x.evidenceAssetId); return html`<a class="queue-item" href="#/wildlife/${x.id}" aria-current="${x.id === sg?.id}">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}<span><div class="t">${x.title}</div><div class="m"><span class="mono">${x.id}</span>${statusChip(x.status === 'NEW' ? 'NEW' : x.status === 'REJECTED' ? 'REJECTED' : 'CLOSED', SIGHTING_LABEL[x.status])}<span>${byId(s.protectedAreas, x.areaId)?.name ?? ''}</span></div></span></a>`; })}</div>
@@ -57,18 +75,20 @@ export function viewWildlife(s, id, user) {
               <dt>By</dt><dd>${byId(s.users, sg.review.by)?.name} · ${fmtAgo(sg.review.at)}</dd>${sg.review.reason ? html`<dt>Reason</dt><dd>${sg.review.reason}</dd>` : ''}</dl>`}
           <div class="small muted">No case is opened for a healthy animal. An injured or dead animal reported from the field goes to the wildlife team.</div>
         </div></div>
-        <div class="card"><div class="card-h"><h3>Recorded this season</h3></div><div class="card-b">${totals.filter((t) => t.n).length ? totals.filter((t) => t.n).map((t) => html`<div class="small" style="display:flex;justify-content:space-between"><span>${t.sp.common}</span><b class="num">${t.n}</b></div>`) : html`<div class="small muted">Nothing recorded yet. Confirm a sighting to start the tally.</div>`}</div></div>
+        <div class="card"><div class="card-h"><h3>Recorded this season</h3></div><div class="card-b">${totals.filter((t) => t.n).length ? html`<div class="tally">${totals.filter((t) => t.n).sort((a, b) => b.n - a.n).map((t, _, arr) => html`<div><span>${t.sp.common}</span><b class="num">${t.n}</b><i style="width:${(t.n / arr[0].n * 100).toFixed(0)}%"></i></div>`)}</div>` : html`<div class="small muted">Nothing recorded yet. Confirm a sighting to start the tally.</div>`}</div></div>
       </div>` : html`<div class="empty"><strong>No sightings yet.</strong></div>`}
     </div>
 
     <div class="card" style="margin-top:18px"><div class="card-h"><h3>Species register</h3><span class="meta">From the team's wildlife pack, citing EAD factsheets and reports</span></div>
       <div class="card-b"><div class="species">${s.species.map((sp) => html`<article class="sp">
-        <div class="sp-img">${sp.photo ? html`<img src="${sp.photo}" alt="${sp.common}" loading="lazy">` : html`<span>${sp.group}</span>`}${sp.managed ? html`<em class="sp-flag">Managed herd photo</em>` : ''}</div>
-        <div class="sp-b"><b>${sp.common}</b><i>${sp.scientific}</i><span class="sp-meta">${sp.priority} · ${sp.group} · evidence ${sp.confidence.toLowerCase()}</span><p>${sp.evidence}</p><span class="sp-meta">${sp.method}</span>${sp.photoCredit ? html`<span class="sp-credit">Photo: ${sp.photoCredit}</span>` : ''}</div></article>`)}</div></div></div>
+        <div class="sp-img ${sp.photo ? '' : 'noimg'}">${sp.photo ? html`<img src="${sp.photo}" alt="${sp.common}" loading="lazy">` : html`<span class="sp-ph">${raw(`<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${GROUP_ICON[sp.group] ?? GROUP_ICON.Bird}</svg>`)}<small>No licensed photo yet</small></span>`}${sp.managed ? html`<em class="sp-flag">Managed herd photo</em>` : ''}<span class="sp-pri p-${sp.priority}">${sp.priority}</span></div>
+        <div class="sp-b"><b>${sp.common}</b><i>${sp.scientific}</i><span class="sp-tags"><em>${sp.group}</em><em class="c-${sp.confidence}">Evidence ${sp.confidence.toLowerCase()}</em></span><p>${sp.evidence}</p><span class="sp-meta">${sp.method}</span>${sp.photoCredit ? html`<span class="sp-credit">Photo: ${sp.photoCredit}</span>` : ''}</div></article>`)}</div></div></div>
 
     <div class="card" style="margin-top:18px"><div class="card-h"><h3>Protected areas</h3><span class="meta">Drone flights need a permit</span></div>
-      <div class="card-b"><table class="grid"><thead><tr><th>Area</th><th>Region</th><th>Habitats</th><th>Drone rule</th></tr></thead><tbody>
-      ${s.protectedAreas.map((p) => html`<tr><td><b>${p.name}</b></td><td class="small">${p.region}</td><td class="small">${p.habitats}</td><td class="small">${p.droneRule}</td></tr>`)}</tbody></table></div></div>`;
+      <div class="card-b"><div class="pareas">${s.protectedAreas.map((p) => html`<article class="parea">
+        <div class="pa-h"><span class="ki green">${raw(SHIELD)}</span><div><b>${p.name}</b><span>${p.region}</span></div></div>
+        <div class="pa-hab">${String(p.habitats).split(/,\s*|;\s*/).filter(Boolean).map((h) => html`<em>${h}</em>`)}</div>
+        <div class="pa-rule"><b>Drone rule</b>${p.droneRule}</div></article>`)}</div></div></div>`;
 }
 
 /** Missions table for Aerial operations, with plan, permit and progress actions. */

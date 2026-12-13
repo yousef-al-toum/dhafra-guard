@@ -406,6 +406,27 @@ function obsList(s) {
     .sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
 }
 
+/** Review progress across every capture: captures waiting, regions to check, kept, rejected. */
+function detStats(s) {
+  const waiting = s.observations.filter((o) => !caseOfObservation(s, o.id) && o.status !== 'REJECTED').length;
+  const n = (f) => s.detections.filter(f).length;
+  const pend = n((d) => d.reviewStatus === 'unreviewed');
+  const kept = n((d) => ['accepted', 'relabelled'].includes(d.reviewStatus));
+  const unc = n((d) => d.reviewStatus === 'uncertain');
+  const rej = n((d) => d.reviewStatus === 'rejected');
+  const all = pend + kept + unc + rej || 1;
+  const pc = (v) => `${(v / all * 100).toFixed(1)}%`;
+  return html`<section class="dstats card">
+    <div class="ds"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><b>${waiting}</b><span>Captures waiting</span></div></div>
+    <div class="ds"><span class="ki gold">${raw(FLOW_ICON.flag)}</span><div><b>${pend}</b><span>Regions to check</span></div></div>
+    <div class="ds"><span class="ki green">${raw(FLOW_ICON.check)}</span><div><b>${kept}</b><span>Regions kept</span></div></div>
+    <div class="ds"><span class="ki crit">${raw('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>')}</span><div><b>${rej}</b><span>Regions rejected</span></div></div>
+    <div class="ds-bar"><div class="ds-bar-h"><span>Regions reviewed</span><b>${Math.round((all - pend) / all * 100)}%</b></div>
+      <div class="ds-track"><i class="k" style="width:${pc(kept)}"></i><i class="u" style="width:${pc(unc)}"></i><i class="r" style="width:${pc(rej)}"></i></div>
+      <div class="ds-leg"><span><i class="k"></i>Kept</span><span><i class="u"></i>Uncertain</span><span><i class="r"></i>Rejected</span><span><i></i>To check</span></div></div>
+  </section>`;
+}
+
 function viewObservations(s, id) {
   const list = obsList(s);
   const obs = byId(s.observations, id) ?? list[0] ?? null;
@@ -418,8 +439,9 @@ function viewObservations(s, id) {
     ${list.length ? list.map((o) => {
       const k = caseOfObservation(s, o.id);
       const a = byId(s.assets, o.evidenceAssetId);
-      return html`<a class="queue-item" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
-        ${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}
+      const pend = s.detections.filter((d) => d.observationId === o.id && d.reviewStatus === 'unreviewed').length;
+      return html`<a class="queue-item ${k ? 'is-case' : o.status === 'REJECTED' ? 'is-rej' : 'is-new'}" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
+        <span class="qi-w">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}${pend ? html`<em class="qn" title="${pend} region${pend === 1 ? '' : 's'} to check">${pend}</em>` : ''}</span>
         <span><div class="t">${o.title}</div>
         <div class="m"><span class="mono">${o.id}</span>${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
     }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
@@ -470,6 +492,7 @@ function viewObservations(s, id) {
 
   return html`
     <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">Each marked region is a candidate. A person accepts, relabels or rejects it before anything becomes a case.</div></div></div>
+    ${detStats(s)}
     <div class="review">
       ${queue}
       <div class="stack">
