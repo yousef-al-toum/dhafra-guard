@@ -342,6 +342,8 @@ function viewTask(s, id) {
         <h2>${zone.name}</h2><p>${obs?.title ?? ''}</p></div>
     </section>
 
+    ${taskStepper(s, t, k, after)}
+
     <dl class="fx-facts">
       <div>${icon('truck')}<dt>Travel</dt><dd>${eta ? `~${eta} min` : 'Unknown'}</dd></div>
       <div>${icon('clock')}<dt>Due</dt><dd>${k.dueAt ? html`${dueStatus(k).text}<small>${k.dueReason ?? ''}</small>` : fmtAgo(t.assignedAt)}</dd></div>
@@ -472,6 +474,30 @@ function viewSync(s) {
       ${row('clock', 'Last change', last ? `${fmtAgo(last.at)}: ${last.summary}` : 'No changes yet')}
     </ul>
   </main>`;
+}
+
+/* ---------- Task stepper ---------- */
+const STEPS_FIELD = [['accepted', 'Accept'], ['en_route', 'Travel'], ['arrived', 'On site'], ['in_progress', 'Work'], ['completed', 'Done']];
+function taskStepper(s, t, k, after) {
+  const order = ['assigned', ...STEPS_FIELD.map(([st]) => st)];
+  const at = order.indexOf(t.status);
+  const sampling = t.kind === 'sampling';
+  const now = {
+    assigned: 'Accept the task so the control room knows your crew has it.',
+    accepted: sampling ? 'Load sample bottles, labels and the cool box, then leave for the site.' : 'Load bags, gloves, pickers and water, then leave for the site.',
+    en_route: 'Use Navigate in the app. Mark arrived once you are inside the site area.',
+    arrived: sampling ? 'Check the water surface and start sampling.' : 'Check the site is safe, then start cleaning.',
+    in_progress: 'Finish the checklist below, then mark the work complete.',
+    completed: k.status === 'CLOSED' ? 'Verified and closed. Thank you.' : 'Waiting for the reviewer to verify.',
+  }[t.status];
+  const checks = ['arrived', 'in_progress'].includes(t.status) ? (sampling
+    ? [['Samples recorded', !!t.samples], ['Field note (optional)', (t.notes ?? []).length > 0]]
+    : [['After photo', after.length > 0], ['Quantity recorded', !!t.quantity], ['Field note (optional)', (t.notes ?? []).length > 0]]) : [];
+  return html`<section class="fx-card fx-stepper" aria-label="Task progress">
+    <ol>${STEPS_FIELD.map(([st, label], i) => html`<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''}"><i>${i + 1 < at ? '✓' : i + 1}</i><span>${label}</span></li>`)}</ol>
+    <p class="fx-now">${now}</p>
+    ${checks.length ? html`<ul class="fx-checks">${checks.map(([l, ok]) => html`<li class="${ok ? 'ok' : ''}">${icon(ok ? 'check' : 'note', 'sm')}${l}</li>`)}</ul>` : ''}
+  </section>`;
 }
 
 /* ---------- Navigation ---------- */
