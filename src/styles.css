@@ -597,3 +597,28 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .team b { font-size: 13px; } .team em { font-style: normal; font-size: 11.5px; color: var(--ink-2); margin-left: 6px; }
 .team .certs { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
 .team .certs i, .fx-certs i { font-style: normal; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: #F1F0EB; color: #44524B; }
+
+/* ---------- drone fleet ---------- */
+.fleet { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.ac { padding: 16px; display: grid; gap: 12px; border-top: 3px solid #1D7354; }
+.ac.st-caution { border-top-color: #C98A16; } .ac.st-grounded { border-top-color: #C2312B; }
+.ac-h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ac-h b { display: block; font-size: 17px; } .ac-h span { font-size: 12px; color: var(--ink-2); }
+.ac-status { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #E6F2EC; color: #155A43; white-space: nowrap; }
+.ac-status.s-CHARGING { background: #E7F0F6; color: #1F5E7A; } .ac-status.s-MAINTENANCE, .ac-status.s-GROUNDED { background: #FCE4E2; color: #A3221D; } .ac-status.s-IN_FLIGHT { background: #EFEDFD; color: #3D338F; }
+.ac-health { display: grid; grid-template-columns: 12px 1fr; gap: 2px 8px; font-size: 12.5px; align-items: center; }
+.ac-health ul { grid-column: 2; margin: 2px 0 0; padding-left: 16px; color: var(--ink-2); }
+.hdot { width: 10px; height: 10px; border-radius: 50%; background: #1D7354; }
+.st-caution .hdot { background: #C98A16; } .st-grounded .hdot { background: #C2312B; }
+.ac-kv { display: grid; grid-template-columns: 92px 1fr; gap: 3px 8px; margin: 0; font-size: 12px; } .ac-kv dt { color: var(--ink-2); } .ac-kv dd { margin: 0; }
+.ac-svc .bar { height: 7px; background: #EFEDE6; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.ac-svc .bar i { display: block; height: 100%; background: #1D7354; } .ac-svc .bar i.near { background: #C98A16; } .ac-svc .bar i.over { background: #C2312B; }
+.ac-bats { display: grid; gap: 6px; }
+.bat { display: grid; grid-template-columns: 54px 1fr auto; gap: 8px; align-items: center; }
+.bat-body { position: relative; height: 14px; border: 1.5px solid #9AA59F; border-radius: 3px; padding: 1px; }
+.bat-body::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 5px; background: #9AA59F; border-radius: 1px; }
+.bat-body i { display: block; height: 100%; background: #1D7354; border-radius: 1px; }
+.bat.worn .bat-body i { background: #C98A16; } .bat.dead .bat-body i { background: #C2312B; }
+.ac-issues { display: grid; gap: 6px; }
+.iss { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: #FBF5E8; }
+.iss.critical { background: #FCEBEA; } .iss span { font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; } .iss p { margin: 0; }

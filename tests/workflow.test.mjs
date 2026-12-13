@@ -382,7 +382,7 @@ test('wildlife: sightings are reviewed by a person and keep region-level locatio
 
 test('missions over protected areas stay blocked until a permit is recorded', () => {
   let s = as(fresh(), 'usr_reviewer');
-  s = run(s, { type: 'PLAN_MISSION', title: 'Gazelle count', uav: 'UAV-06', target: 'protected_area:pa_al_houbara', purpose: 'Biodiversity survey' });
+  s = run(s, { type: 'PLAN_MISSION', title: 'Gazelle count', uav: 'UAV-03', target: 'protected_area:pa_al_houbara', purpose: 'Biodiversity survey' });
   const m = s.missions.at(-1);
   assert.equal(m.status, 'BLOCKED_PERMISSION');
   let r = dispatch(s, { type: 'ADVANCE_MISSION', missionId: m.id, to: 'FLOWN' }, { now: at() });
@@ -431,4 +431,20 @@ test('navigation: road routes on OSM data, geofence entry is logged, arriving of
   assert.match(s.activity.at(-1).summary, /entered the site area/);
   s = run(s, { type: 'TASK_PROGRESS', taskId: 'tsk_0007', to: 'arrived', position: { coordinates: near, accuracyM: 8 } });
   assert.equal(byId(s.tasks, 'tsk_0007').arrivedPlace.inside, true);
+});
+
+test('fleet health: grounded drones cannot take missions until repaired and returned to service', async () => {
+  const { healthOf } = await import('../src/domain/fleet.js');
+  let s = as(fresh(), 'usr_controller');
+  const f = s.fleet;
+  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-06')).state, 'grounded');
+  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-02')).state, 'caution'); // old firmware, worn pack
+  let r = dispatch(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-06', target: 'zone:zn_mirfa_public_beach' }, { now: at() });
+  assert.equal(r.code, 'GROUNDED');
+  r = dispatch(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'return' }, { now: at() });
+  assert.equal(r.code, 'STATE');
+  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'fix', issueId: 'iss-2', note: 'Motor replaced and test hover done' });
+  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'return' });
+  s = run(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-06', target: 'zone:zn_mirfa_public_beach' });
+  assert.equal(s.missions.at(-1).uav, 'UAV-06');
 });

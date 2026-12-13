@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 14;
+export const FIXTURE_VERSION = 15;
 
 export const fixture = {
   meta: {
@@ -437,6 +437,34 @@ export const fixture = {
     { id: 'msn_015', ref: 'MSN-015', title: 'Turtle nesting beach check', uav: 'UAV-05', target: { kind: 'protected_area', id: 'pa_marawah' }, purpose: 'Biodiversity survey', status: 'BLOCKED_PERMISSION',
       permit: null, plannedAt: '2026-12-13T07:00:00+04:00', flownAt: null, completedAt: null, mode: null, outputs: [] },
   ],
+
+  // Drone fleet (scenario). Generic aircraft classes, fictional serials. Health rules live in
+  // src/domain/fleet.js: a drone is grounded when service is overdue, a critical issue is open,
+  // or every battery pack is below 70% health.
+  fleet: {
+    base: 'Al Mirfa operations yard',
+    latestFirmware: '2.4.1',
+    aircraft: [
+      { id: 'UAV-01', model: 'Quad survey drone, 48 MP RGB', serial: 'DG-Q-0101', role: 'Clean Coast survey', status: 'READY', flightHours: 142.5, serviceEveryH: 150, lastServiceH: 0, lastServiceAt: '2026-11-20T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-13T06:35:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-11', 'BAT-12', 'BAT-13'], issues: [] },
+      { id: 'UAV-02', model: 'Quad survey drone, 48 MP RGB', serial: 'DG-Q-0102', role: 'Clean Coast survey', status: 'CHARGING', flightHours: 98.2, serviceEveryH: 150, lastServiceH: 0, lastServiceAt: '2026-11-28T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:10:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-21', 'BAT-22'], issues: [] },
+      { id: 'UAV-03', model: 'Quad with zoom camera', serial: 'DG-Z-0301', role: 'Inspection and re-check', status: 'READY', flightHours: 61.0, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-12-01T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-12T12:50:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-31', 'BAT-32'], issues: [] },
+      { id: 'UAV-04', model: 'Quad with multispectral camera', serial: 'DG-M-0401', role: 'Marine Watch', status: 'READY', flightHours: 117.8, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-10-30T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-13T07:28:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-41', 'BAT-42'], issues: [{ id: 'iss-1', severity: 'minor', text: 'Gimbal vibration noted after MSN-014. Check dampers at next service.', at: '2026-12-13T07:35:00+04:00' }] },
+      { id: 'UAV-05', model: 'Fixed-wing VTOL mapper', serial: 'DG-V-0501', role: 'Biodiversity and long surveys', status: 'READY', flightHours: 205.4, serviceEveryH: 200, lastServiceH: 0, lastServiceAt: '2026-09-15T09:00:00+04:00', firmware: '2.4.0', lastFlightAt: '2026-12-13T06:40:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-51', 'BAT-52'], issues: [] },
+      { id: 'UAV-06', model: 'Quad with thermal camera', serial: 'DG-T-0601', role: 'Wildlife counts, night checks', status: 'MAINTENANCE', flightHours: 88.9, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-11-10T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:55:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-61'], issues: [{ id: 'iss-2', severity: 'critical', text: 'Rear-left motor runs hot. Grounded until replaced.', at: '2026-12-13T06:10:00+04:00' }] },
+    ],
+    batteries: [
+      { id: 'BAT-11', health: 96, cycles: 41 }, { id: 'BAT-12', health: 91, cycles: 77 }, { id: 'BAT-13', health: 83, cycles: 132 },
+      { id: 'BAT-21', health: 88, cycles: 96 }, { id: 'BAT-22', health: 74, cycles: 188 },
+      { id: 'BAT-31', health: 97, cycles: 22 }, { id: 'BAT-32', health: 95, cycles: 30 },
+      { id: 'BAT-41', health: 79, cycles: 165 }, { id: 'BAT-42', health: 68, cycles: 241 },
+      { id: 'BAT-51', health: 90, cycles: 58 }, { id: 'BAT-52', health: 86, cycles: 81 },
+      { id: 'BAT-61', health: 93, cycles: 44 },
+    ],
+    log: [
+      { at: '2026-12-13T06:10:00+04:00', uav: 'UAV-06', text: 'Grounded: rear-left motor runs hot after MSN-011.', by: 'usr_controller' },
+      { at: '2026-12-01T09:00:00+04:00', uav: 'UAV-03', text: 'Scheduled service: props, gimbal calibration, firmware 2.4.1.', by: 'usr_controller' },
+    ],
+  },
 
   detections: [
     // obs_001: four human annotations awaiting review.

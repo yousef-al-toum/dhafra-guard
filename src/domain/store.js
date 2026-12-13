@@ -11,6 +11,7 @@ import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './li
 import { distanceM, isValidLonLat } from './geo.js';
 import { dueFor } from './attention.js';
 import { fenceStatus } from './route.js';
+import { canFly, healthOf } from './fleet.js';
 
 /** Where a field photo was taken, compared with the site it is evidence for. */
 export function placeOfCapture(pos, site, siteUncertaintyM = 0) {
@@ -695,6 +696,8 @@ const HANDLERS = {
     const target = kind === 'zone' ? byId(s.zones, id) : kind === 'protected_area' ? byId(s.protectedAreas ?? [], id) : null;
     if (!target) return fail('VALIDATION', 'Choose where the drone will fly.');
     if (!/^UAV-\d{2}$/.test(a.uav ?? '')) return fail('VALIDATION', 'Choose a drone.');
+    const fly = canFly(s.fleet, a.uav);
+    if (!fly.ok) return fail('GROUNDED', fly.reason, { suggestion: 'Choose a ready drone, or log the repair first.' });
     const n = s.counters.mission ?? 1;
     const mid = nextId(s, 'mission', 'msn_', 3);
     const protectedArea = kind === 'protected_area';
@@ -760,6 +763,47 @@ const HANDLERS = {
       }
     }
     return { ok: true, event: null, data: null };
+  },
+
+  /** Fleet maintenance: service, fix an issue, ground or return to service, swap a battery pack out. */
+  FLEET_MAINTENANCE(s, a, { now, user }) {
+    const g = guard(user, 'RECORD_PERMIT', s);
+    if (g) return g;
+    const f = s.fleet;
+    const ac = f?.aircraft.find((x) => x.id === a.uav);
+    if (!ac) return fail('NOT_FOUND', 'Drone not found.');
+    const note = (a.note ?? '').trim();
+    let text;
+    if (a.kind === 'service') {
+      ac.lastServiceH = ac.flightHours; ac.lastServiceAt = now; ac.issues = ac.issues.filter((i) => i.severity === 'critical');
+      if (ac.firmware !== f.latestFirmware) ac.firmware = f.latestFirmware;
+      text = `Scheduled service done${note ? `: ${note}` : ''}. Firmware ${ac.firmware}.`;
+    } else if (a.kind === 'fix') {
+      const issue = ac.issues.find((i) => i.id === a.issueId);
+      if (!issue) return fail('NOT_FOUND', 'Issue not found.');
+      if (note.length < 4) return fail('VALIDATION', 'Say what was done.');
+      ac.issues = ac.issues.filter((i) => i.id !== a.issueId);
+      text = `Fixed: ${issue.text} Work: ${note}.`;
+    } else if (a.kind === 'ground') {
+      if (note.length < 4) return fail('VALIDATION', 'Give a reason for grounding.');
+      ac.status = 'GROUNDED'; ac.issues.push({ id: `iss-${Date.parse(now)}`, severity: 'critical', text: note, at: now });
+      text = `Grounded: ${note}.`;
+    } else if (a.kind === 'return') {
+      const h = healthOf(f, ac);
+      if (h.state === 'grounded') return fail('STATE', `${ac.id} cannot return to service: ${h.reasons[0]}`);
+      ac.status = 'READY';
+      text = 'Returned to service after checks.';
+    } else if (a.kind === 'retire_battery') {
+      const b = f.batteries.find((x) => x.id === a.batteryId);
+      if (!b || !ac.batteries.includes(b.id)) return fail('NOT_FOUND', 'Battery pack not on this drone.');
+      ac.batteries = ac.batteries.filter((x) => x !== b.id);
+      const nb = { id: `BAT-${ac.id.slice(-2)}${ac.batteries.length + 3}`, health: 100, cycles: 0 };
+      f.batteries.push(nb); ac.batteries.push(nb.id);
+      text = `Battery ${b.id} retired at ${b.health}% health after ${b.cycles} cycles; new pack ${nb.id} fitted.`;
+    } else return fail('VALIDATION', 'Unknown maintenance action.');
+    f.log.unshift({ at: now, uav: ac.id, text, by: user.id });
+    const event = logEvent(s, now, user.id, 'FLEET', ac.id, `${ac.id}: ${text}`);
+    return { ok: true, event };
   },
 
   /** Crew members add dated notes to a task (access, hazards, what was found). */
