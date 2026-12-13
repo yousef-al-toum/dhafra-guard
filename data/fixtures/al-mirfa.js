@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 11;
+export const FIXTURE_VERSION = 12;
 
 export const fixture = {
   meta: {
@@ -41,6 +41,7 @@ export const fixture = {
     { id: 'usr_reviewer', name: 'Khalid', role: 'COASTAL_REVIEWER', crewId: null },
     { id: 'usr_lead_a', name: 'Saeed', role: 'FIELD_CREW_LEAD', crewId: 'crw_mirfa_a' },
     { id: 'usr_lead_b', name: 'Aisha', role: 'FIELD_CREW_LEAD', crewId: 'crw_mirfa_b' },
+    { id: 'usr_lead_m', name: 'Hamad', role: 'FIELD_CREW_LEAD', crewId: 'crw_marine_s' },
     { id: 'usr_worker_a', name: 'Rashid', role: 'FIELD_WORKER', crewId: 'crw_mirfa_a' },
     { id: 'usr_auditor', name: 'Auditor', role: 'AUDITOR_READONLY', crewId: null },
   ],
@@ -147,6 +148,7 @@ export const fixture = {
       capacity: 2,
       onShift: true,
       leadUserId: 'usr_lead_a',
+      skills: ['shoreline_cleanup'],
     },
     {
       id: 'crw_mirfa_b',
@@ -155,6 +157,7 @@ export const fixture = {
       capacity: 1,
       onShift: true,
       leadUserId: 'usr_lead_b',
+      skills: ['shoreline_cleanup'],
     },
     {
       id: 'crw_mirfa_c',
@@ -163,6 +166,17 @@ export const fixture = {
       capacity: 2,
       onShift: false,
       leadUserId: null,
+      skills: ['shoreline_cleanup'],
+    },
+    {
+      id: 'crw_marine_s',
+      name: 'Marine Sampling Team',
+      base: [53.4872, 24.1012],
+      capacity: 2,
+      onShift: true,
+      leadUserId: 'usr_lead_m',
+      skills: ['water_sampling'],
+      note: 'Boat, sample bottles and cool box at Mirfa harbour; samples go to an accredited lab.',
     },
   ],
 

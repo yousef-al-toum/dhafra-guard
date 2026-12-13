@@ -491,3 +491,10 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 
 .place-line { font-size: 12px; font-weight: 600; margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: #EEF4F0; color: #155A43; }
 .place-line.warn { background: #FBF0DC; color: #7A4B00; }
+
+.kind-chip { display: inline-block; vertical-align: middle; font-size: 12px; font-weight: 700; color: #23231b; background: linear-gradient(90deg, #E9E3F3, #F3ECD4); border: 1px solid #D8CFE6; border-radius: 999px; padding: 3px 10px; margin-left: 6px; }
+.sample-card { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px; border-radius: var(--r-md); background: #F1F5F8; border: 1px solid #DCE6EC; }
+.sample-n { font-size: 30px; font-weight: 700; line-height: 1; color: #1F5E7A; display: grid; justify-items: center; } .sample-n span { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.lab-result { display: grid; gap: 4px; padding: 14px; border-radius: var(--r-md); background: #F4F3EE; border: 1px solid var(--line-2); font-size: 12.5px; }
+.lab-result.lab_confirmed_oil { background: #FCEBEA; border-color: #F2C4C1; } .lab-result.lab_not_oil { background: #E9F4EE; border-color: #C9E3D4; }
+.sample-meta { display: grid; gap: 3px; font-size: 12px; min-width: 0; } .sample-meta b { font-size: 12.5px; word-break: break-word; }

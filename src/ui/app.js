@@ -332,14 +332,15 @@ function viewObservations(s, id) {
   const source = byId(s.sources, obs.sourceId);
   const locked = !!kase || obs.status === 'REJECTED';
   const unreviewed = dets.filter((d) => d.reviewStatus === 'unreviewed').length;
-  const accepted = dets.filter((d) => ['accepted', 'relabelled'].includes(d.reviewStatus)).length;
+  const sheenObs = obs.observationType === 'surface_sheen';
+  const accepted = dets.filter((d) => (sheenObs ? ['accepted', 'relabelled', 'uncertain'] : ['accepted', 'relabelled']).includes(d.reviewStatus)).length;
 
   let caseReason = null;
   if (kase) caseReason = `Already part of ${kase.ref}.`;
   else if (obs.status === 'REJECTED') caseReason = 'This observation was rejected.';
   else if (!dets.length) caseReason = 'Draw at least one annotation first.';
   else if (unreviewed) caseReason = `Review ${unreviewed} remaining annotation${unreviewed === 1 ? '' : 's'} first.`;
-  else if (!accepted) caseReason = 'No annotation was accepted. Reject the observation instead.';
+  else if (!accepted) caseReason = sheenObs ? 'No region was kept as a candidate. Reject the observation instead.' : 'No annotation was accepted. Reject the observation instead.';
 
   const controls = html`<span style="margin-left:auto" class="seg" role="group" aria-label="Evidence view">
       <button type="button" data-view="original" aria-pressed="${ui.view === 'original'}">Original</button>
@@ -354,10 +355,15 @@ function viewObservations(s, id) {
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
       <div class="small muted" style="margin-top:4px">Score: ${d.score === null ? 'none (not a model output)' : d.score}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
       ${d.kind === 'illustrative_overlay' ? html`<div class="why">Region marked by the team on this image to show the workflow. Not a model detection.</div>` : ''}
-      ${!locked ? (canReview.ok ? html`<div class="btn-row">
+      ${obs.observationType === 'surface_sheen' ? html`<div class="why">An image alone cannot confirm oil. Keep it as a candidate (accept or uncertain) to send a sampling team, or mark it a lookalike.</div>` : ''}
+      ${!locked ? (canReview.ok ? (obs.observationType === 'surface_sheen' ? html`<div class="btn-row">
+          <button class="btn sm primary" data-review="accept" data-id="${d.id}">Candidate sheen</button>
+          <button class="btn sm" data-review="uncertain" data-id="${d.id}">Uncertain</button>
+          <button class="btn sm" data-review="lookalike" data-id="${d.id}">Lookalike</button>
+          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>` : html`<div class="btn-row">
           <button class="btn sm primary" data-review="accept" data-id="${d.id}">Accept</button>
           <button class="btn sm" data-review="relabel" data-id="${d.id}">Relabel</button>
-          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>`
+          <button class="btn sm danger" data-review="reject" data-id="${d.id}">Reject</button></div>`)
         : html`<div class="why">${canReview.reason} ${canReview.suggestion}</div>`) : ''}
     </div>`;
   }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
@@ -386,7 +392,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h3>Annotations</h3><span class="meta">${accepted} accepted · ${unreviewed} to review</span></div><div class="card-b tight">${annotations}</div></div>
         <div class="card"><div class="card-h"><h3>Decision</h3></div><div class="card-b" style="display:grid;gap:10px">
           ${kase ? html`<div class="note">Part of <a href="#/cases/${kase.id}">${kase.ref}</a> (${CASE_STATUS_LABEL[kase.status]}).</div>` : ''}
-          ${actionButton(s, user, 'CREATE_CASE', { label: 'Create case from accepted evidence', action: 'create-case', cls: 'primary', extra: `data-id="${obs.id}"`, stateReason: caseReason })}
+          ${actionButton(s, user, 'CREATE_CASE', { label: sheenObs ? 'Create water sampling case' : 'Create case from accepted evidence', action: 'create-case', cls: 'primary', extra: `data-id="${obs.id}"`, stateReason: caseReason })}
           ${!locked ? actionButton(s, user, 'REJECT_OBSERVATION', { label: 'Reject observation', action: 'reject-obs', cls: 'danger', extra: `data-id="${obs.id}"` }) : ''}
         </div></div>
       </div>
@@ -468,6 +474,22 @@ function viewCase(s, id) {
     ${k.observationIds.length > 1 ? html`<div class="small" style="margin-top:10px">Also linked: ${k.observationIds.slice(1).map((oid) => html`<a href="#/observations/${oid}">${oid}</a> `)}(duplicate reports)</div>` : ''}
   </div></div>`;
 
+  const LAB = { lab_confirmed_oil: 'Oil confirmed by the lab', lab_not_oil: 'Not oil (lookalike confirmed)', lab_inconclusive: 'Inconclusive' };
+  const samplingChain = k.kind === 'sampling' ? html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then water samples, then the lab</span></div><div class="card-b">
+    <div class="note">Marine Watch: an image can only flag a candidate sheen. This case sends a sampling team; it does not send a clean-up crew.</div>
+    <ol class="chain">
+      <li class="chain-step done"><div class="chain-h"><b>1</b><span>Candidate sheen</span><em>${byId(s.assets, primaryObs.evidenceAssetId)?.feed ?? 'Aerial'} · from above</em></div>
+        <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: false })}</figure>
+        <div class="chain-how"><a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> · ${detectionsOf(s, primaryObs.id).map((d) => humanise(d.reviewStatus)).join(', ')}</div></li>
+      <li class="chain-step ${task?.samples ? 'done' : ''}"><div class="chain-h"><b>2</b><span>Water samples</span><em>${crew?.name ?? 'Sampling team'} · on the water</em></div>
+        ${task?.samples ? html`<div class="sample-card"><div class="sample-n">${task.samples.bottles}<span>bottle${task.samples.bottles === 1 ? '' : 's'}</span></div>
+          <div class="sample-meta"><b class="mono">${task.samples.ids.join(', ')}</b><span>${task.samples.lab}</span><span>${fmtTime(task.samples.takenAt)} · ${byId(s.users, task.samples.takenBy)?.name ?? ''}</span>${task.samples.notes ? html`<span class="muted">${task.samples.notes}</span>` : ''}</div></div>`
+          : html`<div class="chain-empty"><strong>${task ? 'Waiting for the sampling team' : 'Assign the Marine Sampling Team'}</strong><span>The team records bottle labels from the field app.</span></div>`}</li>
+      <li class="chain-step ${k.verification ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Lab result</span><em>Accredited lab</em></div>
+        ${k.verification ? html`<div class="lab-result ${k.outcome}"><strong>${LAB[k.outcome] ?? humanise(k.outcome)}</strong><span>${k.verification.note || ''}</span></div>`
+          : html`<div class="chain-empty"><strong>Result pending</strong><span>${task?.samples ? 'Record the lab result to close the case.' : 'Comes after the samples reach the lab.'}</span></div>`}</li>
+    </ol></div></div>` : null;
+
   const priority = html`<div class="card"><div class="card-h"><h3>Priority</h3><span class="meta">${p.method} · computed ${fmtTime(p.computedAt)}</span></div><div class="card-b">
     <div class="score"><span class="n">${p.score}</span><span class="muted">/ 100</span>${bandChip(p)}</div>
     <div class="small" style="margin:4px 0 10px">${p.explanation}${p.override ? html` <b>Overridden to ${p.override.band.toLowerCase()}</b> by ${byId(s.users, p.override.by)?.name}: “${p.override.reason}”.` : ''}</div>
@@ -481,7 +503,7 @@ function viewCase(s, id) {
       <dt>Crew</dt><dd>${crew?.name}</dd>
       <dt>Status</dt><dd>${statusChip(task.status, TASK_STATUS_LABEL[task.status])}</dd>
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
-      <dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>
+      ${task.kind === 'sampling' ? html`<dt>Samples</dt><dd>${task.samples ? `${task.samples.bottles} bottles (${task.samples.ids.join(', ')})` : html`<span class="muted">Not recorded</span>`}</dd>` : html`<dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>`}
       ${task.completionException ? html`<dt>Exception</dt><dd>${task.completionException}</dd>` : ''}
       ${task.returnedReason ? html`<dt>Returned</dt><dd>${task.returnedReason}</dd>` : ''}
     </dl></div></div>` : '';
@@ -505,9 +527,10 @@ function viewCase(s, id) {
       <a class="btn primary" href="field.html#/task/${task.id}" target="_blank" rel="noopener">Open field app ↗</a>
       <div class="why">Tip: in the field app, choose the crew lead identity (${byId(s.users, crew?.leadUserId)?.name ?? 'crew lead'}).</div>`;
   } else if (k.status === 'AWAITING_VERIFICATION') {
-    const hasAfter = (task?.afterAssetIds.length ?? 0) > 0;
-    next = html`<p class="small">${hasAfter ? 'Compare before and after, then record the outcome.' : 'No after photo was provided. Closing needs a written exception, or return the task to the field.'}</p><div class="btn-row">
-      ${actionButton(s, user, 'VERIFY_CLOSE', { label: 'Verify & close…', action: 'verify', cls: 'primary', extra: `data-id="${k.id}"` })}
+    const sampling = k.kind === 'sampling';
+    const hasAfter = sampling ? Boolean(task?.samples) : (task?.afterAssetIds.length ?? 0) > 0;
+    next = html`<p class="small">${sampling ? (hasAfter ? 'Samples are with the lab. Record the lab result when it arrives.' : 'No samples were recorded. Closing needs a written exception, or return the task to the field.') : hasAfter ? 'Compare before and after, then record the outcome.' : 'No after photo was provided. Closing needs a written exception, or return the task to the field.'}</p><div class="btn-row">
+      ${actionButton(s, user, 'VERIFY_CLOSE', { label: k.kind === 'sampling' ? 'Record lab result…' : 'Verify & close…', action: 'verify', cls: 'primary', extra: `data-id="${k.id}"` })}
       ${actionButton(s, user, 'RETURN_TO_FIELD', { label: 'Return to field…', action: 'return', extra: `data-id="${k.id}"` })}</div>`;
   } else if (k.status === 'CLOSED') {
     const v = k.verification;
@@ -519,12 +542,12 @@ function viewCase(s, id) {
 
   const events = s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)).slice().reverse();
   return html`
-    <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}</h1>
+    <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
       <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
       <div class="actions">${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
     ${stepper}
     <div class="case-layout">
-      <div class="stack">${evidence}${priority}</div>
+      <div class="stack">${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card"><div class="card-h"><h3>Next action</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
         ${taskCard}
@@ -641,12 +664,16 @@ async function onAction(btn) {
   } else if (a === 'verify') {
     const k = byId(s.cases, id);
     const task = taskOfCase(s, id);
-    const hasAfter = (task?.afterAssetIds.length ?? 0) > 0;
-    const fields = [
+    const sampling = k.kind === 'sampling';
+    const hasAfter = sampling ? Boolean(task?.samples) : (task?.afterAssetIds.length ?? 0) > 0;
+    const fields = sampling ? [
+      { name: 'outcome', label: 'Lab result', type: 'select', value: 'lab_inconclusive', options: [{ value: 'lab_confirmed_oil', label: 'Oil confirmed by the lab' }, { value: 'lab_not_oil', label: 'Not oil (lookalike confirmed)' }, { value: 'lab_inconclusive', label: 'Inconclusive' }] },
+      { name: 'note', label: 'Lab reference and next step', type: 'textarea', hint: 'Required if oil is confirmed: lab report number and the response you are starting.' },
+    ] : [
       { name: 'outcome', label: 'Outcome', type: 'select', value: 'cleared', options: [{ value: 'cleared', label: 'Cleared' }, { value: 'partially_cleared', label: 'Partially cleared' }, { value: 'not_cleared', label: 'Not cleared' }] },
       { name: 'note', label: 'Verification note', type: 'textarea', hint: 'What you checked. Required if not cleared.' },
     ];
-    if (!hasAfter) fields.push({ name: 'exceptionReason', label: 'Exception: why close without an after photo?', type: 'textarea', min: 5 });
+    if (!hasAfter) fields.push({ name: 'exceptionReason', label: sampling ? 'Exception: why close without samples?' : 'Exception: why close without an after photo?', type: 'textarea', min: 5 });
     const v = await formDialog({ title: `Verify and close ${k.ref}`, fields, submitLabel: 'Verify & close' });
     if (v) reportResult(act({ type: 'VERIFY_CLOSE', caseId: id, ...v }), `${k.ref} verified and closed.`);
   } else if (a === 'return') {
@@ -684,6 +711,19 @@ async function onReview(btn) {
   const det = byId(getState().detections, id);
   if (decision === 'accept') {
     reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision: 'accept' }), `Accepted "${humanise(det.label)}".`);
+    return;
+  }
+  if (decision === 'uncertain' || decision === 'lookalike') {
+    const look = decision === 'lookalike';
+    const v = await formDialog({
+      title: look ? 'Mark as a lookalike' : 'Keep as uncertain',
+      intro: look ? 'A lookalike is something that resembles a sheen but is not oil. It will not lead to sampling.' : 'Uncertain regions still go to the sampling team: only a lab result can settle it.',
+      fields: look
+        ? [{ name: 'reason', label: 'What is it most likely?', type: 'select', value: 'algae or plankton bloom', options: ['algae or plankton bloom', 'wind slick or calm water', 'boat wake', 'cloud shadow or sun glint', 'seagrass or shallow seabed', 'other'].map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1) })) }]
+        : [{ name: 'reason', label: 'Why uncertain?', type: 'textarea', min: 3, hint: 'For example: colour fits oil but the edges look like a wind slick.' }],
+      submitLabel: look ? 'Mark lookalike' : 'Keep as uncertain',
+    });
+    if (v) reportResult(act({ type: 'REVIEW_DETECTION', detectionId: id, decision, reason: v.reason }), look ? 'Marked as a lookalike.' : 'Kept as uncertain. It can still go to sampling.');
     return;
   }
   const fields = decision === 'relabel'

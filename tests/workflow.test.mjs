@@ -286,3 +286,33 @@ test('crew photos record where they were taken and flag ones far from the site',
   assert.equal(none.source, 'none');
   assert.match(s.activity.at(-2).summary, /needs a check/);
 });
+
+test('Marine Watch: a candidate sheen leads to water sampling and a lab result, never a clean-up crew', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  let r = dispatch(s, { type: 'REVIEW_DETECTION', detectionId: 'det_001_a', decision: 'uncertain', reason: 'not sure' }, { now: at() });
+  assert.equal(r.ok, false); // uncertain is for sheens only
+  s = run(s, { type: 'REVIEW_DETECTION', detectionId: 'det_005_a', decision: 'uncertain', reason: 'colour fits but edges look like a wind slick' });
+  s = run(s, { type: 'CREATE_CASE', observationId: 'obs_005' });
+  const k = s.cases.at(-1);
+  assert.equal(k.kind, 'sampling');
+  s = run(s, { type: 'CONFIRM_PRIORITY', caseId: k.id });
+  s = as(s, 'usr_controller');
+  r = dispatch(s, { type: 'ASSIGN_CREW', caseId: k.id, crewId: 'crw_mirfa_a' }, { now: at() });
+  assert.equal(r.code, 'SKILL');
+  s = run(s, { type: 'ASSIGN_CREW', caseId: k.id, crewId: 'crw_marine_s' });
+  const taskId = byId(s.cases, k.id).taskId;
+  assert.equal(byId(s.tasks, taskId).kind, 'sampling');
+  s = as(s, 'usr_lead_m');
+  for (const to of ['accepted', 'en_route', 'arrived', 'in_progress']) s = run(s, { type: 'TASK_PROGRESS', taskId, to });
+  r = dispatch(s, { type: 'TASK_PROGRESS', taskId, to: 'completed' }, { now: at() });
+  assert.equal(r.code, 'EVIDENCE');
+  s = run(s, { type: 'RECORD_SAMPLES', taskId, bottles: 2, sampleIds: 'MW-1, MW-2' });
+  s = run(s, { type: 'TASK_PROGRESS', taskId, to: 'completed' });
+  s = as(s, 'usr_reviewer');
+  r = dispatch(s, { type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'cleared' }, { now: at() });
+  assert.equal(r.code, 'VALIDATION');
+  r = dispatch(s, { type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'lab_confirmed_oil' }, { now: at() });
+  assert.equal(r.code, 'VALIDATION'); // needs the lab reference and the response
+  s = run(s, { type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'lab_not_oil', note: 'Lab ref 2026-114: algal film' });
+  assert.equal(byId(s.cases, k.id).status, 'CLOSED');
+});

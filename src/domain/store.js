@@ -25,6 +25,12 @@ export const MAX_UPLOAD_BYTES = 900_000;
 export const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const OPEN_CASE_STATUSES = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 const ACCEPTED_REVIEW = ['accepted', 'relabelled'];
+
+/** What kind of field work an observation leads to. A surface sheen is never cleaned up from an image: it is sampled. */
+export const caseKindOf = (obs) => (obs?.observationType === 'surface_sheen' ? 'sampling' : 'cleanup');
+export const SKILL_FOR_KIND = { cleanup: 'shoreline_cleanup', sampling: 'water_sampling' };
+export const crewSkills = (crew) => crew?.skills ?? ['shoreline_cleanup'];
+export const LAB_OUTCOMES = ['lab_confirmed_oil', 'lab_not_oil', 'lab_inconclusive'];
 const SOURCE_MODE_RANK = ['measured', 'human_annotation', 'replayed', 'published', 'model_output', 'synthetic', 'forecast', 'proposed'];
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -61,7 +67,9 @@ export function crewSuggestions(s, caseId) {
       const free = crew.capacity - active;
       const metres = distanceM(crew.base, zone.centre);
       let blocked = null;
-      if (!crew.onShift) blocked = 'Off shift';
+      const need = SKILL_FOR_KIND[kase.kind ?? 'cleanup'];
+      if (!crewSkills(crew).includes(need)) blocked = need === 'water_sampling' ? 'Not equipped for water sampling' : 'Sampling team, not a clean-up crew';
+      else if (!crew.onShift) blocked = 'Off shift';
       else if (free <= 0) blocked = `At capacity (${active}/${crew.capacity})`;
       return { crew, active, free, metres, blocked };
     })
@@ -258,7 +266,9 @@ const HANDLERS = {
     const obs = byId(s.observations, det.observationId);
     if (caseOfObservation(s, obs.id)) return fail('STATE', 'Annotations are locked once a case exists.');
     if (obs.status === 'REJECTED') return fail('STATE', 'The observation was rejected.');
-    if (!['accept', 'reject', 'relabel'].includes(a.decision)) return fail('VALIDATION', 'Unknown review decision.');
+    const sheen = obs.observationType === 'surface_sheen';
+    const decisions = sheen ? ['accept', 'reject', 'relabel', 'uncertain', 'lookalike'] : ['accept', 'reject', 'relabel'];
+    if (!decisions.includes(a.decision)) return fail('VALIDATION', sheen ? 'Unknown review decision.' : 'Uncertain and lookalike apply to surface sheens only.');
     if (a.decision !== 'accept') {
       const bad = requireText(a.reason, 3, 'Reason');
       if (bad) return bad;
@@ -269,7 +279,7 @@ const HANDLERS = {
       det.previousLabel = det.label;
       det.label = a.label.trim();
     }
-    det.reviewStatus = { accept: 'accepted', reject: 'rejected', relabel: 'relabelled' }[a.decision];
+    det.reviewStatus = { accept: 'accepted', reject: 'rejected', relabel: 'relabelled', uncertain: 'uncertain', lookalike: 'lookalike' }[a.decision];
     det.reviewerId = user.id;
     det.reviewReason = (a.reason ?? '').trim() || null;
     det.reviewedAt = now;
@@ -306,7 +316,11 @@ const HANDLERS = {
     const dets = detectionsOf(s, obs.id);
     if (dets.length === 0) return fail('STATE', 'Add and review at least one annotation first.', { suggestion: 'Draw a box around the litter in the evidence image.' });
     if (dets.some((d) => d.reviewStatus === 'unreviewed')) return fail('STATE', 'Review every annotation before creating a case.');
-    if (!dets.some((d) => ACCEPTED_REVIEW.includes(d.reviewStatus))) return fail('STATE', 'No annotation was accepted, so there is nothing to clean.', { suggestion: 'Reject the observation instead.' });
+    const kind = caseKindOf(obs);
+    const worth = kind === 'sampling' ? [...ACCEPTED_REVIEW, 'uncertain'] : ACCEPTED_REVIEW;
+    if (!dets.some((d) => worth.includes(d.reviewStatus))) {
+      return fail('STATE', kind === 'sampling' ? 'No region was kept as a candidate sheen, so there is nothing to sample.' : 'No annotation was accepted, so there is nothing to clean.', { suggestion: 'Reject the observation instead.' });
+    }
 
     if (!a.overrideDuplicateReason) {
       const dup = s.cases.find((c) => {
@@ -334,6 +348,7 @@ const HANDLERS = {
       ref: `DG-${String(n).padStart(4, '0')}`,
       observationIds: [obs.id],
       zoneId: obs.zoneId,
+      kind,
       status: 'CONFIRMED',
       createdAt: now,
       createdBy: user.id,
@@ -349,7 +364,7 @@ const HANDLERS = {
     s.cases.push(kase);
     obs.status = 'IN_CASE';
     const event = logEvent(s, now, user.id, 'CASE_CREATED', id,
-      `Created ${kase.ref} from ${obs.id}. Suggested priority ${kase.priority.bandLabel} (${kase.priority.score}).`);
+      `Created ${kase.ref} from ${obs.id}${kind === 'sampling' ? ' as a water sampling case (an image cannot confirm oil)' : ''}. Suggested priority ${kase.priority.bandLabel} (${kase.priority.score}).`);
     return { ok: true, event, data: { caseId: id } };
   },
 
@@ -400,11 +415,15 @@ const HANDLERS = {
     const crew = byId(s.crews, a.crewId);
     if (!kase || !crew) return fail('NOT_FOUND', 'Case or crew not found.');
     if (kase.status !== 'PRIORITISED') return fail('STATE', `Confirm the priority of ${kase.ref} before assigning a crew.`);
+    const need = SKILL_FOR_KIND[kase.kind ?? 'cleanup'];
+    if (!crewSkills(crew).includes(need)) {
+      return fail('SKILL', need === 'water_sampling' ? `${crew.name} is not equipped to take water samples.` : `${crew.name} is a sampling team, not a clean-up crew.`, { suggestion: need === 'water_sampling' ? 'Assign the Marine Sampling Team.' : 'Assign a clean-up crew.' });
+    }
     if (!crew.onShift) return fail('CAPACITY', `${crew.name} is off shift.`, { suggestion: 'Choose an on-shift crew.' });
     const active = activeTasksOfCrew(s, crew.id).length;
     if (active >= crew.capacity) return fail('CAPACITY', `${crew.name} is at capacity (${active}/${crew.capacity} active tasks).`, { suggestion: 'Choose another crew or wait for a task to finish.' });
     const taskId = `tsk_${kase.id.slice(4)}`;
-    s.tasks.push({ id: taskId, caseId: kase.id, crewId: crew.id, status: 'assigned', assignedAt: now, afterAssetIds: [], quantity: null, fieldNotes: '' });
+    s.tasks.push({ id: taskId, caseId: kase.id, crewId: crew.id, kind: kase.kind ?? 'cleanup', status: 'assigned', assignedAt: now, afterAssetIds: [], quantity: null, samples: null, fieldNotes: '' });
     kase.status = 'ASSIGNED';
     kase.crewId = crew.id;
     kase.taskId = taskId;
@@ -422,10 +441,11 @@ const HANDLERS = {
     const kase = byId(s.cases, task.caseId);
     if (kase.status === 'ON_HOLD') return fail('STATE', `${kase.ref} is on hold.`);
     if (a.to === 'completed') {
-      const hasAfter = task.afterAssetIds.length > 0;
+      const sampling = task.kind === 'sampling';
+      const hasAfter = sampling ? Boolean(task.samples) : task.afterAssetIds.length > 0;
       const exception = (a.exceptionReason ?? '').trim();
       if (!hasAfter && exception.length < 5) {
-        return fail('EVIDENCE', 'Add an after photo before completing, or explain why it is not possible.');
+        return fail('EVIDENCE', sampling ? 'Record the samples taken before completing, or explain why none could be taken.' : 'Add an after photo before completing, or explain why it is not possible.');
       }
       if (!hasAfter) task.completionException = exception;
     }
@@ -557,20 +577,41 @@ const HANDLERS = {
     return { ok: true, event };
   },
 
+  /** Sampling team records the water samples taken at a candidate sheen. */
+  RECORD_SAMPLES(s, a, { now, user }) {
+    const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (task.kind !== 'sampling') return fail('STATE', 'This task is a clean-up, not a sampling task.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
+    if (!['arrived', 'in_progress'].includes(task.status)) return fail('STATE', 'Samples can be recorded once the team has arrived.');
+    const bottles = Number(a.bottles);
+    if (!Number.isInteger(bottles) || bottles < 1 || bottles > 50) return fail('VALIDATION', 'Bottles must be a whole number from 1 to 50.');
+    const ids = String(a.sampleIds ?? '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+    if (!ids.length) return fail('VALIDATION', 'Enter the sample label numbers.');
+    const kase = byId(s.cases, task.caseId);
+    task.samples = { ids, bottles, lab: (a.lab ?? '').trim() || 'Accredited lab (to be confirmed)', notes: (a.notes ?? '').trim(), takenAt: now, takenBy: user.id, mode: 'measured' };
+    const event = logEvent(s, now, user.id, 'SAMPLES_TAKEN', kase.id, `${kase.ref}: ${bottles} water sample bottle${bottles === 1 ? '' : 's'} taken (${ids.join(', ')}), sent to the lab.`);
+    return { ok: true, event };
+  },
+
   VERIFY_CLOSE(s, a, { now, user }) {
     const g = guard(user, 'VERIFY_CLOSE', s);
     if (g) return g;
     const kase = byId(s.cases, a.caseId);
     if (!kase) return fail('NOT_FOUND', 'Case not found.');
     if (kase.status !== 'AWAITING_VERIFICATION') return fail('STATE', `${kase.ref} is not awaiting verification.`);
-    if (!['cleared', 'partially_cleared', 'not_cleared'].includes(a.outcome)) return fail('VALIDATION', 'Choose an outcome.');
+    const sampling = kase.kind === 'sampling';
+    if (!(sampling ? LAB_OUTCOMES : ['cleared', 'partially_cleared', 'not_cleared']).includes(a.outcome)) return fail('VALIDATION', sampling ? 'Choose the lab result.' : 'Choose an outcome.');
     const task = taskOfCase(s, kase.id);
-    const hasAfter = task && task.afterAssetIds.length > 0;
+    const hasAfter = sampling ? Boolean(task?.samples) : task && task.afterAssetIds.length > 0;
     const exception = (a.exceptionReason ?? '').trim();
     if (!hasAfter && exception.length < 5) {
       return fail('EVIDENCE', 'A case cannot close without after evidence or a written exception.', { suggestion: 'Return it to the field, or record an exception reason.' });
     }
     if (a.outcome === 'not_cleared' && (a.note ?? '').trim().length < 5) return fail('VALIDATION', 'Explain why the site was not cleared.');
+    if (a.outcome === 'lab_confirmed_oil' && (a.note ?? '').trim().length < 5) return fail('VALIDATION', 'Record the lab reference and the response you are starting.');
     kase.verification = {
       by: user.id, at: now, outcome: a.outcome, note: (a.note ?? '').trim(),
       evidenceAssetIds: [...(task ? task.afterAssetIds : []), ...(kase.recheckAssetIds ?? [])], exceptionReason: hasAfter ? null : exception,

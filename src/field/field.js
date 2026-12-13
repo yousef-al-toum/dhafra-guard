@@ -318,7 +318,7 @@ function viewTask(s, id) {
   let action;
   if (!mineCrew) action = html`<div class="fx-why">${icon('info')}<span>This task belongs to another crew.</span></div>`;
   else if (next && progress.ok) {
-    action = html`${next === 'completed' && !after.length ? html`<div class="fx-hint">${icon('camera', 'sm')}Add an after photo first, or you will be asked why it is not possible.</div>` : ''}
+    action = html`${next === 'completed' && (t.kind === 'sampling' ? !t.samples : !after.length) ? html`<div class="fx-hint">${icon(t.kind === 'sampling' ? 'note' : 'camera', 'sm')}${t.kind === 'sampling' ? 'Record the samples first, or you will be asked why none could be taken.' : 'Add an after photo first, or you will be asked why it is not possible.'}</div>` : ''}
       <button type="button" class="fx-btn" data-next="${next}">${NEXT_LABEL[next]}</button>`;
   } else if (next) action = html`<div class="fx-why">${icon('info')}<span>${progress.reason} Your crew lead moves the task forward; you can still add photos and quantities on site.</span></div>`;
   else action = html`<div class="fx-done">${icon('check')}<span>Work completed ${fmtTime(t.completedAt)}. ${k.status === 'CLOSED' ? `Verified: ${humanise(k.outcome)}.` : 'Waiting for the reviewer to verify.'}</span></div>`;
@@ -373,10 +373,16 @@ function viewTask(s, id) {
       </div>
       ${canEvidence ? html`<label class="fx-btn ghost" for="photo">${icon('camera')} Take or attach after photo</label>
         <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-task="${t.id}">
-        <button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the scenario phone photo</button>` : ''}
+        ${t.kind === 'sampling' ? '' : html`<button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the scenario phone photo</button>`}` : ''}
     </section>
 
-    <section class="fx-card" aria-labelledby="qH">
+    ${t.kind === 'sampling' ? html`<section class="fx-card fx-samples" aria-labelledby="smH">
+      <div class="fx-card-head"><h3 id="smH">${icon('note', 'sm')} Water samples</h3></div>
+      <p class="fx-fine">Candidate sheen only: take samples, do not start a clean-up. The lab result decides what happens next.</p>
+      ${t.samples ? html`<div class="fx-q">${icon('check')}<div><b>${t.samples.bottles} bottle${t.samples.bottles === 1 ? '' : 's'} · ${t.samples.ids.join(', ')}</b><span class="fx-meta">${t.samples.lab} · ${fmtTime(t.samples.takenAt)}</span></div></div>` : html`<p class="fx-meta">No samples recorded yet.</p>`}
+      ${canEvidence ? html`<button type="button" class="fx-btn ghost" data-samples="${t.id}">${t.samples ? 'Update samples' : 'Record samples'}</button>` : ''}
+    </section>` : ''}
+    <section class="fx-card" aria-labelledby="qH" ${t.kind === 'sampling' ? 'hidden' : ''}>
       <div class="fx-card-head"><h3 id="qH">Quantity removed</h3></div>
       ${t.quantity ? html`<div class="fx-q">${icon('bag')}<div><b>${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''}</b>
         <span class="fx-meta">${t.quantity.method === 'estimated' ? 'Estimate, not measured' : humanise(t.quantity.method)} ${modeChip(t.quantity.mode)}</span></div></div>` : html`<p class="fx-meta">Not recorded yet.</p>`}
@@ -554,6 +560,16 @@ async function onClick(e) {
   const demo = t.closest('[data-demo-after]');
   if (demo) {
     reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'After photo added from the crew phone.');
+    return;
+  }
+  const smp = t.closest('[data-samples]');
+  if (smp) {
+    const v = await formDialog({ title: 'Water samples', intro: 'Label each bottle, keep them cool, and note the time.', fields: [
+      { name: 'bottles', label: 'Bottles filled', type: 'number', value: '2' },
+      { name: 'sampleIds', label: 'Bottle labels', value: 'MW-005-1, MW-005-2', min: 3, hint: 'Separate labels with commas.' },
+      { name: 'lab', label: 'Lab', value: 'Accredited lab (to be confirmed)' },
+      { name: 'notes', label: 'Notes', type: 'textarea', hint: 'Smell, colour, film thickness, wind and sea state.' }], submitLabel: 'Save samples' });
+    if (v) reportResult(act({ type: 'RECORD_SAMPLES', taskId: smp.dataset.samples, bottles: Number(v.bottles), sampleIds: v.sampleIds, lab: v.lab, notes: v.notes }), 'Samples saved. Hand them to the lab.');
     return;
   }
   const qty = t.closest('[data-qty]');
