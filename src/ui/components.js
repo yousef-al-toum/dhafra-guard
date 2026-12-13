@@ -88,7 +88,7 @@ export function evidenceViewer(s, obs, opts = {}) {
   return html`<div class="evidence">
     ${side ? html`<div class="side-by-side">${pane(false, 'Original')}${pane(true, 'Overlay')}</div>` : pane(overlay, null)}
     <div class="evidence-bar">
-      ${provChip(asset)}${asset?.feed ? html`<span class="mono">${asset.feed}</span>` : ''}
+      ${provChip(asset)}${asset?.feed ? html`<span class="mono">${asset.feed}</span>` : ''}<button type="button" class="lb-btn" data-zoom-media title="Open full size" aria-label="Open full size"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
       ${opts.controls ?? ''}
     </div>
   </div>`;
@@ -444,4 +444,97 @@ function exifTakenAt(v) {
     }
   } catch { /* not a readable JPEG */ }
   return null;
+}
+
+/**
+ * Lightbox for every picture on the page. Opens on a click on a picture (unless it is inside a
+ * link or a button) or on an "Open full size" control [data-zoom-media]. Evidence images open with
+ * their marked boxes. Arrow keys move between pictures, Esc closes, a click on the picture zooms.
+ */
+export function bindLightbox() {
+  let box = null;
+  let items = [];
+  let index = 0;
+  const zoomables = () => [...document.querySelectorAll('.media, img.zoomable, .real img, .sp-img img, .fx-hero img, .fx-after .media, .area img, figure.chain-shot img')]
+    .filter((el, i, all) => !all.some((o) => o !== el && o.contains(el)) && el.offsetParent !== null);
+  const captionOf = (el) => el.closest('figure')?.querySelector('figcaption')?.innerText?.trim()
+    || el.closest('.card, .fx-card')?.querySelector('h2, h3')?.innerText?.trim()
+    || el.getAttribute?.('alt') || el.querySelector?.('img')?.getAttribute('alt') || '';
+  function show(i) {
+    index = (i + items.length) % items.length;
+    const el = items[index];
+    const stage = box.querySelector('.lb-stage');
+    stage.innerHTML = '';
+    let node;
+    if (el.classList.contains('media')) {
+      node = el.cloneNode(true);
+      node.removeAttribute('style');
+      node.querySelectorAll('[data-det], button').forEach((b) => b.setAttribute('tabindex', '-1'));
+      node.querySelectorAll('video').forEach((v) => { v.muted = true; v.autoplay = true; v.loop = true; v.play?.(); });
+    } else {
+      node = document.createElement('img');
+      node.src = el.currentSrc || el.src;
+      node.alt = el.alt || '';
+    }
+    node.classList.add('lb-media');
+    stage.appendChild(node);
+    const src = (el.querySelector?.('img') ?? el).currentSrc || (el.querySelector?.('img') ?? el).src || '';
+    box.querySelector('.lb-cap').textContent = captionOf(el);
+    box.querySelector('.lb-count').textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
+    const dl = box.querySelector('.lb-open');
+    dl.hidden = !src || src.startsWith('data:');
+    dl.href = src;
+    stage.classList.remove('zoomed');
+  }
+  function open(el) {
+    items = zoomables();
+    if (!items.includes(el)) items.unshift(el);
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Picture viewer');
+      box.innerHTML = `<div class="lb-top"><span class="lb-count"></span><a class="lb-open" target="_blank" rel="noopener">Open original</a><button type="button" class="lb-close" aria-label="Close">×</button></div>
+        <button type="button" class="lb-nav lb-prev" aria-label="Previous picture">‹</button><div class="lb-stage"></div><button type="button" class="lb-nav lb-next" aria-label="Next picture">›</button>
+        <div class="lb-cap"></div>`;
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => {
+        if (e.target.closest('.lb-close') || e.target === box) close();
+        else if (e.target.closest('.lb-prev')) show(index - 1);
+        else if (e.target.closest('.lb-next')) show(index + 1);
+        else if (e.target.closest('.lb-stage .lb-media')) box.querySelector('.lb-stage').classList.toggle('zoomed');
+      });
+    }
+    box.hidden = false;
+    document.body.classList.add('lb-open-body');
+    show(items.indexOf(el));
+    box.querySelector('.lb-close').focus();
+  }
+  function close() {
+    if (!box) return;
+    box.hidden = true;
+    box.querySelector('.lb-stage').innerHTML = '';
+    document.body.classList.remove('lb-open-body');
+  }
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-zoom-media]');
+    if (trigger) {
+      e.preventDefault();
+      const media = trigger.closest('.evidence, figure, .card, .fx-card')?.querySelector('.media, img');
+      if (media) open(media.closest('.media') ?? media);
+      return;
+    }
+    if (box && !box.hidden) return;
+    const img = e.target.closest('img');
+    if (!img || img.closest('a, button, .lightbox, .dgmap, .brand')) return;
+    if (e.target.closest('.ov.drawing')) return;
+    open(img.closest('.media') ?? img);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!box || box.hidden) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') show(index + 1);
+    else if (e.key === 'ArrowLeft') show(index - 1);
+  });
 }

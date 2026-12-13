@@ -6,7 +6,7 @@ import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.j
 import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
-  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen,
+  assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, bindLightbox, placeLine, dueChip, seenIds, markSeen,
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
@@ -635,7 +635,7 @@ fetch('assets/media/open/MANIFEST.json').then((r) => r.json()).then((m) => { ope
 function realPlaces() {
   if (!openMedia) return html`<div class="small muted">Loading the photo library…</div>`;
   const local = openMedia.filter((m) => (m.kind === 'photo' || m.kind === 'satellite') && !/Abu Dhabi \(|Red Sea/.test(m.place));
-  return html`<div class="real-grid">${local.map((m) => html`<figure class="real"><a href="assets/media/open/${m.file}" target="_blank" rel="noopener"><img src="assets/media/open/${m.file}" alt="${m.title}" loading="lazy"></a>
+  return html`<div class="real-grid">${local.map((m) => html`<figure class="real"><img src="assets/media/open/${m.file}" alt="${m.title}" loading="lazy">
     <figcaption><b>${m.place}</b><span>${m.title}</span><em>${m.kind === 'satellite' ? 'Sentinel-2 cloudless 2016 (EOX), ' : ''}${m.author ? `${m.author}, ` : ''}${m.licence}${m.place.includes('Sir Bani Yas') && /oryx/i.test(m.title) ? ' · managed herd' : ''}</em></figcaption></figure>`)}</div>`;
 }
 
@@ -974,6 +974,7 @@ function bind() {
   bindDrawing();
   bindCopy();
   bindMediaFallback();
+  bindLightbox();
   bindSearch();
 }
 

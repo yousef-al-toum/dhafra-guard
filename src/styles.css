@@ -570,3 +570,23 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 .dgmap-svg .route { fill: none; stroke: #1F6FD1; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .dgmap-svg .fence { fill: rgba(29,115,84,.12); stroke: #1D7354; stroke-width: 1.5; stroke-dasharray: 6 5; }
 .dgmap-pin.pin-me > span, .dgmap-pin.pin-live > span { background: #1F6FD1 !important; border-radius: 50%; }
+
+/* ---------- lightbox ---------- */
+.lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(6,16,12,.92); display: grid; grid-template-columns: 56px 1fr 56px; grid-template-rows: auto 1fr auto; align-items: center; }
+.lightbox[hidden] { display: none; }
+.lb-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; justify-content: flex-end; padding: 10px 14px; color: #E8EFEA; font-size: 13px; }
+.lb-count { margin-right: auto; opacity: .8; }
+.lb-open { color: #CFE6DA; text-decoration: underline; }
+.lb-close { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 24px; cursor: pointer; }
+.lb-nav { width: 44px; height: 64px; border: 0; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font-size: 34px; cursor: pointer; justify-self: center; }
+.lb-nav:hover, .lb-close:hover { background: rgba(255,255,255,.2); }
+.lb-stage { position: relative; height: 100%; max-height: calc(100vh - 120px); display: grid; place-items: center; overflow: auto; }
+.lb-stage .lb-media { max-width: 100%; max-height: calc(100vh - 130px); width: auto; cursor: zoom-in; border-radius: 6px; }
+.lb-stage .media.lb-media { width: min(100%, calc((100vh - 130px) * 1.78)); aspect-ratio: 16 / 9; }
+.lb-stage .media.lb-media img, .lb-stage .media.lb-media video { width: 100%; height: 100%; object-fit: contain; }
+.lb-stage.zoomed { place-items: start; }
+.lb-stage.zoomed .lb-media { max-width: none; max-height: none; width: 200%; cursor: zoom-out; }
+.lb-cap { grid-column: 1 / -1; text-align: center; color: #E8EFEA; font-size: 13.5px; padding: 8px 16px 16px; }
+body.lb-open-body { overflow: hidden; }
+.lb-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; cursor: pointer; margin-left: 4px; }
+img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in; }
