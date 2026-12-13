@@ -3,7 +3,7 @@
 
 import { load, getState, act, reset, subscribe, takeNotice } from './persist.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
-import { createMap } from './map.js';
+import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
   assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy,
@@ -34,7 +34,7 @@ let locMapInstance = null;
 /** Close-up map of one capture point with its uncertainty circle. */
 function mountLocationMap(el) {
   const coord = [Number(el.dataset.lon), Number(el.dataset.lat)];
-  return createMap(el, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(el.dataset.unc), kind: 'obs', glyph: 'O', label: 'Capture location' }], selectedId: 'here' });
+  return createMap(el, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(el.dataset.unc), kind: 'obs', icon: el.dataset.icon || 'litter', label: 'Capture location' }], selectedId: 'here' });
 }
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 
@@ -248,18 +248,31 @@ function viewTwin() {
     <iframe class="twin-frame" src="twin.html?embed=1" title="Digital twin of the Al Mirfa coast" loading="lazy"></iframe>`;
 }
 
+/** Map icon and short tag for an observation, from its type and reviewed labels. */
+function markerLook(s, o) {
+  if (o?.observationType === 'surface_sheen') return { icon: 'oil', tag: 'Sheen' };
+  if (o?.zoneId === 'zn_mirfa_east_flats') {
+    const ls = detectionsOf(s, o.id).map((d) => d.label).join(' ');
+    return { icon: /drum/.test(ls) ? 'drum' : 'mangrove', tag: /drum/.test(ls) ? 'Drum, net' : 'Mangrove' };
+  }
+  const ls = detectionsOf(s, o?.id).filter((d) => d.reviewStatus !== 'rejected').map((d) => d.label).join(' ');
+  if (/net|rope/.test(ls) && !/bottle|litter/.test(ls)) return { icon: 'net', tag: 'Net' };
+  if (/drum/.test(ls)) return { icon: 'drum', tag: 'Drum' };
+  return { icon: 'litter', tag: 'Litter' };
+}
+
 function mapMarkers(s, { includeClosed = false } = {}) {
   const m = [];
   for (const o of s.observations) {
     if (caseOfObservation(s, o.id) || o.status === 'REJECTED') continue;
-    m.push({ id: `obs:${o.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: 'obs', glyph: 'O', label: `${o.id}: ${o.title} (awaiting review)` });
+    m.push({ id: `obs:${o.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: 'obs', ...markerLook(s, o), label: `${o.id}: ${o.title} (awaiting review)` });
   }
   for (const k of s.cases) {
     if (!includeClosed && !OPEN.includes(k.status)) continue;
     const o = byId(s.observations, k.observationIds[0]);
-    m.push({ id: `case:${k.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: k.status === 'CLOSED' ? 'closed' : 'case', band: k.priority.override?.band ?? k.priority.band, glyph: 'C', label: `${k.ref}: ${CASE_STATUS_LABEL[k.status]}` });
+    m.push({ id: `case:${k.id}`, coord: o.location.coordinates, uncertaintyM: o.location.uncertaintyM, kind: k.status === 'CLOSED' ? 'closed' : 'case', band: k.priority.override?.band ?? k.priority.band, ...markerLook(s, o), tag: `${k.ref} · ${markerLook(s, o).tag}`, label: `${k.ref}: ${CASE_STATUS_LABEL[k.status]}` });
   }
-  for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', glyph: cr.name.split(' ')[1]?.[0] ?? 'K', label: `${cr.name} base` });
+  for (const cr of s.crews) m.push({ id: `crew:${cr.id}`, coord: cr.base, kind: 'crew', icon: 'truck', tag: cr.name.replace(/\s*\(.*\)/, ''), label: `${cr.name} base` });
   return m;
 }
 
@@ -274,7 +287,7 @@ function viewMap(s) {
   return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
     <div class="actions"><label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Show closed cases</label></div></div>
     <div class="card"><div id="bigMap" style="height:calc(100vh - 230px);min-height:420px;border-radius:10px 10px 0 0"></div>
-    <div class="map-legend"><span><i style="background:var(--blue)"></i>Observation awaiting review</span><span><i style="background:var(--red)"></i>Case, high</span><span><i style="background:var(--amber)"></i>Case, medium</span><span><i style="background:var(--green)"></i>Case, low</span><span><i style="background:#8b958f"></i>Closed</span><span><i style="background:var(--ink-700);border-radius:2px"></i>Crew base</span>
+    <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}
     <span class="muted">Basemap: ${modeChip('published')} OpenStreetMap. Pins: ${modeChip('synthetic')} scenario.</span></div></div>`;
 }
 
@@ -356,7 +369,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
-        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
           <dt>Reported by</dt><dd>${obs.reportedBy}</dd>

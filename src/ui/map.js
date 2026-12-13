@@ -29,6 +29,18 @@ function unproject({ x, y }, z) {
 
 const metresPerPixel = (lat, z) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
 
+/** White line icons drawn inside map pins (24 x 24). */
+export const PIN_ICONS = {
+  oil: '<path d="M12 3.5c-2.6 3.6-5 6.3-5 9.2a5 5 0 0 0 10 0c0-2.9-2.4-5.6-5-9.2z" fill="rgba(255,255,255,.25)"/><path d="M9.6 13.6c.3 1.2 1.2 2 2.4 2.2"/><path d="M3.5 20.5c1.3-.9 2.6-.9 3.9 0s2.6.9 3.9 0 2.6-.9 3.9 0 2.6.9 3.9 0"/>',
+  litter: '<path d="M10 3h4"/><path d="M10.5 3v2.4c0 .7-.4 1.2-.9 1.6C8.6 7.7 8 8.8 8 10v9a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-9c0-1.2-.6-2.3-1.6-3-.5-.4-.9-.9-.9-1.6V3"/><path d="M8 12.5h8"/>',
+  net: '<path d="M4 5c5 2 11 2 16 0"/><path d="M4 5v13c5 2 11 2 16 0V5"/><path d="M8 5.8v13.6M12 6.2v13.9M16 5.8v13.6M4 9.5c5 2 11 2 16 0M4 14c5 2 11 2 16 0"/>',
+  drum: '<ellipse cx="12" cy="5.5" rx="6" ry="2.2"/><path d="M6 5.5v13c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2v-13"/><path d="M6 10.5c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2M6 15c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2"/>',
+  mangrove: '<path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.3-6-5.3C6 5.4 8.7 3.5 12 3.5s6 1.9 6 4.2c0 3-2.5 5.3-6 5.3z" fill="rgba(255,255,255,.2)"/><path d="M12 16l-3.5 5M12 16l3.5 5M12 17.5l-6 3.5M12 17.5l6 3.5"/>',
+  truck: '<path d="M3 6.5h10v9H3z"/><path d="M13 9.5h4l3 3.2v2.8h-7"/><circle cx="7" cy="17.3" r="1.7"/><circle cx="16.5" cy="17.3" r="1.7"/>',
+  case: '<path d="M8 4.5h8v3H8z"/><path d="M16 5.5h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1h2"/><path d="M8.5 13l2.2 2.2 4.8-4.7"/>',
+  dot: '<circle cx="12" cy="12" r="4" fill="#fff"/>',
+};
+
 export function createMap(container, { center, zoom = 14, markers = [], onSelect = () => {}, selectedId = null }) {
   let view = { center, zoom };
   let items = markers;
@@ -85,10 +97,12 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
         const top = Math.round(p.y - y0);
         if (left < -40 || top < -40 || left > w + 40 || top > h + 40) return '';
         const r = Math.max(6, Math.round((m.uncertaintyM ?? 0) / mpp));
+        const ic = PIN_ICONS[m.icon] ?? PIN_ICONS.dot;
         return `<div class="dgmap-unc" style="left:${left}px;top:${top}px;width:${r * 2}px;height:${r * 2}px"></div>
           <button type="button" class="dgmap-pin pin-${esc(m.kind)} ${m.band ? `band-${esc(m.band)}` : ''} ${m.id === selected ? 'is-selected' : ''}"
-            style="left:${left}px;top:${top}px" data-id="${esc(m.id)}" aria-label="${esc(m.label)}" title="${esc(m.label)}">
-            <span>${esc(m.glyph ?? '')}</span></button>`;
+            style="left:${left}px;top:${top}px" data-id="${esc(m.id)}" data-icon="${esc(m.icon ?? '')}" aria-label="${esc(m.label)}" title="${esc(m.label)}">
+            <span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></span>
+            ${m.tag ? `<em class="dgmap-tag">${esc(m.tag)}</em>` : ''}</button>`;
       })
       .join('');
   }

@@ -308,13 +308,13 @@ export function toDms(v, pos, neg) {
  * and buttons to copy, open in a maps app or get directions. `mapId` is mounted by
  * mountLocationMap() after render. Coordinates are [lon, lat].
  */
-export function locationPanel({ coord, uncertaintyM, precision, zoneName, mapId = 'locMap', note = '' }) {
+export function locationPanel({ icon = 'litter', coord, uncertaintyM, precision, zoneName, mapId = 'locMap', note = '' }) {
   if (!Array.isArray(coord)) return '';
   const [lon, lat] = coord;
   const dec = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   const q = `${lat.toFixed(6)},${lon.toFixed(6)}`;
   return `<div class="loc">
-    <div class="loc-map dgmap" id="${esc(mapId)}" data-lon="${lon}" data-lat="${lat}" data-unc="${Number(uncertaintyM) || 0}" role="img" aria-label="Map of the capture location"></div>
+    <div class="loc-map dgmap" id="${esc(mapId)}" data-lon="${lon}" data-lat="${lat}" data-unc="${Number(uncertaintyM) || 0}" data-icon="${esc(icon)}" role="img" aria-label="Map of the capture location"></div>
     <div class="loc-body">
       <div class="loc-coords"><span class="loc-dec mono">${esc(dec)}</span><span class="loc-dms mono">${esc(toDms(lat, 'N', 'S'))} · ${esc(toDms(lon, 'E', 'W'))}</span></div>
       <div class="loc-meta">${zoneName ? `${esc(zoneName)} · ` : ''}within about ${Number(uncertaintyM) || 0} m${precision ? ` · ${esc(String(precision).replace(/_/g, ' '))}` : ''}</div>

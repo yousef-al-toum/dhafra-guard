@@ -339,7 +339,7 @@ function viewTask(s, id) {
       <div>${icon('clock')}<dt>Assigned</dt><dd>${fmtAgo(t.assignedAt)}</dd></div>
       <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
     </dl>
-    ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
+    ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ icon: obs.observationType === 'surface_sheen' ? 'oil' : obs.zoneId === 'zn_mirfa_east_flats' ? 'drum' : 'litter', coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
       <p class="fx-fine">Search within about ${obs.location.uncertaintyM} m of the pin. Travel time is an estimate from the crew base, not a routed time.</p></section>` : ''}
 
     ${t.returnedReason && t.status === 'in_progress' ? html`<div class="fx-alert warn">${icon('alert')}<div><b>Returned by the reviewer</b><span>${t.returnedReason}</span></div></div>` : ''}
@@ -507,7 +507,7 @@ function render() {
   const locEl = $('#fxLocMap');
   if (locEl) {
     const coord = [Number(locEl.dataset.lon), Number(locEl.dataset.lat)];
-    fxMap = createMap(locEl, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(locEl.dataset.unc), kind: 'obs', glyph: 'O', label: 'Site' }], selectedId: 'here' });
+    fxMap = createMap(locEl, { center: coord, zoom: 16, markers: [{ id: 'here', coord, uncertaintyM: Number(locEl.dataset.unc), kind: 'obs', icon: locEl.dataset.icon || 'litter', tag: 'Site', label: 'Site' }], selectedId: 'here' });
   }
   if (draft && $('#reportForm')) {
     for (const [k, v] of draft.entries()) {

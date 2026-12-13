@@ -410,3 +410,33 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
 .fx-loc .loc-actions .btn.primary { grid-column: 1 / -1; background: var(--dg-green-700, #155A43); color: #fff; border-color: transparent; }
 .fx-loc .loc-coords { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .fx-loc .dgmap-attrib { font-size: 9px; }
+/* Icon pins: round badge with a pointer, a short tag, and a pulse for open items. */
+.dgmap-pin { width: 38px; height: 46px; transform: translate(-50%, -100%); overflow: visible; }
+.dgmap-pin > span { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto; border-radius: 50%; transform: none; background: #2E7FA8; font-size: 0;
+  box-shadow: 0 0 0 2.5px #fff, 0 6px 14px rgba(10, 40, 30, .35); position: relative; }
+.dgmap-pin > span::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 0; height: 0; transform: translateX(-50%);
+  border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid #fff; }
+.dgmap-pin > span svg { display: block; }
+.dgmap-pin:hover > span, .dgmap-pin:focus-visible > span { transform: scale(1.1); }
+.dgmap-pin > span { transition: transform .15s ease; }
+.dgmap-pin.pin-obs > span { background: linear-gradient(160deg, #3B9BC4, #1F6E92); }
+.dgmap-pin.pin-case > span { background: linear-gradient(160deg, #8A6FD1, #5F47A8); }
+.dgmap-pin.pin-case.band-HIGH > span { background: linear-gradient(160deg, #E5484D, #B4232B); }
+.dgmap-pin.pin-case.band-MEDIUM > span { background: linear-gradient(160deg, #E8A93A, #C07B12); }
+.dgmap-pin.pin-case.band-LOW > span { background: linear-gradient(160deg, #3FAE7A, #1D7354); }
+.dgmap-pin.pin-crew > span { background: linear-gradient(160deg, #1D7354, #0F4433); border-radius: 11px; }
+.dgmap-pin.pin-closed > span { background: #8B958F; }
+.dgmap-pin.is-selected > span { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #0F4433, 0 6px 14px rgba(10, 40, 30, .35); }
+.dgmap-tag { position: absolute; left: 40px; top: 6px; white-space: nowrap; font: 600 11px/1 Poppins, system-ui, sans-serif; font-style: normal; color: #16241E;
+  background: rgba(255, 255, 255, .94); padding: 5px 8px; border-radius: 999px; box-shadow: 0 2px 8px rgba(10, 40, 30, .18); pointer-events: none; }
+.dgmap-pin.pin-crew .dgmap-tag { color: #0F4433; }
+/* Oil sheen: dark iridescent badge and a slow ring pulse. */
+.dgmap-pin[data-icon="oil"] > span { background: radial-gradient(circle at 35% 30%, #5b5a45, #23231b 70%); box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px rgba(201, 167, 216, .7), 0 6px 14px rgba(10, 40, 30, .35); }
+.dgmap-pin[data-icon="oil"] .dgmap-tag { background: #23231b; color: #F2E6B8; }
+.dgmap-pin.pin-obs > span::before, .dgmap-pin.pin-case.band-HIGH > span::before, .dgmap-pin[data-icon="oil"] > span::before { content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  border: 2px solid currentColor; color: rgba(59, 155, 196, .7); animation: pin-pulse 2.4s ease-out infinite; }
+.dgmap-pin[data-icon="oil"] > span::before { color: rgba(201, 167, 216, .9); }
+.dgmap-pin.band-HIGH > span::before { color: rgba(229, 72, 77, .8); }
+@keyframes pin-pulse { 0% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dgmap-pin > span::before { animation: none; opacity: 0; } }
+.dgmap-unc { background: rgba(46, 127, 168, .12); border: 1.5px dashed rgba(46, 127, 168, .7); }
