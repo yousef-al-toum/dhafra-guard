@@ -2,7 +2,7 @@
 // Shares the same canonical state and domain rules as the desktop command
 // centre (src/ui/persist.js + src/domain/*). Installable as a PWA (see sw.js).
 
-import { load, getState, act, reset, subscribe, takeNotice } from '../ui/persist.js';
+import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
 import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
@@ -436,17 +436,19 @@ function viewSync(s) {
   const kb = Math.round((raw0.length * 2) / 1024);
   const last = s.activity[s.activity.length - 1];
   const offlineReady = swState === 'ready' && !!navigator.serviceWorker?.controller;
+  const sy = getSync();
   const row = (ic, label, value, tone = '') => html`<li class="${tone}">${icon(ic)}<div><b>${label}</b><span>${value}</span></div></li>`;
   return html`${appBar(s, { title: 'Sync status', back: '#/home' })}
   <main class="fx-main">
     <section class="fx-card fx-syncbox">
       <span class="fx-sync-ic ${navigator.onLine ? 'on' : ''}">${icon(navigator.onLine ? 'sync' : 'offline')}</span>
-      <h2>${navigator.onLine ? 'Saved on this device' : 'Offline: changes are saved on this device'}</h2>
-      <p>This prototype has no server sync. Your updates are stored in this browser and shared with the command centre when it is open in the same browser on this device.</p>
+      <h2>${!navigator.onLine ? 'Offline: changes are saved on this device' : sy.mode === 'shared' ? 'Shared with the command centre' : sy.mode === 'offline' ? 'Sync paused, retrying' : 'Saved on this device'}</h2>
+      <p>${sy.mode === 'shared' || sy.mode === 'offline' ? 'Every update you make goes to the shared scenario that the command centre, the wall and other phones read. If the connection drops, changes wait on this phone and are sent when it is back.' : 'This copy is not connected to the shared scenario, so updates stay in this browser.'}</p>
     </section>
     <ul class="fx-card fx-rows">
       ${row(navigator.onLine ? 'sync' : 'offline', 'Connection', navigator.onLine ? 'Online' : 'Offline', navigator.onLine ? 'ok' : 'warn')}
       ${row('download', 'App files', offlineReady ? `Ready to open offline${cacheInfo ? ` (${cacheInfo.entries} files saved)` : ''}` : swState === 'unsupported' ? 'Offline mode needs HTTPS or localhost' : 'Preparing offline copy. Reload once to finish.', offlineReady ? 'ok' : '')}
+      ${row('sync', 'Shared scenario', sy.mode === 'shared' ? `Connected${sy.pending ? `, ${sy.pending} update${sy.pending === 1 ? '' : 's'} sending` : ', all updates sent'}` : sy.mode === 'offline' ? `Not reachable${sy.pending ? `, ${sy.pending} waiting to send` : ''}` : sy.mode === 'connecting' ? 'Connecting' : 'Not available on this address', sy.mode === 'shared' ? 'ok' : sy.mode === 'offline' ? 'warn' : '')}
       ${row('note', 'Data on this device', `${kb} KB of scenario data and photos`)}
       ${row('clock', 'Last change', last ? `${fmtAgo(last.at)}: ${last.summary}` : 'No changes yet')}
     </ul>
@@ -667,7 +669,8 @@ document.addEventListener('submit', onSubmit);
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 window.addEventListener('online', render);
 window.addEventListener('offline', render);
-subscribe(render);
+subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });
+subscribeSync(() => { if (route().view === 'sync' || route().view === 'home') render(); });
 render();
 registerServiceWorker();
 const n = takeNotice();

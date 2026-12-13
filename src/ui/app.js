@@ -1,7 +1,7 @@
 // Desktop command centre. Reads canonical state, renders the current route,
 // and sends every change through persist.act() -> domain dispatch().
 
-import { load, getState, act, reset, subscribe, takeNotice } from './persist.js';
+import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
 import { createMap, PIN_ICONS } from './map.js';
 import {
@@ -102,6 +102,7 @@ function renderShell(s) {
       <input id="q" type="search" placeholder="Search cases, detections, zones" autocomplete="off" aria-label="Search">
       <div class="search-results" id="qres" role="listbox"></div></div>
     <div class="spacer"></div>
+    <span class="sync-pill" id="syncPill" role="status"></span>
     <span class="clock" id="clock" aria-label="Local time, Gulf Standard Time"></span>
     <label class="identity" for="who">Viewing as
       <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
@@ -796,8 +797,19 @@ function bind() {
 
 load();
 bind();
-subscribe(() => render());
+subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });
 render();
 setInterval(tickClock, 1000);
+const SYNC_TEXT = { shared: ['ok', 'Shared with all devices'], connecting: ['', 'Connecting'], offline: ['warn', 'Sync paused, retrying'], local: ['', 'This device only'] };
+function paintSync() {
+  const el = document.getElementById('syncPill');
+  if (!el) return;
+  const st = getSync();
+  const [tone, text] = SYNC_TEXT[st.mode] ?? SYNC_TEXT.local;
+  el.className = `sync-pill ${tone}`;
+  el.textContent = st.pending && st.mode !== 'local' ? `${text} · ${st.pending} to send` : text;
+}
+subscribeSync(paintSync);
+setInterval(paintSync, 2000);
 const n = takeNotice();
 if (n) toast(n, { error: true });

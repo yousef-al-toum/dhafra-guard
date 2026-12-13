@@ -10,7 +10,7 @@
 // - Fonts, icons, images: cache first.
 // There is no server sync: the app state lives in localStorage on the device.
 
-const VERSION = 'dg-field-v3';
+const VERSION = 'dg-field-v4';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',
@@ -132,6 +132,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (url.pathname.includes('/api/')) return; // shared state service: always live, never cached
 
   event.respondWith((async () => {
     if (!(await fromFieldApp(event, url))) return fetch(request);

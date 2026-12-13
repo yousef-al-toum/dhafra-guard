@@ -1,6 +1,11 @@
-// Browser persistence for the canonical state. One versioned localStorage key,
-// shared by the desktop command centre and the field app (same origin), kept
-// in sync across tabs with the `storage` event.
+// Persistence and sharing for the canonical state.
+// - Always: one versioned localStorage key, so a page works offline and after reloads.
+// - When served by scripts/serve.py: the shared state service at /api/state keeps
+//   every device (desktop, phone, wall, twin) on one copy. Actions are applied
+//   locally first, then sent; if another device changed the state in between,
+//   the unsent actions are re-applied on the newer state (dispatch is pure).
+// - Without the service (a static host): this device only, synced across its
+//   tabs with the `storage` event.
 
 import { fixture, FIXTURE_VERSION } from '../../data/fixtures/al-mirfa.js';
 import { createInitialState, dispatch } from '../domain/store.js';
@@ -66,16 +71,27 @@ export function takeNotice() {
 }
 
 export function act(action) {
-  const result = dispatch(state, action, { now: new Date().toISOString() });
+  const now = new Date().toISOString();
+  const result = dispatch(state, action, { now });
   if (result.ok) {
     const previous = state;
     state = result.state;
-    if (action.type === 'SET_IDENTITY') sessionStorage.setItem(ID_KEY, action.userId);
+    if (action.type === 'SET_IDENTITY') {
+      // Identity is per window and never shared with other devices.
+      sessionStorage.setItem(ID_KEY, action.userId);
+      save();
+      emit();
+      return result;
+    }
     if (!save()) {
       state = previous;
       return { ok: false, code: 'STORAGE', error: takeNotice() };
     }
     emit();
+    if (sync.mode !== 'local') {
+      outbox.push({ action, now });
+      flush();
+    }
   }
   return result;
 }
@@ -86,7 +102,135 @@ export function reset() {
   if (userId && state.users.some((u) => u.id === userId)) state.session.userId = userId;
   save();
   emit();
+  outbox.length = 0;
+  if (sync.mode !== 'local') put(true);
 }
+
+// ---------------- shared state service ----------------
+
+const API = 'api/state';
+const sync = { mode: 'connecting', rev: 0, lastOk: null };
+const outbox = [];
+const syncListeners = new Set();
+let flushing = null;
+
+/** 'connecting' | 'shared' (all devices on one copy) | 'offline' (service lost, retrying) | 'local' (no service). */
+export const getSync = () => ({ ...sync, pending: outbox.length });
+export function subscribeSync(fn) {
+  syncListeners.add(fn);
+  return () => syncListeners.delete(fn);
+}
+function setSync(patch) {
+  Object.assign(sync, patch);
+  for (const fn of syncListeners) fn(getSync());
+}
+
+function adopt(remote) {
+  const mine = state?.session?.userId;
+  state = remote;
+  applyTabIdentity();
+  if (mine && state.users.some((u) => u.id === mine)) state.session.userId = mine;
+  save();
+  emit();
+}
+
+async function put(force = false) {
+  const body = JSON.stringify({ ...state, session: { ...state.session, userId: null } });
+  const res = await fetch(`${API}?base=${sync.rev}${force ? '&force=1' : ''}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+  const payload = await res.json();
+  return { status: res.status, payload };
+}
+
+/** Sends unsent actions; on a conflict, replays them on the newer shared state. */
+function flush() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    try {
+      for (let attempt = 0; outbox.length && attempt < 5; attempt++) {
+        const { status, payload } = await put();
+        if (status === 200) {
+          outbox.length = 0;
+          setSync({ mode: 'shared', rev: payload.rev, lastOk: Date.now() });
+          break;
+        }
+        if (status !== 409 || !isUsable(payload.state)) throw new Error(`sync ${status}`);
+        // Someone else changed the state first: rebase our actions on theirs.
+        let next = payload.state;
+        const dropped = [];
+        for (const item of outbox) {
+          const r = dispatch(next, item.action, { now: item.now });
+          if (r.ok) next = r.state;
+          else dropped.push(r.error);
+        }
+        sync.rev = payload.rev;
+        adopt(next);
+        if (dropped.length) notice = `Another device changed this first, so your last change was not applied: ${dropped[0]}`;
+        if (dropped.length === outbox.length) {
+          outbox.length = 0;
+          emit();
+          break;
+        }
+      }
+    } catch {
+      setSync({ mode: 'offline' });
+      setTimeout(() => { flushing = null; if (outbox.length) flush(); }, 3000);
+      return;
+    }
+    flushing = null;
+  })();
+  return flushing;
+}
+
+async function poll() {
+  for (;;) {
+    try {
+      const res = await fetch(`${API}?since=${sync.rev}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const { rev, state: remote } = await res.json();
+      if (sync.mode === 'offline') setSync({ mode: 'shared' });
+      if (!remote || rev < sync.rev) {
+        // The service restarted and lost its copy: this device re-seeds it.
+        const r = await put(true);
+        if (r.status === 200) sync.rev = r.payload.rev;
+        continue;
+      }
+      if (rev <= sync.rev) {
+        await new Promise((r) => setTimeout(r, 1000)); // nothing new; never spin
+        continue;
+      }
+      if (rev > sync.rev && !outbox.length && isUsable(remote)) {
+        sync.rev = rev;
+        adopt(remote);
+        setSync({ lastOk: Date.now() });
+      } else if (rev > sync.rev && !outbox.length) {
+        sync.rev = rev; // older fixture on the server: ours wins on the next write
+      }
+    } catch {
+      setSync({ mode: 'offline' });
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+}
+
+async function connect() {
+  try {
+    const res = await fetch(API, { cache: 'no-store' });
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no service');
+    const { rev, state: remote } = await res.json();
+    sync.rev = rev;
+    if (isUsable(remote)) adopt(remote);
+    else {
+      const r = await put(true); // first device, or the server holds an older version
+      if (r.status === 200) sync.rev = r.payload.rev;
+    }
+    setSync({ mode: 'shared', lastOk: Date.now() });
+    poll();
+  } catch {
+    setSync({ mode: 'local' });
+  }
+}
+if (typeof window !== 'undefined' && typeof fetch === 'function' && location.protocol.startsWith('http')) connect();
+else sync.mode = 'local';
 
 export function subscribe(fn) {
   listeners.add(fn);
@@ -99,7 +243,7 @@ function emit() {
 
 // Another tab (desktop or field) changed the state.
 window.addEventListener('storage', (e) => {
-  if (e.key !== KEY || !e.newValue) return;
+  if (e.key !== KEY || !e.newValue || sync.mode === 'shared') return;
   try {
     const parsed = JSON.parse(e.newValue);
     if (isUsable(parsed)) {

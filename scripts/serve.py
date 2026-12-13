@@ -1,22 +1,117 @@
-"""Serve Dhafra Guard locally with no-cache headers (standard library only).
+"""Serve Dhafra Guard locally with no-cache headers and a shared state service (standard library only).
 
-Usage:  python scripts/serve.py [port]      (default port 8080)
-Then open http://localhost:8080 (command centre) and /field.html (field app).
+Usage:  python scripts/serve.py [port] [--lan]      (default port 8080)
+Then open http://localhost:8080 (command centre), /field.html (field app),
+/wall.html (operations wall) and /twin.html (digital twin).
+
+Shared state: every page on every device that opens this server reads and
+writes one copy of the scenario through /api/state, so a phone and a laptop
+see the same cases. Use --lan to listen on the local network (phones on the
+same Wi-Fi then open http://<this computer's IP>:<port>/field.html).
+The state lives in memory: restarting the server starts from whatever the
+first device sends, or from the fixture after a reset.
 """
 import functools
 import http.server
+import json
 import pathlib
 import sys
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+MAX_BODY = 40 * 1024 * 1024  # photos travel inside the state as data URLs
+POLL_SECONDS = 25
 
 
-class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
+class SharedState:
+    """One scenario state with a revision number and long-poll waiting."""
+
+    def __init__(self):
+        self.rev = 0
+        self.body = None  # JSON text of the state, or None before the first write
+        self.cond = threading.Condition()
+
+    def snapshot(self):
+        with self.cond:
+            return self.rev, self.body
+
+    def write(self, base_rev, body, force=False):
+        with self.cond:
+            if not force and self.body is not None and base_rev != self.rev:
+                return False, self.rev, self.body
+            self.rev += 1
+            self.body = body
+            self.cond.notify_all()
+            return True, self.rev, None
+
+    def wait_newer(self, since, timeout):
+        with self.cond:
+            self.cond.wait_for(lambda: self.rev > since, timeout=timeout)
+            return self.rev, self.body
+
+
+STATE = SharedState()
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript"}
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def log_message(self, fmt, *args):
+        if "/api/state" not in (self.path or ""):
+            super().log_message(fmt, *args)
+
+    def _json(self, code, payload_text):
+        data = payload_text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    @staticmethod
+    def _envelope(rev, body):
+        return '{"rev":%d,"state":%s}' % (rev, body if body is not None else "null")
+
+    def do_GET(self):
+        path, _, query = self.path.partition("?")
+        if path != "/api/state":
+            return super().do_GET()
+        params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+        if "since" in params:
+            try:
+                since = int(params["since"])
+            except ValueError:
+                return self._json(400, '{"error":"bad since"}')
+            rev, body = STATE.wait_newer(since, POLL_SECONDS)
+        else:
+            rev, body = STATE.snapshot()
+        return self._json(200, self._envelope(rev, body))
+
+    def do_PUT(self):
+        path, _, query = self.path.partition("?")
+        if path != "/api/state":
+            return self._json(404, '{"error":"not found"}')
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > MAX_BODY:
+            return self._json(413, '{"error":"body missing or too large"}')
+        raw = self.rfile.read(length).decode("utf-8")
+        try:
+            json.loads(raw)  # validate only; stored as text
+        except ValueError:
+            return self._json(400, '{"error":"not JSON"}')
+        params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+        try:
+            base = int(params.get("base", "-1"))
+        except ValueError:
+            base = -1
+        ok, rev, current = STATE.write(base, raw, force=params.get("force") == "1")
+        if ok:
+            return self._json(200, '{"rev":%d}' % rev)
+        return self._json(409, self._envelope(rev, current))
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -26,10 +121,13 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
-    handler = functools.partial(NoCacheHandler, directory=str(ROOT))
-    with Server(("127.0.0.1", port), handler) as httpd:
-        print(f"Dhafra Guard running at http://localhost:{port}  (field app: /field.html). Ctrl+C to stop.")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    port = int(args[0]) if args else 8080
+    host = "0.0.0.0" if "--lan" in sys.argv else "127.0.0.1"
+    handler = functools.partial(Handler, directory=str(ROOT))
+    with Server((host, port), handler) as httpd:
+        where = "on your local network" if host == "0.0.0.0" else "on this computer only"
+        print(f"Dhafra Guard running at http://localhost:{port} ({where}). Shared state at /api/state. Ctrl+C to stop.")
         httpd.serve_forever()
 
 
