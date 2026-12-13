@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dhafra Guard · Operations wall</title>
+  <meta name="description" content="Dhafra Guard operations wall: a big-screen view of open clean-up cases, crews and aerial feeds along the Al Mirfa coastline.">
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="src/brand/tokens.css">
+  <link rel="stylesheet" href="src/brand/brand.css">
+  <link rel="stylesheet" href="src/wall/wall.css">
+</head>
+<body class="theme-dark">
+  <div class="wall">
+    <header class="top">
+      <div class="top-brand" id="brand"></div>
+      <div class="top-title">
+        <h1>Operations Wall</h1>
+        <span class="top-place">Al Mirfa coastline</span>
+      </div>
+      <div class="top-right">
+        <div class="link" id="link" role="status" aria-live="polite"><span class="link-dot" aria-hidden="true"></span><span class="link-text">Connecting</span></div>
+        <div class="clock" aria-label="Time in the UAE">
+          <span class="clock-time" id="clock-time">--:--:--</span>
+          <span class="clock-date"><span id="clock-date"></span> · GST</span>
+        </div>
+        <button type="button" class="fs-btn" id="fs" aria-label="Enter full screen" title="Enter full screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="kpis" id="kpis" aria-label="Key figures"></div>
+
+    <section class="panel map-panel" aria-labelledby="map-h">
+      <div class="panel-head"><h2 id="map-h">Coastline picture</h2>
+        <ul class="legend" aria-label="Map legend">
+          <li><i class="lg lg-high"></i>High</li><li><i class="lg lg-medium"></i>Medium</li><li><i class="lg lg-low"></i>Low</li>
+          <li><i class="lg lg-closed"></i>Closed</li><li><i class="lg lg-crew"></i>Crew base</li><li><i class="lg lg-obs"></i>Observation</li>
+        </ul>
+      </div>
+      <div class="map" id="map"></div>
+      <aside class="focus" id="focus" aria-live="polite" hidden></aside>
+    </section>
+
+    <aside class="rail">
+      <section class="panel stream-panel" aria-labelledby="stream-h">
+        <div class="panel-head"><h2 id="stream-h">Priority stream</h2><span class="panel-meta" id="stream-count"></span></div>
+        <ol class="stream" id="stream"></ol>
+      </section>
+      <section class="panel crew-panel" aria-labelledby="crew-h">
+        <div class="panel-head"><h2 id="crew-h">Crew status</h2><span class="panel-meta">Task slots in use</span></div>
+        <ul class="crews" id="crews"></ul>
+      </section>
+    </aside>
+
+    <section class="panel feeds-panel" aria-labelledby="feeds-h">
+      <div class="panel-head"><h2 id="feeds-h">Aerial feeds</h2><span class="panel-meta">Drone-style clips of the scenario zones</span></div>
+      <div class="feeds" id="feeds"></div>
+    </section>
+
+    <section class="panel activity-panel" aria-labelledby="act-h">
+      <div class="panel-head"><h2 id="act-h">Activity</h2><span class="panel-meta">Audit log, newest first</span></div>
+      <ol class="activity" id="activity"></ol>
+    </section>
+
+    <footer class="foot">Scenario data for the Tatweer Edition 2 prototype. Aerial imagery is AI-generated.</footer>
+  </div>
+  <script type="module" src="src/wall/wall.js"></script>
+</body>
+</html>
