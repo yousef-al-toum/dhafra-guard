@@ -240,7 +240,10 @@ function pipelineFor(s, obs) {
     ['Verified', k?.status === 'CLOSED' ? 'closed' : 'open', k?.status === 'CLOSED'],
   ];
   const now = stages.findIndex((x) => !x[2]);
-  return html`<div class="pipeline" aria-label="Evidence pipeline">${stages.map(([l, v, done], i) => html`<div class="pipe ${done ? 'done' : i === now ? 'now' : ''}"><b>${l}</b><span>${v}</span></div>`)}</div>`;
+  const pct = Math.round((stages.filter((x) => x[2]).length / stages.length) * 100);
+  return html`<div class="evstep" aria-label="Evidence pipeline" style="--pct:${pct}%">
+    <div class="evstep-h"><b>${pct}%</b><span>of the way from capture to a verified clean-up</span><i><em></em></i></div>
+    <ol>${stages.map(([l, v, done], i) => html`<li class="${done ? 'done' : i === now ? 'now' : ''}"><span class="dot">${done ? raw('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>') : i + 1}</span><div><b>${l}</b><span>${v}</span></div>${i === now ? html`<em class="next">Next</em>` : ''}</li>`)}</ol></div>`;
 }
 
 // Wider Al Dhafra patrol areas (region level only for wildlife; see docs/MEDIA_SHOTLIST.md).
@@ -265,32 +268,45 @@ function trackLayer(s, f) {
   return html`<div class="tracks" data-clip="${clip}" data-boxes="${JSON.stringify(boxes)}" aria-hidden="true"></div>`;
 }
 
+/** Filter group for the captures gallery. */
+function galGroup(s, o) {
+  if (caseOfObservation(s, o.id)) return 'case';
+  return o.status === 'REJECTED' ? 'other' : 'new';
+}
+
 function viewAerial(s) {
   const sel = byId(s.observations, ui.feed) ?? byId(s.observations, 'obs_001');
-  const drift = ['drift-a', 'drift-b', 'drift-c', 'drift-b'];
   const caps = s.observations.slice().sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
   return html`
     <div class="page-head"><div><div class="eyebrow">Drone patrols</div><h1>Aerial operations</h1><div class="sub">Patrol drones over the Al Mirfa coast on satellite imagery, with the alerts they raised. Click a drone or a feed for its full view.</div></div>
       <div class="actions"><a class="btn" href="wall.html" target="_blank" rel="noopener">Open on the wall ↗</a></div></div>
     ${viewDeck(s, FEEDS.map((f) => ({ ...f, layer: trackLayer(s, f) })))}
-    <div class="ops">
-      <div class="stack">
-        ${sel ? html`<div class="card"><div class="card-h"><h2>Evidence pipeline</h2><span class="meta mono">${sel.id}</span></div>${pipelineFor(s, sel)}</div>` : ''}
-        <div class="card"><div class="card-h"><h2>Across Al Dhafra</h2><span class="meta">Planned patrol areas beyond the Al Mirfa pilot</span></div>
-          <div class="areas">${AREAS.map((a, i) => html`<figure class="area"><div class="cam ${a.clip ? '' : drift[i % 3]}">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
-            <figcaption><b>${a.place}</b><span>${a.what}</span><em>${a.note}</em></figcaption></figure>`)}</div></div>
-      </div>
-      <div class="stack">
-        ${sel ? html`<div class="card capture"><div class="card-h"><h2>Latest capture</h2><span class="meta">${fmtAgo(sel.ingestedAt)}</span></div>
-          <div style="padding:0 12px 12px">${evidenceViewer(s, sel, { overlay: true })}</div>
-          <div class="card-b" style="padding-top:0"><div style="font-weight:600">${sel.title}</div>
-            <div class="small muted" style="margin:4px 0 12px">${byId(s.zones, sel.zoneId)?.name} · ${sel.reportedBy.replace(' (demo)', '')}</div>
-            <a class="btn primary sm" href="#/observations/${sel.id}">Open in Detections</a></div></div>` : ''}
-        <div class="card"><div class="card-h"><h2>Captures</h2><span class="meta">${caps.length}</span></div>
-          <div class="rail">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id);
-            return html`<a href="#/aerial" data-feed="${o.id}" aria-current="${o.id === sel?.id}">${a?.src ? html`<img src="${a.src}" alt="">` : html`<span></span>`}<span><div class="t">${o.title}</div><div class="m">${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${detectionsOf(s, o.id).length} regions</span></div></span></a>`; })}</div></div>
-      </div>
-    </div>
+    ${sel ? html`<section class="spot">
+      <div class="spot-media">${evidenceViewer(s, sel, { overlay: true })}</div>
+      <div class="spot-side">
+        <div class="spot-eyebrow"><span class="live-dot"></span>Selected capture · ${fmtAgo(sel.ingestedAt)}</div>
+        <h2>${sel.title}</h2>
+        <div class="spot-meta"><span>${byId(s.zones, sel.zoneId)?.name}</span><span>${sel.reportedBy.replace(' (demo)', '')}</span><span class="mono">${sel.id}</span></div>
+        ${pipelineFor(s, sel)}
+        <div class="spot-act"><a class="btn primary" href="#/observations/${sel.id}">Open in Detections</a>${caseOfObservation(s, sel.id) ? html`<a class="btn" href="#/cases/${caseOfObservation(s, sel.id).id}">Open ${caseOfObservation(s, sel.id).ref}</a>` : ''}</div>
+      </div></section>` : ''}
+
+    <section class="gal card">
+      <div class="gal-h"><div><h2>Captures</h2><span>${caps.length} aerial and reported captures, newest first. Pick one to inspect it above.</span></div>
+        <div class="seg-tabs" role="tablist">${[['all', 'All'], ['new', 'New'], ['case', 'In a case'], ['other', 'Rejected']].map(([k, l]) => html`<button role="tab" data-gal="${k}" aria-selected="${(ui.gal ?? 'all') === k}">${l} <i>${caps.filter((o) => galGroup(s, o) === k || k === 'all').length}</i></button>`)}</div></div>
+      <div class="gal-grid">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id); const n = detectionsOf(s, o.id).length;
+        return html`<a href="#/aerial" class="gal-card" data-feed="${o.id}" data-gal-group="${galGroup(s, o)}" ${(ui.gal ?? 'all') === 'all' || ui.gal === galGroup(s, o) ? '' : 'hidden'} aria-current="${o.id === sel?.id}">
+          ${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : html`<span class="ph"></span>`}
+          <span class="gal-top">${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<em>${n} region${n === 1 ? '' : 's'}</em></span>
+          <span class="gal-bot"><b>${o.title}</b><small>${byId(s.zones, o.zoneId)?.name ?? ''} · ${fmtAgo(o.ingestedAt)}</small></span></a>`; })}</div>
+    </section>
+
+    <section class="bento-wrap card">
+      <div class="gal-h"><div><h2>Across Al Dhafra</h2><span>Planned patrol areas beyond the Al Mirfa pilot. Wildlife places are named at region level only.</span></div></div>
+      <div class="bento">${AREAS.map((a, i) => html`<figure class="bento-tile ${i === 0 ? 'big' : ''}"><div class="cam">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
+        <span class="bento-chip">Planned</span>
+        <figcaption><b>${a.place}</b><span>${a.what}</span><em>${a.note}</em></figcaption></figure>`)}</div>
+    </section>
     ${missionsCard(s, currentUser(s))}`;
 }
 
@@ -1014,6 +1030,8 @@ function bind() {
     if (box) { ui.focusDet = box.dataset.det; render(); $(`[data-det-row="${CSS.escape(box.dataset.det)}"]`)?.scrollIntoView({ block: 'nearest' }); return; }
     const fd = t.closest('[data-feed]');
     if (fd && fd.dataset.feed) { e.preventDefault(); ui.feed = fd.dataset.feed; render(); return; }
+    const gl = t.closest('[data-gal]');
+    if (gl) { ui.gal = gl.dataset.gal; render(); return; }
     const vw = t.closest('[data-view]');
     if (vw) { ui.view = vw.dataset.view; if (ui.view === 'original') ui.drawing = false; render(); return; }
     const of = t.closest('[data-obsfilter]');

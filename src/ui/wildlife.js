@@ -77,16 +77,27 @@ export function missionsCard(s, user) {
   const canPermit = can(user, 'RECORD_PERMIT', s.roles).ok;
   const where = (m) => (m.target.kind === 'zone' ? byId(s.zones, m.target.id)?.name : byId(s.protectedAreas, m.target.id)?.name) ?? m.target.id;
   const rows = s.missions.slice().sort((a, b) => Date.parse(b.plannedAt) - Date.parse(a.plannedAt));
-  return html`<div class="card" style="margin-top:18px"><div class="card-h"><h3>Missions</h3><span class="meta">Plan, permit, fly, review</span>
-      ${canPlan ? html`<button class="btn sm primary" data-action="plan-mission" style="margin-left:auto">Plan mission</button>` : ''}</div>
-    <table class="grid"><thead><tr><th>Mission</th><th>Where</th><th>Drone</th><th>Status</th><th>Permit</th><th>Outputs</th><th></th></tr></thead><tbody>
-    ${rows.map((m) => html`<tr><td><b>${m.ref}</b><div class="small muted">${m.title} · ${m.purpose}</div></td><td class="small">${where(m)}${m.target.kind === 'protected_area' ? html` <span class="chip plain">Protected</span>` : ''}</td><td class="mono">${m.uav}</td>
-      <td><span class="mstat m-${m.status}">${MISSION_LABEL[m.status] ?? m.status}</span>${m.mode === 'replayed' ? html` <span class="small muted">replay</span>` : ''}</td>
-      <td class="small">${m.permit ? m.permit.ref : m.target.kind === 'protected_area' ? html`<span class="muted">Required</span>` : html`<span class="muted">Not needed</span>`}</td>
-      <td class="small">${m.outputs.length ? m.outputs.map((o) => html`<a href="${o.startsWith('sgt_') ? `#/wildlife/${o}` : `#/observations/${o}`}">${o}</a> `) : html`<span class="muted">None yet</span>`}</td>
-      <td>${m.status === 'BLOCKED_PERMISSION' && canPermit ? html`<button class="btn sm" data-action="mission-permit" data-id="${m.id}">Record permit…</button>`
-        : m.status === 'APPROVED' && canPlan ? html`<button class="btn sm" data-action="mission-advance" data-id="${m.id}" data-to="FLOWN">Mark flown</button>`
-        : m.status === 'FLOWN' && canPlan ? html`<button class="btn sm" data-action="mission-advance" data-id="${m.id}" data-to="COMPLETE">Complete</button>` : ''}</td></tr>`)}
-    </tbody></table>
-    <div class="why" style="margin:0 18px 16px">Flights are scenario replays in this prototype; no aircraft is controlled from here. Missions over protected areas stay blocked until the controller records the permit.</div></div>`;
+  const STEP = { PLANNED: 1, BLOCKED_PERMISSION: 1, APPROVED: 2, FLOWN: 3, COMPLETE: 4, CANCELLED: 0 };
+  const counts = ['BLOCKED_PERMISSION', 'APPROVED', 'COMPLETE'].map((k) => rows.filter((m) => m.status === k).length);
+  return html`<section class="card msn" style="margin-top:18px">
+    <div class="gal-h"><div><h2>Missions</h2><span>Plan, permit, fly, review. ${counts[0]} waiting for a permit, ${counts[1]} approved, ${counts[2]} complete.</span></div>
+      ${canPlan ? html`<button class="btn primary" data-action="plan-mission">Plan mission</button>` : ''}</div>
+    <div class="msn-grid">${rows.map((m) => {
+      const prot = m.target.kind === 'protected_area';
+      const at = STEP[m.status] ?? 0;
+      const steps = [['Plan', true], ['Permit', prot ? !!m.permit : null], ['Fly', at >= 3], ['Review', at >= 4]];
+      return html`<article class="msn-card s-${m.status}">
+        <div class="msn-top"><div><b>${m.ref}</b><span>${m.title}</span></div><span class="mstat m-${m.status}">${MISSION_LABEL[m.status] ?? m.status}</span></div>
+        <ol class="msn-track">${steps.map(([l, done], i) => html`<li class="${done === null ? 'skip' : done ? 'done' : (m.status === 'BLOCKED_PERMISSION' && l === 'Permit') ? 'block' : ''}"><i></i><span>${l}${done === null ? ' (not needed)' : ''}</span></li>`)}</ol>
+        <dl><dt>Where</dt><dd>${where(m)}${prot ? html` <span class="prot">Protected</span>` : ''}</dd>
+          <dt>Drone</dt><dd class="mono">${m.uav}${m.mode === 'replayed' ? html` <span class="muted">· replay</span>` : ''}</dd>
+          <dt>Purpose</dt><dd>${m.purpose}</dd>
+          <dt>Permit</dt><dd>${m.permit ? m.permit.ref : prot ? html`<span class="warn-t">Required before flight</span>` : html`<span class="muted">Not needed</span>`}</dd>
+          <dt>Outputs</dt><dd>${m.outputs.length ? m.outputs.map((o) => html`<a href="${o.startsWith('sgt_') ? `#/wildlife/${o}` : `#/observations/${o}`}">${o}</a> `) : html`<span class="muted">None yet</span>`}</dd></dl>
+        ${m.status === 'BLOCKED_PERMISSION' && canPermit ? html`<button class="btn sm primary" data-action="mission-permit" data-id="${m.id}">Record permit…</button>`
+          : m.status === 'APPROVED' && canPlan ? html`<button class="btn sm" data-action="mission-advance" data-id="${m.id}" data-to="FLOWN">Mark flown</button>`
+          : m.status === 'FLOWN' && canPlan ? html`<button class="btn sm" data-action="mission-advance" data-id="${m.id}" data-to="COMPLETE">Complete</button>` : ''}
+      </article>`; })}</div>
+    <p class="fl-fine" style="margin:12px 2px 0">Flights are scenario replays in this prototype; no aircraft is controlled from here. Missions over protected areas stay blocked until the controller records the permit.</p>
+  </section>`;
 }
