@@ -114,18 +114,16 @@ export function viewFleet(s, user, selId) {
   const prev = rows[(idx - 1 + rows.length) % rows.length].a.id, next = rows[(idx + 1) % rows.length].a.id;
 
   return html`<div class="fl">
-    <div class="fl-strip" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-chip">
-      <span><b>${r.a.id}</b><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></span><span class="bat ${batTone(r.best)}">${icon('battery', 14)}${r.best}%</span></a>`)}</div>
+    <div class="fl-car">
+      <button class="fl-car-btn" data-fl-scroll="-1" aria-label="Scroll left">‹</button>
+      <div class="fl-track" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-item ${r === sel ? 'on' : ''}">
+        <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Attention' : 'Grounded')}</div>
+        <div class="pic" data-thumb="${isFixedWing(r.a) ? 'vtol' : 'quad'}">${isFixedWing(r.a) ? vtolArt('sm') : ''}<span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
+        <div class="foot"><span>${r.a.role}</span><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}</div>
+      <button class="fl-car-btn" data-fl-scroll="1" aria-label="Scroll right">›</button>
+    </div>
 
     <div class="fl-grid">
-      <aside class="fl-list" aria-label="Fleet">
-        <div class="fl-card-h">${icon('route', 16)}<b>Fleet</b><span>${f.aircraft.length} aircraft</span></div>
-        ${rows.map((r) => html`<a class="fl-item ${r === sel ? 'on' : ''}" href="#/fleet/${r.a.id}">
-          <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Attention' : 'Grounded')}</div>
-          <div class="pic" data-thumb="${isFixedWing(r.a) ? 'vtol' : 'quad'}">${isFixedWing(r.a) ? vtolArt('sm') : ''}<span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
-          <div class="foot"><span>${r.a.role}</span><span>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}
-      </aside>
-
       <section class="fl-main">
         <div class="fl-head"><h1><span class="big">${ready}</span> of ${f.aircraft.length} drones ready to fly</h1>
           <p id="fl-wx">${flying ? `${flying} in flight · ` : ''}${f.base}</p></div>
@@ -305,6 +303,10 @@ export async function mountFleet() {
     if (!url) throw new Error('no thumbnail');
     for (const el of document.querySelectorAll('.fl-item .pic[data-thumb="quad"]')) if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', `<img alt="" src="${url}">`);
   } catch { /* thumbnails stay empty; the list still works */ }
+  const track = document.querySelector('.fl-track');
+  const on = track?.querySelector('.fl-item.on');
+  if (on) track.scrollLeft = on.offsetLeft - track.offsetLeft - (track.clientWidth - on.offsetWidth) / 2;
+  for (const b of document.querySelectorAll('[data-fl-scroll]')) b.onclick = () => track.scrollBy({ left: Number(b.dataset.flScroll) * track.clientWidth * 0.8, behavior: 'smooth' });
   if (view.dataset.kind !== 'quad' || !view.isConnected) return;
   if (!hasGL) { mountTurntable(view); return; }
   const { THREE, OrbitControls } = await loadLib();

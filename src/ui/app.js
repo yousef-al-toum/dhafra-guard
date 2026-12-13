@@ -19,6 +19,7 @@ import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet, mountFleet } from './fleet.js';
+import { viewDeck, mountDeck } from './deck.js';
 import { viewSensors } from './sensors.js';
 import { mountWeather } from './weather.js';
 import { viewHow } from './how.js';
@@ -267,22 +268,13 @@ function trackLayer(s, f) {
 function viewAerial(s) {
   const sel = byId(s.observations, ui.feed) ?? byId(s.observations, 'obs_001');
   const drift = ['drift-a', 'drift-b', 'drift-c', 'drift-b'];
-  const tiles = FEEDS.map((f, i) => {
-    const zone = f.zone && byId(s.zones, f.zone);
-    return html`<button type="button" class="feed ${f.obs && f.obs === sel?.id ? 'is-active' : ''}" data-feed="${f.obs ?? ''}" aria-label="${f.id} ${zone?.name ?? 'coastline transit'}">
-      <div class="cam ${drift[i]}"><video src="${f.video}" poster="${f.poster}" muted autoplay loop playsinline aria-hidden="true"></video>${trackLayer(s, f)}</div>
-      <div class="hud"><div class="tl"><span class="replay" title="Recorded clip played back, not a live feed">Replay</span><b>${f.id}</b><span>${zone?.name ?? 'Al Mirfa coast'}</span></div>
-        <div class="tr">${f.task}</div><div class="reticle"><i></i><i></i><i></i><i></i></div>
-        <div class="bl">${f.obs ? `Capture ${f.obs}` : 'No capture on this pass'} <span class="trk-time"></span></div></div>
-    </button>`;
-  });
   const caps = s.observations.slice().sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
   return html`
-    <div class="page-head"><div><div class="eyebrow">Drone patrols</div><h1>Aerial operations</h1><div class="sub">Four survey feeds over the Al Mirfa coast. Select a feed to see its latest capture, the regions marked on it and where it is in the pipeline.</div></div>
+    <div class="page-head"><div><div class="eyebrow">Drone patrols</div><h1>Aerial operations</h1><div class="sub">Patrol drones over the Al Mirfa coast on satellite imagery, with the alerts they raised. Click a drone or a feed for its full view.</div></div>
       <div class="actions"><a class="btn" href="wall.html" target="_blank" rel="noopener">Open on the wall ↗</a></div></div>
+    ${viewDeck(s, FEEDS.map((f) => ({ ...f, layer: trackLayer(s, f) })))}
     <div class="ops">
       <div class="stack">
-        <div class="feeds">${tiles}</div>
         ${sel ? html`<div class="card"><div class="card-h"><h2>Evidence pipeline</h2><span class="meta mono">${sel.id}</span></div>${pipelineFor(s, sel)}</div>` : ''}
         <div class="card"><div class="card-h"><h2>Across Al Dhafra</h2><span class="meta">Planned patrol areas beyond the Al Mirfa pilot</span></div>
           <div class="areas">${AREAS.map((a, i) => html`<figure class="area"><div class="cam ${a.clip ? '' : drift[i % 3]}">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
@@ -736,6 +728,7 @@ function render() {
   if (view === 'aerial') startTracks();
   if (view === 'sensors') mountWeather();
   if (view === 'fleet') mountFleet();
+  if (view === 'aerial') mountDeck();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
   const dEl = $('#driftMap');
   if (dEl) driftInstance = mountDrift(dEl);
