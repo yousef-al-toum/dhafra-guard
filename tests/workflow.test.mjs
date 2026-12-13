@@ -499,3 +499,13 @@ test('drift forecast moves the sheen downwind and with the tide, and finds where
   const land = firstLanding(tr, lines);
   assert.ok(land && land.h > 0 && land.h <= 6);
 });
+
+test('farm pilot: December ET0 is in a realistic range and the probe-guided plan never uses more than the fixed one when soil is in range', async () => {
+  const { et0Hargreaves, budget, PARCELS } = await import('../src/domain/agro.js');
+  const et0 = et0Hargreaves();
+  assert.ok(et0 > 2 && et0 < 5, `ET0 ${et0}`);
+  for (const p of PARCELS) {
+    const b = budget(p, Date.parse('2026-12-13T12:00:00+04:00'));
+    if (b.state !== 'stress') assert.ok(b.smartM3 <= b.fixedM3);
+  }
+});

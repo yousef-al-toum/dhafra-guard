@@ -21,6 +21,7 @@ import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet } from './fleet.js';
 import { viewSensors } from './sensors.js';
 import { viewHow } from './how.js';
+import { viewAgro } from './agro.js';
 import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
@@ -84,13 +85,14 @@ const ICON = {
   twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  agro: '<path d="M12 21V11"/><path d="M12 11c-1-4-4-6-8-6 0 4 3 7 8 6zM12 11c1-4 4-6 8-6 0 4-3 7-8 6z"/><path d="M7 21h10"/>',
   how: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".8"/>',
   sensors: '<path d="M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1.6"/><path d="M12 14v7"/>',
   fleet: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.5 2.5M16 8l-2.5 2.5M8 16l2.5-2.5M16 16l-2.5-2.5"/><rect x="10" y="10" width="4" height="4" rx="1"/>',
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works' };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 function renderShell(s) {
@@ -108,6 +110,7 @@ function renderShell(s) {
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('fleet', 'Drone fleet', s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0, false)}
     ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
+    ${item('agro', 'Farms (pilot)')}
     ${item('map', 'Map')}
     ${item('analytics', 'Analytics')}
     <div class="nav-section">Act</div>
@@ -720,7 +723,7 @@ function render() {
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => viewFleet(s, currentUser(s)), sensors: () => viewSensors(), how: () => viewHow(), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => viewFleet(s, currentUser(s)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
