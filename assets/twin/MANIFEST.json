@@ -1,0 +1,62 @@
+[
+  {
+    "file": "textures/beach-sand_diff_1k.jpg",
+    "title": "Aerial Beach 01 (diffuse)",
+    "source_url": "https://polyhaven.com/a/aerial_beach_01",
+    "author": "Rob Tuytel (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "Downloaded from the Poly Haven API at 2k JPG, resized to 1024 px (JPEG q86). Covers about 30 m of beach. Used as the near sand colour and detail on the beach band."
+  },
+  {
+    "file": "textures/beach-sand_nor_1k.jpg",
+    "title": "Aerial Beach 01 (normal, OpenGL)",
+    "source_url": "https://polyhaven.com/a/aerial_beach_01",
+    "author": "Rob Tuytel (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "2k JPG resized to 1024 px. Ripple normals on the beach."
+  },
+  {
+    "file": "textures/coast-sand_diff_1k.jpg",
+    "title": "Coast Sand 01 (diffuse)",
+    "source_url": "https://polyhaven.com/a/coast_sand_01",
+    "author": "Rob Tuytel (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "2k JPG resized to 1024 px. Inland sabkha crust detail, blended at two scales with macro noise."
+  },
+  {
+    "file": "textures/coast-sand_nor_1k.jpg",
+    "title": "Coast Sand 01 (normal, OpenGL)",
+    "source_url": "https://polyhaven.com/a/coast_sand_01",
+    "author": "Rob Tuytel (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "2k JPG resized to 1024 px. Inland ground normals."
+  },
+  {
+    "file": "textures/aerial-sand_nor_1k.jpg",
+    "title": "Aerial Sand (normal, OpenGL)",
+    "source_url": "https://polyhaven.com/a/aerial_sand",
+    "author": "Rob Tuytel (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "2k JPG resized to 1024 px. Wind ripple normals on the beach and the dunes inland."
+  },
+  {
+    "file": "env/kloofendal_43d_clear_puresky_1k.hdr",
+    "title": "Kloofendal 43d Clear (Pure Sky) HDRI",
+    "source_url": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+    "author": "Greg Zaal (Poly Haven)",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved": "2026-12-13",
+    "notes": "1k Radiance HDR, unchanged. Image-based lighting through PMREMGenerator (scene.environment) and the sky reflection in the sea shader. The visible sky stays the gradient dome so it matches the fog."
+  }
+]

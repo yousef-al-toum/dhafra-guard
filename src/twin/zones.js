@@ -8,6 +8,7 @@ export const ZONE_SHAPES = {
   zn_mirfa_public_beach: { a: 430, b: 150, rot: -2 },
   zn_mirfa_corniche_west: { a: 480, b: 150, rot: 4 },
   zn_mirfa_east_flats: { a: 640, b: 340, rot: -16 },
+  zn_mirfa_nearshore: { a: 350, b: 200, rot: 8 },
 };
 export const DEFAULT_SHAPE = { a: 300, b: 180, rot: 0 };
 export const RINGS = 10;

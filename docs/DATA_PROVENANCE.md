@@ -10,6 +10,7 @@
 | Open real media | `assets/media/open/` | EOX Sentinel-2 cloudless 2016, NASA, Wikimedia Commons | CC BY 4.0, PD, CC0, CC BY, CC BY-SA; one row per file in `MANIFEST.json` | Real places with attribution |
 | Geodata | `data/geo/*.geojson` | OpenStreetMap via Overpass | ODbL 1.0 | Twin and maps |
 | Drone model | `assets/models/drone.glb` (7.2 MB, 50k triangles) | Founder's own Magnific generation (image to 3D with Tripo, decimated), from the founder's LevelUp project, 9 Dec 2026 | Founder's Magnific plan; cleared for this public repo by the founder on 13 Dec | Planned survey drone in the twin |
+| Twin textures and sky | `assets/twin/textures/*` (5 JPG, 1024 px), `assets/twin/env/kloofendal_43d_clear_puresky_1k.hdr`; about 2.6 MB | Poly Haven (Rob Tuytel, Greg Zaal), via the Poly Haven API; one row per file in `assets/twin/MANIFEST.json`. Buildings, palms, mangroves, shrubs, boats and umbrellas are built in code, no model files. HDR loading uses the vendored three.js r170 `RGBELoader` (MIT) | CC0 1.0 | Sand detail, ripples and sky lighting in the coastal twin |
 | Fonts and 3D | `vendor/fonts/poppins`, `vendor/three` (core, OrbitControls, GLTFLoader, BufferGeometryUtils) | Google Fonts, three.js r170 | OFL 1.1, MIT | n/a |
 
 Prompts for every generated shot: the team's media shot list. Raw downloads are kept outside the repo.

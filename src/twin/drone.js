@@ -1,16 +1,19 @@
-// Planned drone survey: a lawnmower pattern over the public beach footprint.
-// This is a planned path for illustration, not live telemetry.
+// Planned drone surveys. Each drone flies a planned pattern over a zone or an
+// observation: a lawnmower over a beach footprint, or widening orbits over a
+// point at sea. These are planned paths for illustration, not live telemetry.
 
 import * as THREE from 'three';
 import { ZONE_SHAPES } from './zones.js';
 import { toLocal, VEX } from './geo.js';
 import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
 
-const MODEL_URL = 'assets/models/drone.glb'; // quadcopter model, see docs/DATA_PROVENANCE.md
+export const MODEL_URL = 'assets/models/drone.glb'; // quadcopter model, see docs/DATA_PROVENANCE.md
 const SPAN = 38; // rotor-to-rotor span in scene units
-
-const ALT = 150; // scene units above the datum
 const SPEED = 55; // scene units per second along the path
+
+const FOV_FILL = '#E5484D';
+const FOV_EDGE = '#FF5A5F';
+const PATH_COLOUR = '#F2B84B';
 
 /** Lawnmower waypoints (local metres) covering a zone footprint. */
 export function lawnmower(zone, spacing = 60) {
@@ -31,16 +34,47 @@ export function lawnmower(zone, spacing = 60) {
   return pts;
 }
 
-export function createDrone({ field, labels }) {
+/** Widening orbits (local metres) around a point; `loops` circles from r0 to r1. */
+export function orbits(centreLonLat, { loops = 4, r0 = 110, r1 = 290, steps = 48 } = {}) {
+  const { e: ce, n: cn } = toLocal(centreLonLat);
+  const pts = [];
+  for (let k = 0; k < loops; k++) {
+    const r = r0 + ((r1 - r0) * k) / Math.max(1, loops - 1);
+    for (let s = 0; s < steps; s++) {
+      const a = (s / steps) * Math.PI * 2;
+      pts.push({ e: ce + Math.cos(a) * r, n: cn + Math.sin(a) * r, loop: k });
+    }
+  }
+  pts.push({ ...pts[0], loop: loops - 1 });
+  return pts;
+}
+
+let modelPromise = null;
+/** Load the GLB once; each drone gets its own clone. */
+export function loadDroneModel() {
+  modelPromise ??= new Promise((resolve) => {
+    new GLTFLoader().load(MODEL_URL, (gltf) => resolve(gltf.scene), undefined, () => resolve(null));
+  });
+  return modelPromise;
+}
+
+/**
+ * One drone. `spec`: { id, name, zone, centre, clip, poster, obsId, task, pattern: 'lawnmower' | 'orbit', alt }.
+ */
+export function createDrone({ field, labels, spec, onPick }) {
   const group = new THREE.Group();
-  group.name = 'drone';
+  group.name = `drone-${spec.id}`;
   const owned = [];
   const track = (x) => (owned.push(x), x);
+  const ALT = spec.alt ?? 150;
   let path = [];
   let lengths = [];
   let total = 0;
   let line = null;
   let pathLabel = null;
+  let lanes = 0;
+  let progress = '';
+  let reducedMotion = false;
 
   const body = new THREE.Group();
   const hull = new THREE.Mesh(track(new THREE.BoxGeometry(14, 4, 14)), track(new THREE.MeshStandardMaterial({ color: '#F6F3EC', roughness: 0.4 })));
@@ -59,18 +93,21 @@ export function createDrone({ field, labels }) {
     r.position.set(x, 2.4, z);
     body.add(r);
   }
-  const lamp = new THREE.Mesh(track(new THREE.SphereGeometry(2.4, 12, 8)), track(new THREE.MeshBasicMaterial({ color: '#C49A4A' })));
+  const lamp = new THREE.Mesh(track(new THREE.SphereGeometry(2.4, 12, 8)), track(new THREE.MeshBasicMaterial({ color: '#FF5A5F' })));
   lamp.position.set(0, -2.6, 7);
   body.add(lamp);
+  // Generous invisible hit sphere: the drone is small on screen.
+  const hit = new THREE.Mesh(track(new THREE.SphereGeometry(SPAN * 1.3, 10, 8)), track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })));
+  hit.userData = { kind: 'drone', id: spec.id };
+  body.add(hit);
   group.add(body);
 
-  // Swap the simple placeholder for the textured model once it has loaded.
-  // If loading fails the placeholder stays, so the twin still works.
-  const placeholder = [...body.children];
+  // Swap the placeholder for the textured model once it has loaded.
+  const placeholder = [hull, a1, a2, ...body.children.filter((c) => c.geometry === rotorGeo)];
   let disposed = false;
-  new GLTFLoader().load(MODEL_URL, (gltf) => {
-    if (disposed) return;
-    const model = gltf.scene;
+  loadDroneModel().then((src) => {
+    if (disposed || !src) return;
+    const model = src.clone(true);
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());
@@ -82,29 +119,54 @@ export function createDrone({ field, labels }) {
       o.castShadow = false;
       const m = o.material;
       if (m && 'envMapIntensity' in m) { m.roughness = Math.min(m.roughness ?? 1, 0.7); m.metalness = Math.min(m.metalness ?? 0, 0.3); }
-      owned.push(o.geometry, m, ...Object.values(m ?? {}).filter((v) => v?.isTexture));
     });
     const pivot = new THREE.Group();
     pivot.add(model);
-    const fill = new THREE.PointLight('#ffffff', 2.2, SPAN * 6, 1.4);
-    fill.position.set(0, SPAN, SPAN * 0.6);
-    pivot.add(fill);
     placeholder.forEach((c) => (c.visible = false));
-    lamp.visible = true; // keep the small status light under the nose
     body.add(pivot);
-  }, undefined, () => { /* keep the placeholder */ });
+  });
 
-  // Scan footprint cone (apex at the drone) and a soft ring on the ground.
+  // Field of view: coral cone with bright frustum edges, a ground ring and a faint disc.
   const coneGeo = track(new THREE.ConeGeometry(1, 1, 40, 1, true));
   coneGeo.translate(0, -0.5, 0); // apex at the origin, base one unit below
-  const cone = new THREE.Mesh(coneGeo, track(new THREE.MeshBasicMaterial({ color: '#3FA7B5', transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide })));
-  cone.renderOrder = 5;
+  const cone = new THREE.Mesh(coneGeo, track(new THREE.MeshBasicMaterial({ color: FOV_FILL, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })));
+  cone.renderOrder = 7;
   group.add(cone);
-  const ring = new THREE.Mesh(track(new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2)), track(new THREE.MeshBasicMaterial({ color: '#0F6E7E', transparent: true, opacity: 0.4, depthWrite: false })));
-  ring.renderOrder = 5;
+  const edgePts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    edgePts.push(0, 0, 0, Math.cos(a), -1, Math.sin(a));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const b = Math.PI / 4 + ((i + 1) * Math.PI) / 2;
+    edgePts.push(Math.cos(a), -1, Math.sin(a), Math.cos(b), -1, Math.sin(b));
+  }
+  const edgeGeo = track(new THREE.BufferGeometry());
+  edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePts, 3));
+  const edges = new THREE.LineSegments(edgeGeo, track(new THREE.LineBasicMaterial({ color: FOV_EDGE, transparent: true, opacity: 0.9, depthWrite: false })));
+  edges.renderOrder = 8;
+  group.add(edges);
+  const ring = new THREE.Mesh(track(new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2)), track(new THREE.MeshBasicMaterial({ color: FOV_EDGE, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false })));
+  ring.renderOrder = 8;
   group.add(ring);
+  const disc = new THREE.Mesh(track(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), track(new THREE.MeshBasicMaterial({ color: FOV_EDGE, transparent: true, opacity: 0.12, depthWrite: false, depthTest: false })));
+  disc.renderOrder = 7;
+  group.add(disc);
 
-  function setZone(zone) {
+  const label = document.createElement('button');
+  label.type = 'button';
+  label.className = 'tw-tag drone';
+  label.textContent = `Drone ${spec.id}`;
+  label.setAttribute('aria-label', `Drone ${spec.id}, ${spec.task}. Show camera feed`);
+  label.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    onPick?.({ kind: 'drone', id: spec.id });
+  });
+  const labelAnchor = new THREE.Vector3();
+  labels.add({ el: label, anchor: labelAnchor, layer: 'drone', offsetY: 0 });
+
+  function clearPath() {
     if (line) {
       group.remove(line);
       line.geometry.dispose();
@@ -112,32 +174,37 @@ export function createDrone({ field, labels }) {
       line = null;
     }
     if (pathLabel) {
-      labels.clear('drone');
+      pathLabel.el.remove();
       pathLabel = null;
     }
-    if (!zone) {
+  }
+
+  function setTarget(target) {
+    clearPath();
+    if (!target) {
       path = [];
       total = 0;
       group.visible = false;
       return;
     }
-    path = lawnmower(zone).map((p) => new THREE.Vector3(p.e, ALT, -p.n));
+    const raw = spec.pattern === 'orbit' ? orbits(target.centre) : lawnmower(target);
+    lanes = spec.pattern === 'orbit' ? 4 : Math.floor((raw.length - 1) / 2);
+    path = raw.map((p) => Object.assign(new THREE.Vector3(p.e, ALT, -p.n), { loop: p.loop }));
     lengths = [0];
     for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + path[i].distanceTo(path[i - 1]));
     total = lengths[lengths.length - 1];
     const geo = new THREE.BufferGeometry().setFromPoints(path);
-    line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: '#0F4433', dashSize: 18, gapSize: 12, transparent: true, opacity: 0.7 }));
+    line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: PATH_COLOUR, dashSize: 18, gapSize: 12, transparent: true, opacity: 0.9, depthWrite: false }));
     line.computeLineDistances();
-    line.renderOrder = 6;
+    line.renderOrder = 9;
     group.add(line);
-    const el = document.createElement('div');
-    el.className = 'tw-plan';
-    el.textContent = 'Planned survey path';
-    pathLabel = labels.add({ el, anchor: path[path.length - 2].clone().setY(ALT + 10), layer: 'drone' });
+    group.visible = true;
   }
 
   const p = new THREE.Vector3();
   const dir = new THREE.Vector3();
+  let segIndex = 1;
+  let pulseT = 0;
 
   /** Place the drone at a distance along the loop (scene units). */
   function at(dist, camera) {
@@ -145,6 +212,7 @@ export function createDrone({ field, labels }) {
     const d = ((dist % total) + total) % total;
     let i = 1;
     while (i < lengths.length - 1 && lengths[i] < d) i++;
+    segIndex = i;
     const t = (d - lengths[i - 1]) / Math.max(1e-6, lengths[i] - lengths[i - 1]);
     p.lerpVectors(path[i - 1], path[i], t);
     dir.subVectors(path[i], path[i - 1]).normalize();
@@ -156,23 +224,51 @@ export function createDrone({ field, labels }) {
     const r = h * 0.42;
     cone.position.copy(p);
     cone.scale.set(r, h, r);
-    ring.position.set(p.x, ground + 2, p.z);
-    ring.scale.setScalar(r);
+    edges.position.copy(p);
+    edges.scale.set(r * 0.98, h, r * 0.98);
+    edges.rotation.y = body.rotation.y;
+    const pulse = reducedMotion ? 1 : 1 + 0.06 * Math.sin(pulseT * 2.4);
+    ring.position.set(p.x, ground + 2.5, p.z);
+    ring.scale.setScalar(r * pulse);
+    ring.material.opacity = reducedMotion ? 0.75 : 0.62 + 0.18 * (0.5 + 0.5 * Math.sin(pulseT * 2.4));
+    disc.position.set(p.x, ground + 2.2, p.z);
+    disc.scale.setScalar(r);
+    labelAnchor.copy(body.position).add(new THREE.Vector3(0, 34, 0));
     if (camera) body.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(p) / 1600, 0.6, 3));
+    // Progress along the plan, from the real position on the path.
+    if (spec.pattern === 'orbit') progress = `Orbit ${(path[i].loop ?? 0) + 1} of ${lanes}`;
+    else progress = `Lane ${Math.min(lanes, Math.floor((i - 1) / 2) + 1)} of ${lanes}`;
   }
 
   let levelY = 0;
   const setLevel = (y) => (levelY = y);
 
-  function update(seconds, camera) {
-    at(seconds * SPEED, camera);
+  function update(seconds, camera, reduced = false) {
+    reducedMotion = reduced;
+    pulseT = seconds;
+    at(seconds * SPEED * (spec.speed ?? 1) + (spec.phase ?? 0) * total, camera);
   }
 
   function dispose() {
     disposed = true;
-    setZone(null);
+    clearPath();
     owned.forEach((o) => o.dispose?.());
   }
 
-  return { group, setZone, update, at, setLevel, dispose, get total() { return total; } };
+  return {
+    group,
+    spec,
+    hit,
+    label,
+    setTarget,
+    update,
+    at,
+    setLevel,
+    dispose,
+    get total() { return total; },
+    get progress() { return progress; },
+    get position() { return body.position; },
+    get heading() { return dir; },
+    get segment() { return segIndex; },
+  };
 }

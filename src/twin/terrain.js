@@ -1,8 +1,8 @@
-// Terrain tile: draped vertex-coloured surface, cut sides (diorama style),
-// faint contour lines and a wet-sand band that follows the tide.
+// Terrain tile: Sentinel-2 colour draped over the modelled ground, PBR sand
+// detail up close, a wet-sand band that follows the tide, and cut sides.
 
 import * as THREE from 'three';
-import { TILE, TILE_W, TILE_D, VEX } from './geo.js';
+import { TILE, TILE_W, TILE_D, VEX, satUV } from './geo.js';
 import { fbm } from './noise.js';
 import { sample } from './land.js';
 
@@ -49,6 +49,141 @@ export function surfaceColour(sm, e, n, out) {
   return out;
 }
 
+/** Ground texture uniforms shared by the tile and the surroundings. */
+export function groundUniforms() {
+  return {
+    uTide: { value: 0 },
+    uSat: { value: null },
+    uSatOn: { value: 0 },
+    uDetailOn: { value: 0 },
+    uBeach: { value: null },
+    uBeachN: { value: null },
+    uCoast: { value: null },
+    uCoastN: { value: null },
+    uRipN: { value: null },
+  };
+}
+
+/**
+ * Ground material: Sentinel-2 colour from far away, tiled PBR sand up close,
+ * a wet band that follows the tide, and ripple normals. Vertex colours are the
+ * fallback outside the imagery or when textures are missing.
+ */
+export function groundMaterial(uniforms) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 });
+  const V = VEX.toFixed(1);
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec2 aSat;
+attribute float aShore;
+varying vec2 vSat;
+varying float vShore;
+varying vec3 vWPos;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vSat = aSat;
+vShore = aShore;
+vWPos = (modelMatrix * vec4(position, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vSat;
+varying float vShore;
+varying vec3 vWPos;
+uniform float uTide;
+uniform sampler2D uSat;
+uniform float uSatOn;
+uniform float uDetailOn;
+uniform sampler2D uBeach;
+uniform sampler2D uBeachN;
+uniform sampler2D uCoast;
+uniform sampler2D uCoastN;
+uniform sampler2D uRipN;
+float gWet;
+float gNear;
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+mat2 gRot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec2 wp = vWPos.xz;
+  float dist = length(vWPos - cameraPosition);
+  gNear = (1.0 - smoothstep(600.0, 5200.0, dist)) * uDetailOn;
+  // Satellite base colour, faded out at the edge of the mosaic.
+  vec2 su = vSat;
+  float inside = smoothstep(0.0, 0.06, min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y)));
+  vec3 sat = texture2D(uSat, clamp(su, 0.0, 1.0)).rgb;
+  // The mosaic is bright and hazy: pull the levels down and add a little colour.
+  sat = pow(sat, vec3(1.7)) * 0.74;
+  sat = mix(vec3(gLum(sat)), sat, 1.05);
+  // On land, imagery pixels that show water (thin breakwaters, 10 m pixels) fall back to sand.
+  float waterish = smoothstep(0.0, 0.04, sat.b - sat.r) * (1.0 - smoothstep(0.12, 0.3, gLum(sat)));
+  float onLand = smoothstep(-2.0, 8.0, vShore);
+  vec3 base = mix(diffuseColor.rgb, sat, inside * uSatOn * (1.0 - waterish * onLand));
+  // Macro variation so tiling never lines up.
+  float macro = gNoise(wp / 420.0) * 0.6 + gNoise(wp / 97.0) * 0.4;
+  float land = smoothstep(4.0, 60.0, vShore);
+  float inland = smoothstep(160.0, 520.0, vShore);
+  vec3 tb = texture2D(uBeach, wp / 30.0).rgb * 0.6 + texture2D(uBeach, gRot(0.7) * wp / 71.0).rgb * 0.4;
+  vec3 tc = texture2D(uCoast, wp / 19.0).rgb * 0.55 + texture2D(uCoast, gRot(-1.1) * wp / 53.0).rgb * 0.45;
+  vec3 ta = texture2D(uBeach, gRot(2.1) * wp / 13.0).rgb;
+  // Texture colour scaled to the imagery brightness, so it reads as real sand up close.
+  float sl = gLum(base);
+  vec3 sandB = tb / 0.2438 * sl * vec3(1.06, 1.0, 0.9);
+  vec3 sandC = tc / 0.1804 * sl;
+  vec3 sand = mix(sandB, mix(sandB, sandC, 0.6 + 0.4 * macro), inland);
+  sand *= 0.85 + 0.3 * pow(gLum(ta) / 0.2438, 2.0) * 0.5;
+  base = mix(base, sand, gNear * 0.65 * land);
+  base *= mix(1.0, 0.86 + 0.24 * macro, gNear * 0.7 * land);
+  // Wet sand just above the water line and darker sand under it.
+  float hm = vWPos.y / ${V};
+  float tide = uTide / ${V};
+  float above = hm - tide;
+  gWet = (1.0 - smoothstep(0.0, 0.32, above)) * step(-0.05, above);
+  float under = 1.0 - smoothstep(-0.05, 0.0, above);
+  base *= mix(1.0, 0.7, gWet);
+  base = mix(base, base * vec3(0.78, 0.86, 0.88), under);
+  diffuseColor.rgb = base;
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.32, gWet);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  vec2 wp = vWPos.xz;
+  vec2 t1 = texture2D(uBeachN, wp / 30.0).xy * 2.0 - 1.0;
+  vec2 t2 = texture2D(uRipN, gRot(0.45) * wp / 22.0).xy * 2.0 - 1.0;
+  vec2 t3 = texture2D(uCoastN, wp / 19.0).xy * 2.0 - 1.0;
+  float inland = smoothstep(160.0, 520.0, vShore);
+  float duneK = smoothstep(1800.0, 3200.0, vShore);
+  vec2 p = mix(t1 * 0.9 + t2 * 0.5, t3 * 0.8, inland) + t2 * duneK * 0.9;
+  p *= gNear * (1.0 - gWet * 0.6);
+  vec3 pw = vec3(p.x, 0.0, p.y);
+  normal = normalize(normal + (viewMatrix * vec4(pw, 0.0)).xyz * 1.4);
+}`);
+  };
+  return mat;
+}
+
+/** Per-vertex satellite UV and signed shore distance for a ground geometry. */
+export function addGroundAttributes(geo, samples) {
+  const count = geo.attributes.position.count;
+  const sat = new Float32Array(count * 2);
+  const shore = new Float32Array(count);
+  for (let k = 0; k < count; k++) {
+    const { e, n, s } = samples(k);
+    const [u, v] = satUV(e, n);
+    sat[k * 2] = u;
+    sat[k * 2 + 1] = v;
+    shore[k] = s;
+  }
+  geo.setAttribute('aSat', new THREE.BufferAttribute(sat, 2));
+  geo.setAttribute('aShore', new THREE.BufferAttribute(shore, 1));
+}
+
 export function buildTerrain(field) {
   const group = new THREE.Group();
   group.name = 'terrain';
@@ -73,43 +208,19 @@ export function buildTerrain(field) {
     colours[k * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  addGroundAttributes(geo, (k) => {
+    const i = k % cols;
+    const j = Math.floor(k / cols);
+    return { e: TILE.west + (i / (cols - 1)) * TILE_W, n: TILE.north - (j / (rows - 1)) * TILE_D, s: meta[j * cols + i].s };
+  });
   geo.computeVertexNormals();
 
-  const uniforms = {
-    uTide: { value: 0 },
-    uContours: { value: 1 },
-  };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTide = uniforms.uTide;
-    shader.uniforms.uContours = uniforms.uContours;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying float vH;
-uniform float uTide;
-uniform float uContours;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-{
-  float hm = vH / ${VEX.toFixed(1)};
-  // Wet sand just above the current water line.
-  float wet = 1.0 - smoothstep(0.0, 0.35, hm - uTide / ${VEX.toFixed(1)});
-  diffuseColor.rgb *= mix(1.0, 0.86, wet * step(uTide / ${VEX.toFixed(1)} - 0.05, hm));
-  // Contour every modelled metre on land.
-  float f = hm;
-  float w = fwidth(f);
-  float line = 1.0 - smoothstep(0.0, w * 1.2, abs(fract(f + 0.5) - 0.5));
-  float major = 1.0 - smoothstep(0.0, w * 1.6, abs(fract(f / 5.0 + 0.5) - 0.5) * 5.0);
-  float onLand = step(0.25, hm);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.30, 0.26), uContours * onLand * max(line * 0.10, major * 0.18));
-}`);
-  };
+  const uniforms = groundUniforms();
+  const mat = groundMaterial(uniforms);
   const surface = new THREE.Mesh(geo, mat);
   surface.name = 'terrain-surface';
   surface.receiveShadow = true;
-  surface.castShadow = true;
+  surface.castShadow = false; // flat ground: shadows from props only
   group.add(surface);
 
   // Cut sides.
@@ -197,88 +308,6 @@ function buildSides(field) {
   return mesh;
 }
 
-/** Instanced low blocks for the town behind the corniche (schematic massing, not footprints). */
-export function buildTown(field) {
-  const blocks = [];
-  let seed = 41;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  for (let e = -2900; e < -1350; e += 95) {
-    for (let k = 0; k < 9; k++) {
-      const sOff = 230 + k * 90;
-      const n = shoreGuess(field, e) - sOff;
-      if (rand() < 0.28) continue;
-      const w = 34 + rand() * 30;
-      const d = 30 + rand() * 30;
-      const hgt = (5 + rand() * 9) * 2.2;
-      blocks.push({ e: e + (rand() - 0.5) * 20, n, w, d, hgt });
-    }
-  }
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  geo.translate(0, 0.5, 0);
-  const mat = new THREE.MeshStandardMaterial({ color: '#F4F0E8', roughness: 0.85 });
-  const mesh = new THREE.InstancedMesh(geo, mat, blocks.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.08);
-  blocks.forEach((b, i) => {
-    const y = field.at(b.e, b.n) * VEX - 1;
-    m.compose(new THREE.Vector3(b.e, y, -b.n), q, new THREE.Vector3(b.w, b.hgt, b.d));
-    mesh.setMatrixAt(i, m);
-  });
-  mesh.name = 'town';
-  return mesh;
-}
-
-function shoreGuess(field, e) {
-  // Walk south from the tile edge until land rises above the datum.
-  for (let n = 900; n > -900; n -= 10) if (field.at(e, n) > 0.5) return n;
-  return 0;
-}
-
-/** Mangrove clusters along the tidal channel banks on the east flats. */
-export function buildMangroves(field) {
-  const pts = [];
-  let seed = 7;
-  const rand = () => {
-    seed = (seed * 48271) % 2147483647;
-    return seed / 2147483647;
-  };
-  for (let tries = 0; tries < 9000 && pts.length < 520; tries++) {
-    const e = 1150 + rand() * 1700;
-    const n = -1150 + rand() * 1050;
-    const k = Math.min(field.meta.length - 1, idx(field, e, n));
-    const sm = field.meta[k];
-    if (sm.chan < 1.1 || sm.chan > 4.5) continue;
-    if (sm.h < -0.3 || sm.h > 0.9) continue;
-    // Clumped: keep more points where a low-frequency mask is high.
-    if (fbm(e / 220, n / 220, { seed: 55, octaves: 2 }) < -0.05) continue;
-    pts.push({ e, n, r: 9 + rand() * 13, tone: rand() });
-  }
-  const geo = new THREE.IcosahedronGeometry(1, 1);
-  geo.scale(1, 0.62, 1);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
-  const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const col = new THREE.Color();
-  pts.forEach((p, i) => {
-    const y = Math.max(field.at(p.e, p.n), 0.2) * VEX + p.r * 0.35;
-    m.compose(new THREE.Vector3(p.e, y, -p.n), q, new THREE.Vector3(p.r, p.r, p.r));
-    mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, col.set('#3D6A4C').lerp(new THREE.Color('#5E8A5A'), p.tone));
-  });
-  mesh.name = 'mangroves';
-  return mesh;
-}
-
-function idx(field, e, n) {
-  const i = Math.round(((e - TILE.west) / TILE_W) * (field.cols - 1));
-  const j = Math.round(((TILE.north - n) / TILE_D) * (field.rows - 1));
-  return j * field.cols + i;
-}
-
 /** Axis for the surroundings: 40 m lines across the tile edge, then steps that grow outwards. */
 function axis(min, max, reach) {
   const inner = [];
@@ -312,12 +341,14 @@ export function buildSurroundings(material) {
   const rows = ns.length;
   const pos = new Float32Array(cols * rows * 3);
   const col = new Float32Array(cols * rows * 3);
+  const shore = new Float32Array(cols * rows);
   const c = new THREE.Color();
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const e = xs[i];
       const n = ns[j];
       const sm = sample(e, n);
+      shore[j * cols + i] = sm.s;
       const k = (j * cols + i) * 3;
       pos[k] = e;
       pos[k + 1] = sm.h * VEX;
@@ -343,6 +374,7 @@ export function buildSurroundings(material) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  addGroundAttributes(geo, (k) => ({ e: xs[k % cols], n: ns[Math.floor(k / cols)], s: shore[k] }));
   geo.setIndex(index);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);

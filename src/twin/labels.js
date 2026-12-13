@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 
-const PRIORITY = { cases: 0, zones: 1, crews: 2, observations: 3, drone: 4 };
+const PRIORITY = { cases: 0, marine: 1, drone: 2, zones: 3, crews: 4, observations: 5 };
 
 export function createLabels(layerEl) {
   const items = new Set();

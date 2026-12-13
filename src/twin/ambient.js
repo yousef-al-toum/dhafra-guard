@@ -1,38 +1,104 @@
-// Quiet ambient life: a few boats offshore and birds over the east flats.
+// Quiet ambient life: a few boats offshore, boats in the marinas and birds
+// over the wetland.
 // Decorative only; these are not tracked vessels or wildlife counts.
 
 import * as THREE from 'three';
 
-export function createAmbient() {
+/** Boat hull: pointed bow at -z, square stern at +z, with a gentle sheer. */
+function boatHull() {
+  const L = 26;
+  const W = 8;
+  const shape = [];
+  const steps = 10;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps; // 0 at the stern, 1 at the bow
+    const half = W / 2 * (t < 0.55 ? 1 : Math.cos(((t - 0.55) / 0.45) * Math.PI / 2) ** 0.8);
+    shape.push([L / 2 - t * L, Math.max(0.2, half)]);
+  }
+  const pos = [];
+  const deck = 2.6;
+  const keel = 0;
+  for (let i = 0; i < steps; i++) {
+    const [z0, w0] = shape[i];
+    const [z1, w1] = shape[i + 1];
+    const rise0 = deck + (i / steps) ** 2 * 1.2;
+    const rise1 = deck + ((i + 1) / steps) ** 2 * 1.2;
+    for (const s of [-1, 1]) {
+      // Side panel, from the chine down to the keel line.
+      pos.push(s * w0, rise0, z0, s * w1, rise1, z1, s * w0 * 0.55, keel, z0);
+      pos.push(s * w1, rise1, z1, s * w1 * 0.55, keel, z1, s * w0 * 0.55, keel, z0);
+      // Bottom.
+      pos.push(s * w0 * 0.55, keel, z0, s * w1 * 0.55, keel, z1, 0, keel - 0.6, z0);
+      pos.push(s * w1 * 0.55, keel, z1, 0, keel - 0.6, z1, 0, keel - 0.6, z0);
+      // Deck.
+      pos.push(0, rise0 - 0.2, z0, s * w1, rise1, z1, s * w0, rise0, z0);
+      pos.push(0, rise0 - 0.2, z0, 0, rise1 - 0.2, z1, s * w1, rise1, z1);
+    }
+  }
+  // Transom.
+  const [zs, ws] = shape[0];
+  pos.push(-ws, deck, zs, ws, deck, zs, -ws * 0.55, keel, zs, ws, deck, zs, ws * 0.55, keel, zs, -ws * 0.55, keel, zs);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * seaAt(e, n): true where the point is open water (used to keep boats at sea).
+ * moorings: [{ e, n, yaw }] for boats tied up in the marinas.
+ */
+export function createAmbient({ seaAt = null, moorings = [], birdCentre = [2400, 450] } = {}) {
   const group = new THREE.Group();
   group.name = 'ambient';
   const owned = [];
   const track = (x) => (owned.push(x), x);
 
-  // Boats: small hull plus cabin, drifting along slow straight lines.
-  const hullGeo = track(new THREE.BoxGeometry(10, 3, 28));
-  hullGeo.translate(0, 1.5, 0);
-  const cabinGeo = track(new THREE.BoxGeometry(7, 5, 8));
-  cabinGeo.translate(0, 5.5, -3);
-  const hullMat = track(new THREE.MeshStandardMaterial({ color: '#F4F2EC', roughness: 0.6 }));
-  const cabinMat = track(new THREE.MeshStandardMaterial({ color: '#1D7354', roughness: 0.6 }));
-  const wakeGeo = track(new THREE.PlaneGeometry(9, 90).rotateX(-Math.PI / 2).translate(0, 0.4, 55));
-  const wakeMat = track(new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.28, depthWrite: false }));
-  const routes = [
-    { from: [-5200, -1500], to: [4800, -2300], speed: 7, phase: 0.15 },
-    { from: [3800, -3400], to: [-4200, -2600], speed: 5, phase: 0.55 },
-    { from: [-1500, -5200], to: [2600, -900], speed: 6, phase: 0.8 },
+  // Boats: a shaped hull (pointed bow, square stern), cabin and a soft wake.
+  const hullGeo = track(boatHull());
+  const cabinGeo = track(new THREE.BoxGeometry(5.6, 3.6, 7));
+  cabinGeo.translate(0, 4.6, -1.5);
+  const hullMat = track(new THREE.MeshStandardMaterial({ color: '#F4F2EC', roughness: 0.45, envMapIntensity: 0.8 }));
+  const trimMat = track(new THREE.MeshStandardMaterial({ color: '#1D6F86', roughness: 0.5 }));
+  const cabinMat = track(new THREE.MeshStandardMaterial({ color: '#EDEBE4', roughness: 0.4 }));
+  const wakeGeo = track(new THREE.PlaneGeometry(10, 110).rotateX(-Math.PI / 2).translate(0, 0.4, 66));
+  const wakeMat = track(new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.22, depthWrite: false }));
+  const stripeGeo = track(new THREE.BoxGeometry(6.4, 0.5, 20).translate(0, 2.3, 1));
+  // Candidate routes at sea (local metres east / north). A route is used only
+  // if every point along it is clear of the real coastline.
+  const candidates = [
+    { from: [-5200, 3600], to: [5200, 4600], speed: 7, phase: 0.15 },
+    { from: [4200, 3000], to: [-4600, 4200], speed: 5, phase: 0.55 },
+    { from: [-2600, 6800], to: [1800, 3500], speed: 6, phase: 0.8 },
+    { from: [3600, 1700], to: [6200, 5200], speed: 4, phase: 0.3 },
+    { from: [-6200, 2400], to: [-1800, 5600], speed: 5, phase: 0.6 },
   ];
+  const routes = candidates.filter((r) => {
+    if (!seaAt) return true;
+    for (let t = 0; t <= 1; t += 0.05) if (!seaAt(r.from[0] + (r.to[0] - r.from[0]) * t, r.from[1] + (r.to[1] - r.from[1]) * t)) return false;
+    return true;
+  }).slice(0, 4);
   const boats = routes.map((r) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(hullGeo, hullMat), new THREE.Mesh(cabinGeo, cabinMat), new THREE.Mesh(wakeGeo, wakeMat));
+    g.add(new THREE.Mesh(hullGeo, hullMat), new THREE.Mesh(stripeGeo, trimMat), new THREE.Mesh(cabinGeo, cabinMat), new THREE.Mesh(wakeGeo, wakeMat));
     g.scale.setScalar(1.6);
     group.add(g);
-    const a = new THREE.Vector3(r.from[0], 0, r.from[1]);
-    const b = new THREE.Vector3(r.to[0], 0, r.to[1]);
+    const a = new THREE.Vector3(r.from[0], 0, -r.from[1]);
+    const b = new THREE.Vector3(r.to[0], 0, -r.to[1]);
     g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI;
     return { g, a, b, len: a.distanceTo(b), ...r };
   });
+
+  // Moored boats in the OSM marinas.
+  for (const m of moorings) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(hullGeo, hullMat), new THREE.Mesh(stripeGeo, trimMat), new THREE.Mesh(cabinGeo, cabinMat));
+    g.scale.setScalar(1.3);
+    g.position.set(m.e, 0, -m.n);
+    g.rotation.y = m.yaw;
+    group.add(g);
+    boats.push({ g, moored: true, phase: m.e * 0.01 });
+  }
 
   // Birds: thin chevrons circling over the flats.
   const wing = track(new THREE.BufferGeometry());
@@ -43,7 +109,7 @@ export function createAmbient() {
   const birds = Array.from({ length: 9 }, (_, i) => {
     const m = new THREE.Mesh(wing, birdMat);
     group.add(m);
-    return { m, r: 180 + (i % 3) * 70, phase: i * 0.7, h: 140 + (i % 4) * 18, cx: 1950 + (i % 2) * 120, cz: 650 };
+    return { m, r: 180 + (i % 3) * 70, phase: i * 0.7, h: 140 + (i % 4) * 18, cx: birdCentre[0] + (i % 2) * 120, cz: -birdCentre[1] };
   });
 
   let level = 0;
@@ -51,9 +117,13 @@ export function createAmbient() {
 
   function update(t) {
     for (const b of boats) {
+      if (b.moored) {
+        b.g.position.y = level - 0.4 + Math.sin(t * 1.1 + b.phase) * 0.25;
+        continue;
+      }
       const u = ((t * b.speed) / b.len + b.phase) % 1;
       b.g.position.lerpVectors(b.a, b.b, u);
-      b.g.position.y = level + Math.sin(t * 1.3 + b.phase * 9) * 0.6;
+      b.g.position.y = level - 0.4 + Math.sin(t * 1.3 + b.phase * 9) * 0.6;
     }
     for (const b of birds) {
       const a = t * 0.12 + b.phase;

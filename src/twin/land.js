@@ -1,12 +1,23 @@
-// Schematic land and seabed model for the Al Mirfa coastal strip.
+// Land and seabed model for the Al Mirfa coastal strip.
 //
-// This is a hand-shaped reconstruction for orientation, NOT survey data.
-// Heights are modelled values in metres relative to a nominal mid-tide
-// datum; they are not measured elevations or bathymetry.
+// The land / sea boundary follows the real OpenStreetMap coastline once it is
+// loaded (setCoast). Heights are still modelled values in metres relative to a
+// nominal mid-tide datum; they are NOT measured elevations or bathymetry.
+// Without the coastline (offline, or the file failed) the older hand-shaped
+// schematic shoreline is used.
 //
 // Inputs are local metres: e (east of origin), n (north of origin).
 
 import { fbm, ridged } from './noise.js';
+import { ringDistance } from './coast.js';
+
+let coast = null; // { signedDistance(e, n), wetlands: [ring] }
+
+/** Use the real coastline (from coast.js) for the land / sea boundary. */
+export function setCoast(c) {
+  coast = c;
+}
+export const hasCoast = () => !!coast;
 
 const SEED = 2026;
 
@@ -79,6 +90,7 @@ export function channelFactor(e, n) {
  * flats / corniche / dunes: 0..1 weights for surface colouring, chan: channel factor.
  */
 export function sample(e, n) {
+  if (coast) return sampleReal(e, n);
   const s = shoreN(e) - n;
   const flats = smooth(650, 1150, e) * (1 - smooth(3200, 4400, e)) * (1 - smooth(1500, 2100, s));
   const corniche = (1 - smooth(-1900, -1550, e)) * smooth(-4200, -3000, e);
@@ -124,6 +136,48 @@ export function sample(e, n) {
   if (chan < 2) h = mix(Math.min(h, -1.4 + chan * 0.25), h, smooth(0.45, 1.7, chan));
 
   return { h, s, flats, corniche, dunes, chan };
+}
+
+/**
+ * Sample against the real coastline. s is the signed distance to the OSM
+ * coastline (land positive). Al Mirfa is low sabkha behind a narrow beach,
+ * with very shallow sand shelves offshore; the shapes below follow that.
+ */
+function sampleReal(e, n) {
+  const s = coast.signedDistance(e, n);
+  const grain = fbm(e / 90, n / 90, { seed: SEED + 1, octaves: 3 });
+  // Mangrove and salt-marsh flats: the OSM wetland around the harbour lagoon.
+  let wet = Infinity;
+  for (const ring of coast.wetlands ?? []) wet = Math.min(wet, ringDistance(ring, e, n));
+  const flats = 1 - smooth(-40, 420, wet);
+  // Town waterfront (corniche) along the east of the tile.
+  const corniche = smooth(2700, 3300, e) * (1 - smooth(5200, 6000, e));
+  let h;
+  let dunes = 0;
+  if (s <= 0) {
+    const d = -s;
+    // Beach face, then a long shallow shelf (the Gulf is only a few metres deep here).
+    h = -0.8 * smooth(0, 120, d) - 2.6 * (1 - Math.exp(-d / 700)) - 3.6 * (1 - Math.exp(-d / 4200)) - d * 0.00012;
+    h += 0.35 * Math.exp(-(((d - 180) / 60) ** 2)); // nearshore bar
+    h += fbm(e / 260, n / 260, { seed: SEED + 2, octaves: 3 }) * 0.45 * smooth(40, 400, d);
+    h = mix(h, Math.max(h, -0.5 - d * 0.002), flats);
+  } else {
+    // Beach berm, then sabkha flat, then very low dunes well inland.
+    const berm = 1.15 * smooth(0, 120, s) + 0.45 * smooth(120, 220, s);
+    const sabkha = 1.75 + Math.min(s, 6000) * 0.00018 + grain * 0.1;
+    let land = s < 220 ? berm + grain * 0.04 : mix(berm, sabkha, smooth(220, 380, s));
+    dunes = smooth(2400, 4200, s);
+    const u = (e * 0.8 + n * 0.6) / 420;
+    const v = (-e * 0.6 + n * 0.8) / 160;
+    land += dunes * (ridged(u, v, { seed: SEED + 3 }) * 3.4 + fbm(e / 600, n / 600, { seed: SEED + 4 }) * 0.9);
+    // Intertidal flats: a very gentle ramp so the tide covers wide areas.
+    land = mix(land, Math.min(land, s * 0.004 - 0.2 + grain * 0.06), flats);
+    // Corniche: a built promenade with a low sea wall.
+    const prom = s < 10 ? mix(0.3, 2.4, smooth(2, 10, s)) : 2.4 + grain * 0.03;
+    land = mix(land, Math.max(land, prom), corniche * (1 - smooth(60, 180, s)));
+    h = land;
+  }
+  return { h, s, flats, corniche, dunes, chan: 9 };
 }
 
 export const heightAt = (e, n) => sample(e, n).h;

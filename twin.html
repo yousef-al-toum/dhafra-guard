@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dhafra Guard · Coastal twin, Al Mirfa</title>
-  <meta name="description" content="Schematic 3D twin of the Al Mirfa coast with live clean-up cases, crews and a planned drone survey.">
+  <meta name="description" content="3D twin of the Al Mirfa coast on the real coastline and Sentinel-2 imagery, with live clean-up cases, crews and planned drone surveys.">
   <link rel="stylesheet" href="src/brand/tokens.css">
   <link rel="stylesheet" href="src/brand/brand.css">
   <link rel="stylesheet" href="src/twin/twin.css">
@@ -40,7 +40,8 @@
           <label><input type="checkbox" data-layer="cases" checked> Cases</label>
           <label><input type="checkbox" data-layer="observations" checked> Observations</label>
           <label><input type="checkbox" data-layer="crews" checked> Crew bases</label>
-          <label><input type="checkbox" data-layer="drone" checked> Drone path</label>
+          <label><input type="checkbox" data-layer="drone" checked> Drones</label>
+          <label><input type="checkbox" data-layer="marine" checked> Marine Watch</label>
           <label><input type="checkbox" data-layer="labels" checked> Labels</label>
         </fieldset>
       </details>
@@ -74,10 +75,31 @@
         <li><i class="sw dia"></i>Observation</li>
         <li><i class="sw hex"></i>Crew base</li>
         <li><i class="sw dash"></i>Planned drone path</li>
+        <li><i class="sw fov"></i>Drone camera footprint</li>
       </ul>
     </div>
 
     <aside class="tw-card" id="tw-card" hidden aria-live="polite" aria-label="Selected item"></aside>
+
+    <aside class="tw-feed" id="tw-feed" hidden aria-label="Drone camera feed">
+      <div class="tw-feed-frame">
+        <img id="tw-feed-poster" alt="Drone capture still" hidden>
+        <video id="tw-feed-video" muted autoplay loop playsinline preload="metadata" hidden></video>
+        <button type="button" class="tw-feed-play" id="tw-feed-play" hidden aria-label="Play the capture clip">Play</button>
+        <div class="tw-hud" aria-hidden="true">
+          <i class="tw-hud-c tl"></i><i class="tw-hud-c tr"></i><i class="tw-hud-c bl"></i><i class="tw-hud-c br"></i>
+          <span class="tw-hud-tl"><b class="tw-rec"></b><span id="tw-feed-title">UAV-01</span></span>
+          <span class="tw-hud-tr" id="tw-feed-task"></span>
+          <span class="tw-hud-bl" id="tw-feed-progress"></span>
+        </div>
+      </div>
+      <p class="tw-feed-note" id="tw-feed-note" hidden></p>
+      <div class="tw-feed-bar">
+        <button type="button" class="tw-feed-follow" id="tw-feed-follow" aria-pressed="false">Follow drone</button>
+        <a class="tw-card-link" id="tw-feed-link" href="index.html#/observations/obs_001">Open capture in Detections</a>
+        <button type="button" class="tw-card-close tw-feed-close" id="tw-feed-close" aria-label="Close camera feed">&times;</button>
+      </div>
+    </aside>
 
     <div class="tw-fallback" id="tw-fallback" hidden>
       <div class="tw-fallback-card" role="status">
@@ -91,19 +113,29 @@
 
   <dialog class="tw-about" id="tw-about" aria-labelledby="tw-about-h">
     <h2 id="tw-about-h">About this model</h2>
-    <p>This is a schematic reconstruction of the Al Mirfa coastal strip, about 6 km by 4 km, built to give a shared picture of where work is happening. It is not survey data.</p>
+    <p>This is a reconstruction of the Al Mirfa coastal strip, about 8 km by 7 km, built to give a shared picture of where work is happening. It is not survey data.</p>
     <ul>
-      <li><b>Terrain and seabed</b> are shaped by hand and by seeded noise: beach band, sabkha flats, low dunes inland, east tidal flats with a channel and mangrove clusters. Heights are not measured elevations or bathymetry. Relief is exaggerated ten times so it reads at this scale.</li>
+      <li><b>Coastline and imagery are real.</b> The land and sea boundary follows the OpenStreetMap coastline, and the ground and shallows are coloured with the Sentinel-2 cloudless 2016 mosaic. Streets, the wetland, marinas and piers come from OpenStreetMap.</li>
+      <li><b>Heights are modelled</b>, not measured: beach berm, sabkha flats, low dunes far inland, a shallow shelf offshore. They are not elevations or bathymetry. Relief is exaggerated ten times so it reads at this scale.</li>
       <li><b>Water and tide</b> are modelled. Low, mid and high are illustrative levels against the same schematic datum, not a tide prediction.</li>
       <li><b>Zone footprints</b> are drawn around each zone centre for orientation. They are not surveyed boundaries.</li>
       <li><b>Cases, observations and crews</b> come from the live prototype state and update as the scenario changes. Positions are scenario positions.</li>
       <li><b>The drone path</b> is a planned survey pattern, not telemetry.</li>
-      <li><b>Town blocks</b> are generic massing, not building footprints.</li>
+      <li><b>Buildings, palms, mangroves and shrubs</b> are generic low-poly models placed along the mapped streets, shore and wetland. OpenStreetMap has no building footprints here, so houses are not surveyed buildings.</li>
+      <li><b>Drones</b> fly planned patterns, not telemetry. The camera clips are scenario footage.</li>
+      <li><b>Marine Watch:</b> the sheen shape is illustrative. An image alone cannot confirm oil; the next step is water sampling.</li>
+    </ul>
+    <h3>Sources and licences</h3>
+    <ul class="tw-credits">
+      <li>Sentinel-2 cloudless 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), CC BY 4.0</li>
+      <li>&copy; OpenStreetMap contributors, ODbL</li>
+      <li>Sand textures (Aerial Beach 01, Coast Sand 01, Aerial Sand) and the Kloofendal 43d Clear Pure Sky HDRI from Poly Haven, CC0</li>
+      <li>3D engine: three.js, MIT</li>
     </ul>
     <button type="button" id="tw-about-close" class="tw-card-link">Close</button>
   </dialog>
 
-  <footer class="tw-foot">Schematic digital twin for the Tatweer Edition 2 prototype. Terrain and water are modelled, not surveyed.</footer>
+  <footer class="tw-foot">Digital twin for the Tatweer Edition 2 prototype. Coastline &copy; OpenStreetMap contributors (ODbL). Imagery: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0). Heights and water are modelled, not surveyed.</footer>
 
   <script type="module" src="src/twin/main.js"></script>
 </body>

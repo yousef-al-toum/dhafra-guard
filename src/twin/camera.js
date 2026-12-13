@@ -8,15 +8,25 @@ const at = (lonLat, y = 0) => {
   return new THREE.Vector3(e, y, -n);
 };
 
-export function presets() {
-  const beach = at([53.4433, 24.1006], 10);
-  const flats = at([53.4688, 24.0921], 4);
-  const corniche = at([53.4302, 24.0968], 20);
+// Each view looks north toward the sea from the land side. Targets follow the
+// zone centres in the live state (fallbacks are the fixture centres), nudged
+// toward the real coastline when a zone sits well inland.
+export function presets(state, shoreDistance) {
+  const centre = (id, fallback) => state?.zones?.find((z) => z.id === id)?.centre ?? fallback;
+  const toward = (lonLat, y, nudge) => {
+    const v = at(lonLat, y);
+    const s = shoreDistance ? shoreDistance(v.x, -v.z) : 0;
+    if (s > 400) v.add(nudge.clone().multiplyScalar(Math.min(1, (s - 200) / 2000)));
+    return v;
+  };
+  const beach = toward(centre('zn_mirfa_public_beach', [53.4433, 24.1006]), 10, new THREE.Vector3(0, 0, -750));
+  const flats = toward(centre('zn_mirfa_east_flats', [53.4688, 24.0921]), 4, new THREE.Vector3(600, 0, -700));
+  const corniche = toward(centre('zn_mirfa_corniche_west', [53.4302, 24.0968]), 20, new THREE.Vector3(0, 0, -750));
   return {
-    overview: { label: 'Overview', target: new THREE.Vector3(0, 0, 120), offset: new THREE.Vector3(-800, 2500, 6300) },
-    beach: { label: 'Public beach', target: beach, offset: new THREE.Vector3(420, 820, 1350) },
-    flats: { label: 'East flats', target: flats, offset: new THREE.Vector3(-650, 1150, 1500) },
-    corniche: { label: 'Corniche', target: corniche, offset: new THREE.Vector3(820, 700, 1050) },
+    overview: { label: 'Overview', target: new THREE.Vector3(700, 0, -900), offset: new THREE.Vector3(-900, 4400, 7600) },
+    beach: { label: 'Public beach', target: beach, offset: new THREE.Vector3(380, 1150, 2150) },
+    flats: { label: 'East flats', target: flats, offset: new THREE.Vector3(-520, 1100, 1700) },
+    corniche: { label: 'Corniche', target: corniche, offset: new THREE.Vector3(700, 1150, 2150) },
   };
 }
 
