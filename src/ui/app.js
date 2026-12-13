@@ -10,7 +10,7 @@ import {
 } from './components.js';
 import { lockupHtml } from '../brand/logo.js';
 import {
-  byId, currentUser, caseOfObservation, detectionsOf, taskOfCase, activeTasksOfCrew, crewSuggestions,
+  byId, currentUser, caseOfObservation, detectionsOf, taskOfCase, activeTasksOfCrew, crewSuggestions, REPORT_CATEGORIES,
 } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
@@ -395,7 +395,8 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
-          <dt>Reported by</dt><dd>${obs.reportedBy}</dd>
+          <dt>Reported by</dt><dd>${obs.reportedBy}${obs.category ? html` <span class="muted small">· ${REPORT_CATEGORIES[obs.category]?.label ?? obs.category}</span>` : ''}${obs.consent ? html` <span class="chip plain" title="${obs.consent.text}">Consent given</span>` : ''}</dd>
+          ${(() => { const ea = byId(s.assets, obs.evidenceAssetId); return ea?.sha256 ? html`<dt>Photo</dt><dd class="small">${ea.takenAt ? html`Taken ${fmtTime(ea.takenAt)} (from the photo) · ` : ''}${Math.round((ea.originalBytes ?? 0) / 1024)} KB original · <span class="mono" title="SHA-256 of the original file">${ea.sha256.slice(0, 12)}…</span></dd>` : ''; })()}
           <dt>Event time</dt><dd>${fmtTime(obs.eventTime)} <span class="muted small">(ingested ${fmtTime(obs.ingestedAt)})</span></dd>
           <dt>Zone</dt><dd>${zone?.name}</dd>
           <dt>Location</dt><dd class="mono">${obs.location.coordinates[1].toFixed(4)}, ${obs.location.coordinates[0].toFixed(4)} <span class="muted">± ${obs.location.uncertaintyM} m · ${humanise(obs.location.precision)}</span></dd>
@@ -522,6 +523,7 @@ function viewCase(s, id) {
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
       ${task.kind === 'sampling' ? html`<dt>Samples</dt><dd>${task.samples ? `${task.samples.bottles} bottles (${task.samples.ids.join(', ')})` : html`<span class="muted">Not recorded</span>`}</dd>` : html`<dt>Quantity</dt><dd>${task.quantity ? html`${task.quantity.bags} bags${task.quantity.weightKg !== null ? `, ${task.quantity.weightKg} kg` : ''} (${task.quantity.method === 'estimated' ? 'estimate, not measured' : task.quantity.method}) ${modeChip(task.quantity.mode)}` : html`<span class="muted">Not recorded</span>`}</dd>`}
       ${task.completionException ? html`<dt>Exception</dt><dd>${task.completionException}</dd>` : ''}
+      ${(task.notes ?? []).length ? html`<dt>Field notes</dt><dd>${task.notes.map((n) => html`<div class="small"><b>${byId(s.users, n.by)?.name ?? 'Crew'}</b> <span class="muted">${fmtTime(n.at)}</span><br>${n.text}</div>`)}</dd>` : ''}
       ${task.returnedReason ? html`<dt>Returned</dt><dd>${task.returnedReason}</dd>` : ''}
     </dl></div></div>` : '';
 

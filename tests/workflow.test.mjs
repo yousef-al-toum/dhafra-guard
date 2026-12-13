@@ -198,17 +198,17 @@ test('uploads are validated by type, header and size', () => {
     { ...PNG, bytes: 5_000_000 },
   ];
   for (const upload of bad) {
-    const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload }, { now: at() });
+    const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload, consent: true }, { now: at() });
     assert.equal(r.code, 'VALIDATION');
   }
-  const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload: PNG }, { now: at() });
+  const r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Litter near path', zoneId: 'zn_mirfa_public_beach', upload: PNG, consent: true }, { now: at() });
   assert.ok(r.ok);
   assert.equal(byId(r.state.observations, r.data.observationId).sourceMode, 'measured');
 });
 
 test('a new field report can be annotated, reviewed and turned into a case', () => {
   let s = as(fresh(), 'usr_worker_a');
-  let r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Bottles by corniche bench', zoneId: 'zn_mirfa_corniche_west', upload: PNG }, { now: at() });
+  let r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Bottles by corniche bench', zoneId: 'zn_mirfa_corniche_west', upload: PNG, consent: true }, { now: at() });
   s = as(r.state, 'usr_reviewer');
   const obsId = r.data.observationId;
   r = dispatch(s, { type: 'ADD_ANNOTATION', observationId: obsId, bbox: [0.2, 0.2, 0.205, 0.4] }, { now: at() });
@@ -338,4 +338,30 @@ test('due times follow the priority band or the tide window, and drive notificat
   assert.ok(late.some((n) => n.tone === 'crit' && n.title.includes(k.ref)));
   const aisha = byId(s.users, 'usr_lead_b');
   assert.ok(notificationsFor(s, aisha).some((n) => n.title === 'New task DG-0007'));
+});
+
+test('field depth: consent and category on reports, dated notes, workers move only the middle steps', () => {
+  let s = as(fresh(), 'usr_worker_a');
+  let r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Sheen near the jetty', zoneId: 'zn_mirfa_nearshore', category: 'oil_sheen' }, { now: at() });
+  assert.equal(r.code, 'CONSENT');
+  s = run(s, { type: 'CREATE_OBSERVATION', title: 'Sheen near the jetty', zoneId: 'zn_mirfa_nearshore', category: 'oil_sheen', consent: true });
+  const o = s.observations.at(-1);
+  assert.equal(o.observationType, 'surface_sheen');
+  assert.equal(o.sourceMode, 'reported');
+  assert.equal(o.reportedById, 'usr_worker_a');
+  // Crew A worker on a crew A task: may not accept, may move it on site once the lead accepted.
+  s = as(s, 'usr_controller');
+  s = reviewAll(as(s, 'usr_reviewer'), 'obs_001');
+  s = run(s, { type: 'CREATE_CASE', observationId: 'obs_001' });
+  const k = s.cases.at(-1);
+  s = run(s, { type: 'CONFIRM_PRIORITY', caseId: k.id });
+  s = run(as(s, 'usr_controller'), { type: 'ASSIGN_CREW', caseId: k.id, crewId: 'crw_mirfa_a' });
+  const taskId = byId(s.cases, k.id).taskId;
+  s = as(s, 'usr_worker_a');
+  r = dispatch(s, { type: 'TASK_PROGRESS', taskId, to: 'accepted' }, { now: at() });
+  assert.equal(r.code, 'FORBIDDEN');
+  s = run(as(s, 'usr_lead_a'), { type: 'TASK_PROGRESS', taskId, to: 'accepted' });
+  s = run(as(s, 'usr_worker_a'), { type: 'TASK_PROGRESS', taskId, to: 'en_route' });
+  s = run(s, { type: 'ADD_FIELD_NOTE', taskId, text: 'Track flooded at the north end, walking in.' });
+  assert.equal(byId(s.tasks, taskId).notes.length, 1);
 });

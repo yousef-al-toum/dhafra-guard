@@ -32,6 +32,17 @@ export const caseKindOf = (obs) => (obs?.observationType === 'surface_sheen' ? '
 export const SKILL_FOR_KIND = { cleanup: 'shoreline_cleanup', sampling: 'water_sampling' };
 export const crewSkills = (crew) => crew?.skills ?? ['shoreline_cleanup'];
 export const LAB_OUTCOMES = ['lab_confirmed_oil', 'lab_not_oil', 'lab_inconclusive'];
+
+/** What a person can report from the field app, and the observation type each becomes. */
+export const REPORT_CATEGORIES = {
+  litter: { label: 'Litter or dumping', type: 'shoreline_litter' },
+  fishing_gear: { label: 'Fishing net or gear', type: 'shoreline_litter' },
+  hazard: { label: 'Drum, container or hazard', type: 'shoreline_litter' },
+  oil_sheen: { label: 'Oil or sheen on the water', type: 'surface_sheen' },
+  wildlife: { label: 'Injured or dead animal', type: 'wildlife_concern' },
+  other: { label: 'Something else', type: 'shoreline_litter' },
+};
+const photoMeta = (u) => ({ sha256: u.sha256 ?? null, originalBytes: u.originalBytes ?? null, takenAt: u.takenAt ?? null });
 const SOURCE_MODE_RANK = ['measured', 'human_annotation', 'replayed', 'published', 'model_output', 'synthetic', 'forecast', 'proposed'];
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -187,6 +198,10 @@ const HANDLERS = {
     if (bad) return bad;
     const zone = byId(s.zones, a.zoneId);
     if (!zone) return fail('VALIDATION', 'Choose the zone where litter was seen.');
+    const category = a.category ?? 'litter';
+    if (!REPORT_CATEGORIES[category]) return fail('VALIDATION', 'Choose what kind of issue it is.');
+    const staff = ['COASTAL_REVIEWER', 'ENVIRONMENT_CONTROLLER'].includes(user.role);
+    if (!staff && a.consent !== true) return fail('CONSENT', 'Please confirm the photo and location can be used by the coastal team.');
     let coordinates = zone.centre;
     let precision = 'zone_centre';
     let uncertaintyM = 400;
@@ -197,7 +212,7 @@ const HANDLERS = {
       uncertaintyM = Number.isFinite(a.uncertaintyM) ? a.uncertaintyM : 50;
     }
     let assetId = null;
-    let sourceMode = 'synthetic';
+    let sourceMode = 'reported'; // a person's report without a photo: real, but unverified
     let sourceId = 'src_demo_report';
     if (a.upload) {
       const v = validateUpload(a.upload);
@@ -216,6 +231,7 @@ const HANDLERS = {
         capturedAt: now,
         uploadedBy: user.id,
         caption: 'Photo uploaded in Dhafra Guard by a field user.',
+        ...photoMeta(a.upload),
       });
       sourceMode = 'measured';
       sourceId = 'src_field_upload';
@@ -224,7 +240,8 @@ const HANDLERS = {
     s.observations.push({
       id,
       title: a.title.trim(),
-      observationType: 'shoreline_litter',
+      observationType: REPORT_CATEGORIES[category].type,
+      category,
       sourceId,
       sourceMode,
       eventTime: now,
@@ -233,6 +250,8 @@ const HANDLERS = {
       location: { coordinates, precision, uncertaintyM },
       evidenceAssetId: assetId,
       reportedBy: `${user.name}`,
+      reportedById: user.id,
+      consent: staff ? null : { at: now, text: 'Photo and location may be used by the coastal team for this report.' },
       qualityFlags: [assetId ? 'user_photo' : 'no_photo', precision === 'zone_centre' ? 'location_zone_only' : 'location_reported'],
       status: 'NEW',
       notes: (a.note ?? '').trim(),
@@ -444,6 +463,9 @@ const HANDLERS = {
     const task = byId(s.tasks, a.taskId);
     if (!task) return fail('NOT_FOUND', 'Task not found.');
     if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.', { suggestion: 'Switch to that crew lead.' });
+    if (user.role === 'FIELD_WORKER' && ['accepted', 'completed'].includes(a.to)) {
+      return fail('FORBIDDEN', 'Your crew lead accepts and completes tasks.', { suggestion: 'You can mark the crew en route, on site and working.' });
+    }
     if (!canTransitionTask(task.status, a.to)) return fail('STATE', `A task that is ${task.status.replace('_', ' ')} cannot move to ${String(a.to).replace('_', ' ')}.`);
     const kase = byId(s.cases, task.caseId);
     if (kase.status === 'ON_HOLD') return fail('STATE', `${kase.ref} is on hold.`);
@@ -512,7 +534,7 @@ const HANDLERS = {
       s.assets.push({
         id: assetId, kind: 'upload', sourceId: 'src_field_upload', assetClass: 'TEAM_CAPTURED',
         mime: a.upload.mime, bytes: a.upload.bytes, width: a.upload.width, height: a.upload.height,
-        dataUrl: a.upload.dataUrl, capturedAt: now, uploadedBy: user.id, caption: 'After photo uploaded by the field crew.',
+        dataUrl: a.upload.dataUrl, capturedAt: now, uploadedBy: user.id, caption: 'After photo uploaded by the field crew.', ...photoMeta(a.upload),
         place,
       });
     } else if (a.syntheticAfterOf) {
@@ -581,6 +603,23 @@ const HANDLERS = {
     const kase = byId(s.cases, task.caseId);
     const event = logEvent(s, now, user.id, 'QUANTITY_RECORDED', kase.id,
       `${kase.ref}: ${bags} bag${bags === 1 ? '' : 's'}${weightKg !== null ? `, ${weightKg} kg` : ''} (${a.method}).`);
+    return { ok: true, event };
+  },
+
+  /** Crew members add dated notes to a task (access, hazards, what was found). */
+  ADD_FIELD_NOTE(s, a, { now, user }) {
+    const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
+    const bad = requireText(a.text, 3, 'Note');
+    if (bad) return bad;
+    const text = a.text.trim().slice(0, 600);
+    task.notes = [...(task.notes ?? []), { at: now, by: user.id, text }];
+    task.fieldNotes = text;
+    const kase = byId(s.cases, task.caseId);
+    const event = logEvent(s, now, user.id, 'FIELD_NOTE', kase.id, `${kase.ref}: field note from ${user.name}: ${text.length > 90 ? `${text.slice(0, 90)}…` : text}`);
     return { ok: true, event };
   },
 

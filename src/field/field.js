@@ -4,9 +4,9 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from '../ui/persist.js';
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
-import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen } from '../ui/components.js';
+import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen, fileMeta } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
-import { byId, currentUser } from '../domain/store.js';
+import { byId, currentUser, caseOfObservation, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
@@ -400,8 +400,9 @@ function viewTask(s, id) {
       <div class="fx-notes">
         <div>${icon('note')}<div><b>From the report</b><span>${obs?.notes || 'No notes on the report.'}</span></div></div>
         ${t.completionException ? html`<div>${icon('info')}<div><b>Completed without an after photo</b><span>${t.completionException}</span></div></div>` : ''}
-        ${t.fieldNotes ? html`<div>${icon('user')}<div><b>Field notes</b><span>${t.fieldNotes}</span></div></div>` : ''}
+        ${(t.notes ?? (t.fieldNotes ? [{ text: t.fieldNotes }] : [])).map((n) => html`<div>${icon('user')}<div><b>${n.by ? `${byId(s.users, n.by)?.name ?? 'Crew'} · ${fmtTime(n.at)}` : 'Field note'}</b><span>${n.text}</span></div></div>`)}
       </div>
+      ${mineCrew ? html`<button type="button" class="fx-btn ghost" data-note-task="${t.id}">${icon('note')} Add a note</button>` : ''}
     </section>
   </main>
   <div class="fx-action" role="region" aria-label="Task action"><div class="fx-action-in">${action}</div></div>`;
@@ -413,12 +414,14 @@ function viewReport(s) {
   <main class="fx-main">
     <ol class="fx-steps" aria-label="Report steps"><li class="on"><i>1</i>Describe</li><li class="on"><i>2</i>Locate</li><li class="on"><i>3</i>Send</li></ol>
     <form id="reportForm" class="fx-card fx-form" novalidate>
+      <fieldset class="fx-cats"><legend>What kind of issue?</legend>${Object.entries(REPORT_CATEGORIES).map(([key, c], i) => html`<label class="fx-cat"><input type="radio" name="category" value="${key}" ${i === 0 ? 'checked' : ''}><span>${c.label}</span></label>`)}</fieldset>
       <label>What did you see?<input name="title" required minlength="4" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
       <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
       <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
       <label class="fx-check"><input type="checkbox" name="useGps"><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
       <label>Notes<textarea name="note" rows="3" placeholder="Size, access, anything the reviewer should know"></textarea></label>
-      <p class="fx-fine">Your report goes to the coastal reviewer's queue. Avoid photographing people's faces or car plates.</p>
+      <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid photographing people's faces or car plates.</span></span></label>
+      <p class="fx-fine">Your report goes to the coastal reviewer's queue. You get a receipt and can follow it under My reports.</p>
       <button class="fx-btn" type="submit">Send report</button>
     </form>
   </main>`;
@@ -464,6 +467,44 @@ function viewSync(s) {
       ${row('note', 'Data on this device', `${kb} KB of scenario data and photos`)}
       ${row('clock', 'Last change', last ? `${fmtAgo(last.at)}: ${last.summary}` : 'No changes yet')}
     </ul>
+  </main>`;
+}
+
+/* ---------- Report receipt and my reports ---------- */
+function reportStatus(s, o) {
+  const k = caseOfObservation(s, o.id);
+  if (o.status === 'REJECTED') return { tone: 'muted', text: 'Closed without action', detail: o.rejectReason ?? 'The reviewer found nothing to act on.' };
+  if (o.status === 'LINKED_DUPLICATE') return { tone: 'ok', text: 'Joined an existing case', detail: 'Someone already reported this spot.' };
+  if (k?.status === 'CLOSED') return { tone: 'ok', text: k.kind === 'sampling' ? 'Lab result recorded' : 'Cleaned and verified', detail: `${k.ref} closed ${fmtAgo(k.closedAt)}.` };
+  if (k) return { tone: 'info', text: `In case ${k.ref}`, detail: k.crewId ? `${byId(s.crews, k.crewId)?.name} is on it.` : 'Waiting for a crew.' };
+  if (o.status === 'IN_REVIEW' || o.status === 'REVIEWED') return { tone: 'info', text: 'Being reviewed', detail: 'A coastal reviewer is looking at it.' };
+  return { tone: 'info', text: 'Received', detail: 'Waiting for a coastal reviewer.' };
+}
+
+function viewReceipt(s, id) {
+  const o = byId(s.observations, id);
+  if (!o) return viewMyReports(s);
+  const st = reportStatus(s, o);
+  return html`${appBar(s, { title: 'Report sent', back: '#/home' })}
+  <main class="fx-main">
+    <section class="fx-card fx-receipt">
+      <span class="fx-receipt-ic">${icon('check')}</span>
+      <h2>Thank you, your report is in</h2>
+      <p>Reference <b class="mono">${o.id.toUpperCase()}</b> · ${fmtTime(o.ingestedAt)}</p>
+      <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${REPORT_CATEGORIES[o.category]?.label ?? 'Report'}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div><div>${icon('clock')}<dt>Status</dt><dd>${st.text}</dd></div></dl>
+      <ol class="fx-rsteps"><li class="on">Received</li><li>Reviewed by the coastal team</li><li>${o.observationType === 'surface_sheen' ? 'Water sampled' : 'Crew cleans the site'}</li><li>Verified</li></ol>
+      <a class="fx-btn" href="#/reports">Follow it in My reports</a>
+    </section>
+  </main>`;
+}
+
+function viewMyReports(s) {
+  const user = currentUser(s);
+  const mine = s.observations.filter((o) => o.reportedById === user?.id).slice().reverse();
+  return html`${appBar(s, { title: 'My reports', back: '#/profile' })}
+  <main class="fx-main">
+    ${mine.length ? html`<ul class="fx-card fx-inbox">${mine.map((o) => { const st = reportStatus(s, o); return html`<li class="tone-${st.tone}"><a href="#/receipt/${o.id}"><span class="fx-inbox-dot"></span><span><b>${o.title}</b><span>${st.text}. ${st.detail}</span><em>${o.id.toUpperCase()} · ${fmtAgo(o.ingestedAt)}</em></span>${icon('chev', 'sm')}</a></li>`; })}</ul>`
+      : html`<section class="fx-card fx-empty">${icon('note')}<b>No reports yet</b><span>Reports you send appear here with their progress.</span><a class="fx-btn ghost" href="#/report">Report an issue</a></section>`}
   </main>`;
 }
 
@@ -522,6 +563,8 @@ function viewProfile(s) {
 
     <ul class="fx-card fx-menu">
       ${installPrompt && !isStandalone() ? html`<li><button type="button" data-install>${icon('download')}<span>Install app</span>${icon('chev', 'sm')}</button></li>` : ''}
+      <li><a href="#/reports">${icon('note')}<span>My reports</span>${icon('chev', 'sm')}</a></li>
+      <li><a href="#/inbox">${icon('bell')}<span>Inbox</span>${icon('chev', 'sm')}</a></li>
       <li><a href="#/sync">${icon('sync')}<span>Sync status</span>${icon('chev', 'sm')}</a></li>
       <li><a href="#/safety">${icon('shield')}<span>Safety guidance</span>${icon('chev', 'sm')}</a></li>
       <li><a href="index.html">${icon('desk')}<span>Open the command centre</span>${icon('chev', 'sm')}</a></li>
@@ -549,6 +592,8 @@ function render() {
   else if (view === 'sync') body = viewSync(s);
   else if (view === 'profile') body = viewProfile(s);
   else if (view === 'inbox') body = viewInbox(s);
+  else if (view === 'receipt') body = viewReceipt(s, id);
+  else if (view === 'reports') body = viewMyReports(s);
   else body = viewHome(s);
   // Keep any half-typed report when the state changes in another tab.
   const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
@@ -567,7 +612,7 @@ function render() {
       else el.value = v;
     }
   }
-  const titles = { inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
+  const titles = { receipt: 'Report sent', reports: 'My reports', inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
   document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
 }
 
@@ -602,6 +647,12 @@ async function onClick(e) {
   const demo = t.closest('[data-demo-after]');
   if (demo) {
     reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'After photo added from the crew phone.');
+    return;
+  }
+  const nt = t.closest('[data-note-task]');
+  if (nt) {
+    const v = await formDialog({ title: 'Field note', fields: [{ name: 'text', label: 'Note', type: 'textarea', min: 3, hint: 'Access, hazards, what you found, anything the reviewer should know.' }], submitLabel: 'Save note' });
+    if (v) reportResult(act({ type: 'ADD_FIELD_NOTE', taskId: nt.dataset.noteTask, text: v.text }), 'Note saved and shared with the command centre.');
     return;
   }
   const smp = t.closest('[data-samples]');
@@ -647,7 +698,8 @@ async function onChange(e) {
     busy = true;
     toast('Saving photo and its location…', { ms: 1800 });
     try {
-      const [upload, fix] = await Promise.all([compressImage(t.files[0]), getPosition()]);
+      const [up, meta, fix] = await Promise.all([compressImage(t.files[0]), fileMeta(t.files[0]), getPosition()]);
+      const upload = { ...up, ...meta };
       const position = fix ? { coordinates: fix.coordinates, accuracyM: fix.uncertaintyM, source: 'gps' } : null;
       const r = act({ type: 'ADD_FIELD_EVIDENCE', taskId: t.dataset.task, upload, position });
       const place = r.ok ? placeLine(getState().assets.find((x) => x.id === r.data.assetId)) : null;
@@ -668,18 +720,22 @@ async function onSubmit(e) {
   e.preventDefault();
   if (busy) return;
   const f = new FormData(e.target);
-  const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: String(f.get('note') ?? '') };
+  const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: String(f.get('note') ?? ''), category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
+  if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
   busy = true;
   try {
     const file = f.get('photo');
-    if (file && file.size) action.upload = await compressImage(file);
+    if (file && file.size) {
+      const [up, meta] = await Promise.all([compressImage(file), fileMeta(file)]);
+      action.upload = { ...up, ...meta };
+    }
     if (f.get('useGps')) {
       const pos = await getPosition();
       if (pos) Object.assign(action, pos, { precision: 'device_reported' });
       else toast('Location unavailable; the zone centre will be used.', { error: true });
     }
     const r = act(action);
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = '#/home';
+    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = `#/receipt/${r.data.observationId}`;
   } catch (err) {
     toast(err.message, { error: true });
   } finally {

@@ -462,3 +462,20 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.5); }
 .fx-inbox-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
 .fx-inbox .unread .fx-inbox-dot { background: #2E7FA8; } .fx-inbox .unread.tone-warn .fx-inbox-dot { background: #C98A16; } .fx-inbox .unread.tone-crit .fx-inbox-dot { background: #C2312B; }
 .fx-empty { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 28px 18px; }
+
+/* report categories, consent, receipt */
+.fx-cats { border: 0; padding: 0; margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-cats legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
+.fx-cat { position: relative; }
+.fx-cat input { position: absolute; opacity: 0; inset: 0; }
+.fx-cat span { display: inline-block; padding: 9px 13px; border-radius: 999px; border: 1px solid rgba(15,68,51,.2); background: #fff; font-size: 13px; font-weight: 600; color: #16241E; }
+.fx-cat input:checked + span { background: #155A43; border-color: #155A43; color: #fff; }
+.fx-cat input:focus-visible + span { outline: 3px solid rgba(29,115,84,.35); outline-offset: 2px; }
+.fx-consent { background: #F4F8F5; border-radius: 12px; padding: 10px; }
+.fx-receipt { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 26px 18px; }
+.fx-receipt-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #E3F1E9; color: #155A43; }
+.fx-receipt .fx-facts { width: 100%; text-align: left; }
+.fx-rsteps { list-style: none; padding: 0; margin: 6px 0 10px; width: 100%; display: grid; gap: 6px; text-align: left; counter-reset: n; }
+.fx-rsteps li { counter-increment: n; display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: #44524B; }
+.fx-rsteps li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #EEE9DD; font-size: 12px; font-weight: 700; }
+.fx-rsteps li.on { color: #155A43; font-weight: 700; } .fx-rsteps li.on::before { background: #155A43; color: #fff; }

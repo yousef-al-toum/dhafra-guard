@@ -12,6 +12,7 @@ export const MODE_LABEL = {
   published: 'Published',
   replayed: 'Replayed',
   synthetic: 'Training footage',
+  reported: 'Reported',
   forecast: 'Forecast',
   proposed: 'Proposed',
   model_output: 'Model output',
@@ -391,4 +392,56 @@ export function markSeen(userId, ids) {
   const set = seenIds(userId);
   for (const id of ids) set.add(id);
   localStorage.setItem(seenKey(userId), JSON.stringify([...set].slice(-400)));
+}
+
+/**
+ * Fingerprint and capture time of an original photo, read before it is compressed:
+ * { sha256, originalBytes, takenAt } (takenAt from the JPEG EXIF DateTimeOriginal when present).
+ */
+export async function fileMeta(file) {
+  const buf = await file.arrayBuffer();
+  let sha256 = null;
+  try {
+    const d = await crypto.subtle.digest('SHA-256', buf);
+    sha256 = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { /* subtle crypto needs a secure context */ }
+  return { sha256, originalBytes: file.size, takenAt: exifTakenAt(new DataView(buf)) };
+}
+
+function exifTakenAt(v) {
+  try {
+    if (v.getUint16(0) !== 0xffd8) return null;
+    let off = 2;
+    while (off + 4 < v.byteLength) {
+      const marker = v.getUint16(off);
+      const len = v.getUint16(off + 2);
+      if (marker === 0xffe1 && v.getUint32(off + 4) === 0x45786966) {
+        const tiff = off + 10;
+        const le = v.getUint16(tiff) === 0x4949;
+        const u16 = (p) => v.getUint16(p, le);
+        const u32 = (p) => v.getUint32(p, le);
+        const findTag = (ifd, tag) => {
+          const n = u16(ifd);
+          for (let i = 0; i < n; i++) {
+            const e = ifd + 2 + i * 12;
+            if (u16(e) === tag) return e;
+          }
+          return null;
+        };
+        const ifd0 = tiff + u32(tiff + 4);
+        const exifPtr = findTag(ifd0, 0x8769);
+        const exif = exifPtr ? tiff + u32(exifPtr + 8) : null;
+        const e = (exif && findTag(exif, 0x9003)) || findTag(ifd0, 0x0132);
+        if (!e) return null;
+        const at = tiff + u32(e + 8);
+        let str = '';
+        for (let i = 0; i < 19; i++) str += String.fromCharCode(v.getUint8(at + i));
+        const m = str.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+        return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : null;
+      }
+      if ((marker & 0xff00) !== 0xff00) break;
+      off += 2 + len;
+    }
+  } catch { /* not a readable JPEG */ }
+  return null;
 }
