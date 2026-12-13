@@ -513,6 +513,27 @@ function caseRows(s) {
   return rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
 }
 
+/** One case as a photo card: status, priority score, progress, due date, crew. */
+function caseCard(s, k) {
+  const o = byId(s.observations, k.observationIds[0]);
+  const a = o && byId(s.assets, o.evidenceAssetId);
+  const crew = byId(s.crews, k.crewId);
+  const task = taskOfCase(s, k.id);
+  const band = k.priority.override?.band ?? k.priority.band;
+  const at = STEPS.findIndex(([st]) => st === k.status);
+  const C = 2 * Math.PI * 17;
+  return html`<a class="kcard b-${band}" href="#/cases/${k.id}">
+    <div class="kc-img">${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : ''}<span class="kc-st">${statusChip(k.status, CASE_STATUS_LABEL[k.status])}</span>
+      <span class="kc-score" title="Priority ${k.priority.score} of 100">${raw(`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" class="t"/><circle cx="22" cy="22" r="17" class="v" stroke-dasharray="${(C * k.priority.score / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg>`)}<b>${k.priority.score}</b></span></div>
+    <div class="kc-body">
+      <div class="kc-t"><b>${k.ref}</b>${bandChip(k.priority)}</div>
+      <div class="kc-z">${byId(s.zones, k.zoneId).name}</div>
+      <div class="kc-prog" title="${CASE_STATUS_LABEL[k.status]}">${STEPS.map((_, i) => html`<i class="${i < at || k.status === 'CLOSED' ? 'on' : i === at ? 'now' : ''}"></i>`)}</div>
+      <div class="kc-foot"><span class="kc-crew">${crew ? html`<span class="av">${crew.name.slice(0, 1)}</span>${crew.name}${task ? html` <em>· ${TASK_STATUS_LABEL[task.status]}</em>` : ''}` : html`<span class="av off">?</span>Unassigned`}</span>${dueChip(k) || ''}</div>
+      <div class="kc-ev"><span>${k.observationIds.length} capture${k.observationIds.length === 1 ? '' : 's'}</span><span>${task?.afterAssetIds.length ?? 0} after photo${(task?.afterAssetIds.length ?? 0) === 1 ? '' : 's'}</span><span>${fmtAgo(k.createdAt)}</span></div>
+    </div></a>`;
+}
+
 function viewCases(s, id) {
   if (id) return viewCase(s, id);
   const rows = caseRows(s);
@@ -524,8 +545,10 @@ function viewCases(s, id) {
       <select class="fsel" data-casefield="caseZone" aria-label="Zone"><option value="">All zones</option>${s.zones.map((z) => html`<option value="${z.id}" ${raw(ui.caseZone === z.id ? 'selected' : '')}>${z.name}</option>`)}</select>
       <select class="fsel" data-casefield="caseBand" aria-label="Priority"><option value="">All priorities</option>${['HIGH', 'MEDIUM', 'LOW'].map((b) => html`<option value="${b}" ${raw(ui.caseBand === b ? 'selected' : '')}>${b[0] + b.slice(1).toLowerCase()}</option>`)}</select>
       <select class="fsel" data-casefield="caseCrew" aria-label="Crew"><option value="">All crews</option>${s.crews.map((c) => html`<option value="${c.id}" ${raw(ui.caseCrew === c.id ? 'selected' : '')}>${c.name}</option>`)}</select>
-      <span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span><button class="btn sm" data-action="export-csv">Export CSV</button></div>
-    ${rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Due</th><th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
+      <span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span>
+      <div class="seg-tabs" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => html`<button type="button" data-caseview="${k}" aria-selected="${(ui.caseView ?? 'cards') === k}">${l}</button>`)}</div>
+      <button class="btn sm" data-action="export-csv">Export CSV</button></div>
+    ${rows.length && (ui.caseView ?? 'cards') === 'cards' ? html`<div class="kcards">${rows.map((k) => caseCard(s, k))}</div>` : rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Due</th><th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
       ${rows.map((k) => {
         const crew = byId(s.crews, k.crewId);
         const task = taskOfCase(s, k.id);
@@ -678,17 +701,20 @@ function viewCase(s, id) {
 function viewCrews(s) {
   return html`<div class="page-head"><div><h1>Crews & tasks</h1><div class="sub">Capacity is enforced when assigning. Crew leads work from the field app.</div></div>
     <div class="actions"><a class="btn primary" href="field.html" target="_blank" rel="noopener">Open field app ↗</a></div></div>
-    <div class="crews">${s.crews.map((cr) => {
+    <div class="crews crews2">${s.crews.map((cr) => {
       const active = activeTasksOfCrew(s, cr.id);
       const done = s.tasks.filter((t) => t.crewId === cr.id && t.status === 'completed');
       const lead = byId(s.users, cr.leadUserId);
-      return html`<div class="card"><div class="card-h"><h3>${cr.name}</h3><span class="meta">${cr.onShift ? statusChip('assigned', 'On shift') : statusChip('REJECTED', 'Off shift')}</span></div><div class="card-b">
-        <div class="small muted">Lead: ${lead?.name ?? cr.members?.[0]?.name ?? 'none'} · capacity ${cr.capacity}${cr.vehicle ? ` · ${cr.vehicle}` : ''}</div>
-        ${cr.members?.length ? html`<ul class="team">${cr.members.map((m) => html`<li><span class="av ${m.userId ? 'app' : ''}" title="${m.userId ? 'Uses the field app' : 'No app account'}">${m.name[0]}</span><span><b>${m.name}</b><em>${m.role}</em></span><span class="certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></li>`)}</ul>` : ''}
-        ${cr.live && Date.now() - Date.parse(cr.live.at) < 30 * 60e3 ? html`<div class="small" style="margin:6px 0"><span class="due due-ok">Live position</span> ${fmtAgo(cr.live.at)}${cr.live.distanceM != null ? ` · ${cr.live.distanceM} m from the task site` : ''}${cr.live.source === 'simulated' ? ' (simulated drive)' : ''}</div>` : ''}
-        <div class="capbar" aria-label="${active.length} of ${cr.capacity} task slots used">${Array.from({ length: cr.capacity }, (_, i) => html`<i class="${i < active.length ? 'on' : ''}"></i>`)}</div>
-        ${active.length ? active.map((t) => { const k = byId(s.cases, t.caseId); return html`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1ebdf"><a href="#/cases/${k.id}"><b>${k.ref}</b></a>${statusChip(t.status, TASK_STATUS_LABEL[t.status])}<span class="small muted" style="margin-left:auto">${fmtAgo(t.assignedAt)}</span></div>`; }) : html`<div class="small muted">No active tasks.</div>`}
-        <div class="small muted" style="margin-top:6px">${done.length} completed</div></div></div>`;
+      const C = 2 * Math.PI * 22, used = cr.capacity ? active.length / cr.capacity : 0;
+      const live = cr.live && Date.now() - Date.parse(cr.live.at) < 30 * 60e3 ? cr.live : null;
+      return html`<article class="crew2 ${cr.onShift ? 'on' : 'off'}">
+        <header><div><span class="shift"><i></i>${cr.onShift ? 'On shift' : 'Off shift'}</span><h3>${cr.name}</h3><p>${cr.vehicle ?? ''}</p></div>
+          <div class="cap" title="${active.length} of ${cr.capacity} task slots used">${raw(`<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="t"/><circle cx="28" cy="28" r="22" class="v" stroke-dasharray="${(C * used).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/></svg>`)}<b>${active.length}/${cr.capacity}</b><span>slots</span></div></header>
+        <div class="crew2-stats"><div><b>${active.length}</b><span>Active</span></div><div><b>${done.length}</b><span>Completed</span></div><div><b>${cr.members?.length ?? 0}</b><span>Members</span></div></div>
+        ${live ? html`<div class="crew2-live"><span class="live-dot"></span>Live ${fmtAgo(live.at)}${live.distanceM != null ? ` · ${live.distanceM} m from the task site` : ''}${live.source === 'simulated' ? ' (simulated drive)' : ''}</div>` : ''}
+        ${cr.members?.length ? html`<ul class="crew2-team">${cr.members.map((m) => html`<li><span class="av ${m.userId ? 'app' : ''}" title="${m.userId ? 'Uses the field app' : 'No app account'}">${m.name[0]}</span><div><b>${m.name}</b><em>${m.role}${lead && m.userId === lead.id ? ' · lead' : ''}</em></div><span class="certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></li>`)}</ul>` : ''}
+        <div class="crew2-tasks"><span class="lbl">Tasks</span>${active.length ? active.map((t) => { const k = byId(s.cases, t.caseId); return html`<a href="#/cases/${k.id}" class="crew2-task"><b>${k.ref}</b>${statusChip(t.status, TASK_STATUS_LABEL[t.status])}<span>${fmtAgo(t.assignedAt)}</span></a>`; }) : html`<span class="none">No active tasks</span>`}</div>
+      </article>`;
     })}</div>`;
 }
 
@@ -1057,6 +1083,8 @@ function bind() {
     if (box) { ui.focusDet = box.dataset.det; render(); $(`[data-det-row="${CSS.escape(box.dataset.det)}"]`)?.scrollIntoView({ block: 'nearest' }); return; }
     const fd = t.closest('[data-feed]');
     if (fd && fd.dataset.feed) { e.preventDefault(); ui.feed = fd.dataset.feed; render(); return; }
+    const cv = t.closest('[data-caseview]');
+    if (cv) { ui.caseView = cv.dataset.caseview; render(); return; }
     const gl = t.closest('[data-gal]');
     if (gl) { ui.gal = gl.dataset.gal; render(); return; }
     const vw = t.closest('[data-view]');
