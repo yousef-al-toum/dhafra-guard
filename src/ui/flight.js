@@ -14,12 +14,23 @@ const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
   'UAV-04': 'sheen-survey-long', 'UAV-05': 'mangrove-pushin-long', 'UAV-06': 'wildlife-cormorants-long',
 };
+// Each aircraft launches where its camera footage was filmed, facing along the shore, so the
+// 3D view and the camera inset show the same place. Coordinates are the scenario zone centres.
+const SPAWN = {
+  'UAV-01': { at: [53.4638, 24.1119], yaw: 150, place: 'Al Mirfa Public Beach' },
+  'UAV-02': { at: [53.4810, 24.1003], yaw: 80, place: 'Mirfa Corniche (west)' },
+  'UAV-03': { at: [53.4867, 24.1019], yaw: 80, place: 'Mirfa fishing pier' },
+  'UAV-04': { at: [53.4595, 24.1244], yaw: 160, place: 'Al Mirfa nearshore waters' },
+  'UAV-05': { at: [53.4756, 24.1010], yaw: 120, place: 'East tidal flats' },
+  'UAV-06': { at: [53.4660, 24.1220], yaw: 135, place: 'Al Mirfa nearshore waters' },
+};
 const CAMS = {
   mavic3e: [['wide', 'Wide'], ['tele', 'Tele 56x']],
   mavic3t: [['wide', 'Wide'], ['tele', 'Tele'], ['ir', 'Thermal']],
   mavic3m: [['wide', 'RGB'], ['ndvi', 'NDVI view']],
   mini4pro: [['wide', 'Wide']],
 };
+const PIP_FILTER = { ir: 'grayscale(1) contrast(1.5) brightness(1.1) sepia(.6) hue-rotate(-30deg) saturate(3)', ndvi: 'hue-rotate(80deg) saturate(2.2) contrast(1.2)' };
 const LIMITS = { altM: 120, fenceM: 1500 };
 const SPEED = { mini4pro: 12, mavic3e: 15, mavic3t: 15, mavic3m: 15 }; // normal-mode planning speeds, m/s
 
@@ -45,7 +56,7 @@ export function viewFlight(s, user, uavId) {
     <div class="fc-grid">
       <section class="fc-feed" aria-label="Camera view">
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
-        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><figcaption>Camera · live view</figcaption></figure>
+        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
           <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
@@ -141,7 +152,7 @@ export function mountFlight() {
   const viewOnly = root.dataset.viewonly === '1';
   const vmax = Number(root.dataset.speed);
   const drain = 100 / (Number(root.dataset.flight) * 60); // % per second of flight
-  const sim = { phase: 'ground', auth: viewOnly ? 'none' : 'mirror', e: 0, n: 0, alt: 0, yaw: 20, vs: 0, sp: 0, bat: Number(root.dataset.battery) || 90, t: 0, rec: false, gim: -30, zoom: 1, cam: 'wide', trail: [], target: null };
+  const sim = { phase: 'ground', auth: viewOnly ? 'none' : 'mirror', e: 0, n: 0, alt: 0, yaw: SPAWN[root.dataset.uav]?.yaw ?? 120, vs: 0, sp: 0, bat: Number(root.dataset.battery) || 90, t: 0, rec: false, gim: -30, zoom: 1, cam: 'wide', trail: [], target: null };
   const stick = { left: [0, 0], right: [0, 0] }; // [x, y], -1..1, y up positive
   const keys = new Set();
   const log = (msg) => {
@@ -267,8 +278,8 @@ export function mountFlight() {
   }
 
   let world = null;
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => console.warn('3D flight view unavailable', err));
-  let last = performance.now(), raf = 0, stopped = false;
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => console.warn('3D flight view unavailable', err));
+  let last = performance.now(), raf = 0, stopped = false, pipT = 1;
   const fmt = (n, d = 1) => n.toFixed(d);
   function step(now) {
     if (stopped || !root.isConnected) { stop(); return; }
@@ -343,9 +354,17 @@ export function mountFlight() {
     const mm = Math.floor(sim.t / 60), ss = Math.floor(sim.t % 60);
     $('#fcTime').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
     $('#fcMode').textContent = { ground: 'On the ground', takeoff: 'Taking off', hover: 'Hovering', flying: 'Flying', rth: 'Returning home', landing: 'Landing', auto: sim.wps ? `Auto survey · lane ${Math.min(Math.floor(sim.wpi / 2) + 1, sim.wps.length / 2)} of ${sim.wps.length / 2}` : 'Auto survey' }[sim.phase];
+    // The camera inset paints video frames into a canvas: a <video> layered over the WebGL
+    // view makes Chrome draw a stray box, so the video element itself stays invisible.
+    pipT += dt;
     const v = $('#fcVideo');
-    v.style.transform = `scale(${(sim.zoom * (1 + Math.min(sim.alt, 120) / 1200)).toFixed(3)}) translate(${(-R[0] * 1.5).toFixed(2)}%, ${(R[1] * 1).toFixed(2)}%) rotate(${(-roll / 6).toFixed(2)}deg)`;
-    v.style.filter = sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : '';
+    if (pipT > 0.05 && v.readyState >= 2) {
+      pipT = 0;
+      const cv = $('#fcPipCv'), g = cv.getContext('2d');
+      const z = sim.zoom, sw = v.videoWidth / z, sh = Math.min(v.videoHeight, sw * (cv.height / cv.width)) / 1;
+      g.filter = PIP_FILTER[sim.cam] ?? (sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : 'none');
+      g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+    }
     const k = 100 / LIMITS.fenceM;
     $('#fcAc').setAttribute('transform', `translate(${(sim.e * k).toFixed(1)} ${(-sim.n * k).toFixed(1)}) rotate(${sim.yaw.toFixed(0)})`);
     $('#fcTrail').setAttribute('points', sim.trail.map(([e, n]) => `${(e * k).toFixed(1)},${(-n * k).toFixed(1)}`).join(' '));
