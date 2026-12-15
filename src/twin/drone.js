@@ -5,9 +5,8 @@
 import * as THREE from 'three';
 import { ZONE_SHAPES } from './zones.js';
 import { toLocal, VEX } from './geo.js';
-import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
+import { buildDrone, spinProps } from '../ui/dronemodels.js';
 
-export const MODEL_URL = 'assets/models/drone.glb'; // quadcopter model, see docs/DATA_PROVENANCE.md
 const SPAN = 38; // rotor-to-rotor span in scene units
 const SPEED = 55; // scene units per second along the path
 
@@ -49,13 +48,9 @@ export function orbits(centreLonLat, { loops = 4, r0 = 110, r1 = 290, steps = 48
   return pts;
 }
 
-let modelPromise = null;
-/** Load the GLB once; each drone gets its own clone. */
-export function loadDroneModel() {
-  modelPromise ??= new Promise((resolve) => {
-    new GLTFLoader().load(MODEL_URL, (gltf) => resolve(gltf.scene), undefined, () => resolve(null));
-  });
-  return modelPromise;
+/** Code-built model of the aircraft type (DJI Mavic 3E by default); see src/ui/dronemodels.js. */
+export function loadDroneModel(type = 'mavic3e') {
+  return Promise.resolve(buildDrone(THREE, type));
 }
 
 /**
@@ -105,7 +100,9 @@ export function createDrone({ field, labels, spec, onPick }) {
   // Swap the placeholder for the textured model once it has loaded.
   const placeholder = [hull, a1, a2, ...body.children.filter((c) => c.geometry === rotorGeo)];
   let disposed = false;
-  loadDroneModel().then((src) => {
+  let pivotRef = null;
+  let lastSpin = null;
+  loadDroneModel(spec.type).then((src) => {
     if (disposed || !src) return;
     const model = src.clone(true);
     const box = new THREE.Box3().setFromObject(model);
@@ -124,6 +121,7 @@ export function createDrone({ field, labels, spec, onPick }) {
     pivot.add(model);
     placeholder.forEach((c) => (c.visible = false));
     body.add(pivot);
+    pivotRef = pivot;
   });
 
   // Field of view: coral cone with bright frustum edges, a ground ring and a faint disc.
@@ -247,6 +245,8 @@ export function createDrone({ field, labels, spec, onPick }) {
     reducedMotion = reduced;
     pulseT = seconds;
     at(seconds * SPEED * (spec.speed ?? 1) + (spec.phase ?? 0) * total, camera);
+    if (pivotRef && !reduced) { spinProps(pivotRef, Math.max(0, seconds - (lastSpin ?? seconds))); }
+    lastSpin = seconds;
   }
 
   function dispose() {

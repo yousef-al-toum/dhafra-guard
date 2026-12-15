@@ -45,12 +45,12 @@ const HDRI = 'assets/twin/env/kloofendal_43d_clear_puresky_1k.hdr';
 // Planned drone surveys with their capture clips.
 const DRONES = [
   {
-    id: 'UAV-01', zoneId: 'zn_mirfa_public_beach', pattern: 'lawnmower', alt: 150,
+    id: 'UAV-01', type: 'mavic3e', zoneId: 'zn_mirfa_public_beach', pattern: 'lawnmower', alt: 150,
     clip: 'assets/media/video/beach-survey-long.mp4', poster: 'assets/media/video/beach-survey.jpg',
     obsId: 'obs_001', task: 'Survey line, high-tide band',
   },
   {
-    id: 'UAV-04', obsId: 'obs_005', zoneId: 'zn_mirfa_nearshore', pattern: 'orbit', alt: 190, speed: 0.8, phase: 0.2,
+    id: 'UAV-04', type: 'mavic3m', obsId: 'obs_005', zoneId: 'zn_mirfa_nearshore', pattern: 'orbit', alt: 190, speed: 0.8, phase: 0.2,
     clip: 'assets/media/video/sheen-drift-long.mp4', poster: 'assets/media/video/sheen-drift-long.jpg',
     task: 'Marine Watch, candidate sheen', note: 'An image alone cannot confirm oil. Next step: water sampling.',
   },
