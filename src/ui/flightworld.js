@@ -2,8 +2,8 @@
 // chase camera, the flight trail, home pad and geofence. Units are metres: x east, z south, y up.
 
 const SAT = { url: 'assets/media/open/satellite-al-mirfa-s2cloudless-2016.jpg', bbox: [53.4, 24.06, 53.5, 24.13] };
-export const FLIGHT_HOME = [53.452, 24.112]; // launch point on the Al Mirfa shore
-const SPAN = 3400; // metres of ground shown around home
+export const FLIGHT_HOME = [53.452, 24.1235]; // launch point on the Al Mirfa shore, sea to the north
+const SPAN = 5200; // metres of ground shown around home
 const SCALE = 22; // the aircraft is drawn larger than life so it reads from the chase camera
 
 async function groundTexture(THREE) {
@@ -16,12 +16,12 @@ async function groundTexture(THREE) {
   const cx = ((FLIGHT_HOME[0] - w0) / (e0 - w0)) * img.width, cy = ((n0 - FLIGHT_HOME[1]) / (n0 - s0)) * img.height;
   const sw = SPAN * pxX, sh = SPAN * pxY;
   const c = document.createElement('canvas');
-  c.width = c.height = 1024;
+  c.width = c.height = 2048;
   const g = c.getContext('2d');
-  g.fillStyle = '#cdbf9f';
-  g.fillRect(0, 0, 1024, 1024);
-  g.filter = 'contrast(1.25) saturate(1.35) brightness(.93)'; // the 2016 mosaic is pale over sand
-  g.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, 1024, 1024);
+  g.fillStyle = '#2f5b60'; // open water beyond the image edge
+  g.fillRect(0, 0, 2048, 2048);
+  g.filter = 'contrast(1.3) saturate(1.05) brightness(.9)'; // the 2016 mosaic is pale over sand
+  g.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, 2048, 2048);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -36,8 +36,8 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500 } 
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#a9cfe0');
-  scene.fog = new THREE.Fog('#c3dbe6', 1400, 3600);
-  const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 8000);
+  scene.fog = new THREE.Fog('#bcd7e3', 2600, 9000);
+  const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 30000);
   scene.add(new THREE.HemisphereLight('#ffffff', '#8a7b5c', 1.5));
   const sun = new THREE.DirectionalLight('#fff4dc', 1.8);
   sun.position.set(300, 700, 200);
@@ -46,6 +46,10 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500 } 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, SPAN, 48, 48), new THREE.MeshBasicMaterial({ map: await groundTexture(THREE) }));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshBasicMaterial({ color: '#2f5b60' }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = -1;
+  scene.add(sea);
   const flat = (geo, color, y, opacity = 1) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
@@ -107,7 +111,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500 } 
       want.y = Math.max(want.y, 4);
       if (first) { camPos.copy(want); first = false; } else camPos.lerp(want, Math.min(1, dt * 2.4));
       cam.position.copy(camPos);
-      cam.lookAt(x + Math.sin(yaw) * 40, y * 0.6, z - Math.cos(yaw) * 40); // look a little ahead of the aircraft
+      cam.lookAt(x + Math.sin(yaw) * 90, y * 0.75, z - Math.cos(yaw) * 90); // look a little ahead of the aircraft
       renderer.render(scene, cam);
     },
     dispose() {
