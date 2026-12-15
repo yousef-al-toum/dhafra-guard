@@ -463,7 +463,7 @@ function viewReport(s) {
   </main>`;
 }
 
-// Field feedback (safety officer, see docs/TEST_REPORT.md): fewer keystrokes, structured fields.
+// Field feedback (Tester 2, see docs/TEST_REPORT.md): fewer keystrokes, structured fields.
 const QUICK_PICKS = [
   ['litter', 'Plastic bottles and bags'], ['litter', 'Food packaging'], ['litter', 'Dumped waste pile'],
   ['fishing_gear', 'Tangled fishing net'], ['fishing_gear', 'Rope and floats'],

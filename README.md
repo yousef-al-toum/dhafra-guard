@@ -52,7 +52,23 @@ Every action lands in an append-only audit log, checked against the signed-in ro
 </tr>
 <tr>
 <td><img src="docs/screenshots/twin.jpg" alt="Coastal twin"><br><b>Coastal twin.</b> Al Mirfa in 3D with modelled tide levels, open cases and drone paths.</td>
-<td align="center"><img src="docs/screenshots/field-report.jpg" alt="Field app report form" width="300"><br><b>Field app.</b> Quick picks, dropdowns and one-tap location, shaped by a safety officer's test.</td>
+<td align="center"><img src="docs/screenshots/field/home.jpg" alt="Field app home on a phone" width="220"><br><b>Field app.</b> Phone-first for crews and the public. <a href="#the-field-app">More below</a>.</td>
+</tr>
+</table>
+
+## The field app
+A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/screenshots/field/home.jpg" width="240" alt="Field app home"><br><b>Home.</b> The crew's day at a glance and the next task.</td>
+<td align="center" width="33%"><img src="docs/screenshots/field/task.jpg" width="240" alt="Task detail"><br><b>Task.</b> Five clear steps from accept to done, with the due time and site.</td>
+<td align="center" width="33%"><img src="docs/screenshots/field/navigate.jpg" width="240" alt="Navigation to site"><br><b>Navigate.</b> A road route on OpenStreetMap to the site area.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/field/report-quick.jpg" width="240" alt="Report with quick picks"><br><b>Report.</b> One-tap quick picks fill the title and category.</td>
+<td align="center"><img src="docs/screenshots/field/report-details.jpg" width="240" alt="Dropdowns and Locate me"><br><b>Details.</b> Dropdowns for severity, amount and time; <b>Locate me</b> picks the nearest zone.</td>
+<td align="center"><img src="docs/screenshots/field/receipt.jpg" width="240" alt="Report receipt"><br><b>Receipt.</b> A reference number and the steps the report will go through.</td>
 </tr>
 </table>
 
@@ -68,10 +84,10 @@ Every action lands in an append-only audit log, checked against the signed-in ro
 ## Tested with real people
 Two people outside the team used the working core. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
-| Tester | Used | What changed because of them |
+| Tester | Signed in as (demo role) | What changed because of them |
 |---|---|---|
-| University faculty member | Desktop command centre and drones | **Auto survey** missions in the flight console; desktop layout fixes |
-| Safety officer | Field app on a phone | One-tap **quick picks**; **dropdowns** for severity, amount and time; **Locate me** with nearest zone |
+| Tester 1 | Mariam · Environment controller, on the desktop | **Auto survey** missions in the flight console; desktop layout fixes |
+| Tester 2 | Saeed · Field crew lead, then Visitor · Public reporter, on a phone | One-tap **quick picks**; **dropdowns** for severity, amount and time; **Locate me** with nearest zone |
 
 ## Run it in one minute
 Needs Python 3 and a current browser. No install, no build step.

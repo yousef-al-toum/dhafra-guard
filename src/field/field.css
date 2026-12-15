@@ -550,7 +550,7 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .fx-crew { max-width: 40vw; }
 @media (max-width: 420px) { .fx-brand .dg-lockup-text { display: none; } .fx-crew { max-width: 58vw; } }
 
-/* Report form: quick picks, structured fields, locate (safety officer feedback) */
+/* Report form: quick picks, structured fields, locate (field test feedback) */
 .fx-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
 .fx-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2, #d8d1c2); background: #fff; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .fx-chip.on { background: var(--dg-navy-800, #006588); border-color: transparent; color: #fff; }
