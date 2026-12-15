@@ -7,3 +7,5 @@ Thumbs.db
 .env
 *.local.*
 private/
+# Local sign-in accounts (password hashes), never published
+.local/

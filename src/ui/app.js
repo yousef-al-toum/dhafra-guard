@@ -2,6 +2,7 @@
 // and sends every change through persist.act() -> domain dispatch().
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
+import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
 import { createMap, PIN_ICONS } from './map.js';
 import {
@@ -137,11 +138,23 @@ function renderShell(s) {
     <span class="sync-pill" id="syncPill" role="status"></span>
     ${bellButton(s, user)}
     <span class="clock" id="clock" aria-label="Local time, Gulf Standard Time"></span>
-    <label class="identity" for="who">Viewing as
-      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
-    <button type="button" class="btn sm ghost" id="resetBtn" title="Restore the starting scenario in every open tab">Reset</button>`);
+    ${identityControls(s, user)}`);
   tickClock();
   paintSync();
+}
+
+/** Demo use: switch role freely. Signed in with an account: fixed identity and Sign out. */
+function identityControls(s, user) {
+  const a = getAuth();
+  const signOutBtn = html`<button type="button" class="btn sm ghost" id="signOutBtn" title="Sign out of this browser">Sign out</button>`;
+  const resetBtn = html`<button type="button" class="btn sm ghost" id="resetBtn" title="Restore the starting scenario in every open tab">Reset</button>`;
+  if (lockedUserId()) {
+    const canReset = a.mode !== 'secure' || user?.role === 'ENVIRONMENT_CONTROLLER';
+    return html`<span class="dg-signed" title="Signed in as ${a.user.login}, ${s.roles[user?.role]?.label ?? ''}"><span class="dg-signed-pre">Signed in as</span> <b>${user?.name ?? a.user.name}</b><span class="dg-signed-role"> · ${s.roles[user?.role]?.label ?? ''}</span></span>${canReset ? resetBtn : ''}${signOutBtn}`;
+  }
+  return html`<label class="identity" for="who">Viewing as
+      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
+    ${resetBtn}${signOutBtn}`;
 }
 
 function bellButton(s, user) {
@@ -1154,6 +1167,7 @@ function bind() {
     if (sort) { const k = sort.dataset.sort; ui.caseSort = { key: k, dir: ui.caseSort.key === k ? -ui.caseSort.dir : -1 }; render(); return; }
     const row = t.closest('tr[data-href]');
     if (row) { go(row.dataset.href); return; }
+    if (t.id === 'signOutBtn') signOut();
     if (t.id === 'resetBtn') {
       formDialog({ title: 'Reset the scenario?', intro: 'This restores the starting Al Mirfa scenario in every open tab. Changes and uploaded photos will be removed.', fields: [], submitLabel: 'Reset', danger: true })
         .then((v) => { if (v) { reset(); ui.focusDet = null; ui.drawing = false; toast('Scenario reset.'); go('#/overview'); } });
@@ -1197,6 +1211,7 @@ function bind() {
   bindSearch();
 }
 
+await startAuth('console');
 load();
 bind();
 subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });

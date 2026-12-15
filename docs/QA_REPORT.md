@@ -46,15 +46,25 @@ Scope: the whole prototype (command centre, field app, operations wall, coastal 
 ## Remaining risks
 | Risk | Why it is acceptable for now | What would fix it |
 |---|---|---|
-| No login. Anyone using the app can switch role | Deliberate for a demo of six roles | Real sign-in (UAE Pass or the agency's directory) |
-| In `--lan` mode anyone on the Wi-Fi can read and rewrite the state | Off by default; the server warns at start | Sign-in and server-side rules |
-| Rules run in the browser; the server only checks the shape of the state | Single-team prototype | Move `dispatch` to the server |
+| Demo mode (the default) lets anyone pick any role | Deliberate for testers and the pitch; `--secure` turns it off | Run `--secure` for anything beyond a demo |
+| In demo mode with `--lan`, anyone on the Wi-Fi can read and rewrite the state | The server warns at start | Use `--secure` on shared networks |
+| Secure mode checks roles, users and the audit log on the server, but not every rule (for example which crew owns a task, or a change that writes no audit entry) | The browser still enforces all rules; a forged change has to bypass the app | Move `dispatch` to the server |
+| Every signed-in role reads the whole state, including crew positions | Scenario data only | Filter what each role receives |
+| Sessions use cookies over plain HTTP on localhost or the LAN | Local prototype | HTTPS and the `Secure` cookie flag when hosted; UAE Pass or the agency directory for real accounts |
 | Exports are limited by role in the UI only | Same as above | Server-side export |
 | Crew positions sit in shared state | Scenario positions only, no real people | Keep live positions server-side, show coarse positions |
 | Map tiles and weather need the internet | Fallbacks show when they fail | Cached tiles for the demo area |
 | Two accepted edge cases: a negative uncertainty without coordinates (ignored), a quantity sent as a numeric string (read as a number) | No effect on the data | Stricter type checks |
 | The 3D twin needs WebGL 2 | A clear fallback message is shown | None needed |
 | Imagery is AI-generated | Labelled in the app and in `DATA_PROVENANCE.md` | Real drone footage from a pilot |
+
+## Sign-in and roles (added 14 Dec, after the QA rounds)
+Tested in the browser in both modes and by 11 server tests:
+- Demo mode: the sign-in screen offers roles for each screen; signing out returns to it; a wrong password gives one generic message and clears the field.
+- An account locks the browser to its role: no role switcher, and the session cookie can't be read by page scripts. A console role opening the field app (or the reverse) is sent to the right screen.
+- Secure mode: no demo roles; the wall, twin, console and field app all ask for sign-in; the state returns 401 without a session.
+- Attack in the browser: signed in as the reviewer, the role was changed to controller in the browser's own copy and a crew assigned. The server refused ("Users and roles can't be changed from the app"), the browser took the shared copy back and showed the reason. A normal review by the same user went through, recorded as theirs.
+- Server tests: missing header refused, forged and ended sessions refused, someone else's audit entry refused, an action outside the role refused, edited or shortened audit log refused, reset by a non-controller refused, read-only roles can't write, 5 failures lock the address, `.local` and `scripts` never served.
 
 ## How to repeat the checks
 - `node --test tests/` for the rules.

@@ -548,3 +548,21 @@ test('hardening: text limits, upload signature and size, wildlife reports stay a
   assert.equal(dispatch(s, { type: 'REVIEW_DETECTION', detectionId: det.id, decision: 'accept' }, { now: at() }).code, 'STATE');
   assert.ok(dispatch(s, { type: 'REVIEW_DETECTION', detectionId: det.id, decision: 'reject', reason: 'Changed my mind' }, { now: at() }).ok);
 });
+
+test('server audit table: every audit entry type maps to the capability its handler checks', async () => {
+  const { EVENT_CAPABILITY: EV } = await import('../src/domain/permissions.js');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/domain/store.js', import.meta.url), 'utf8');
+  const handlers = src.split(/\n  (?=[A-Z_]+\(s, )/).slice(1);
+  let seen = 0;
+  for (const h of handlers) {
+    const name = h.match(/^[A-Z_]+/)[0];
+    const caps = [...h.matchAll(/guard\(user, '([A-Z_]+)'/g)].map((m) => m[1]);
+    for (const [, type] of h.matchAll(/logEvent\(s, now, user\.id, '([A-Z_]+)'/g)) {
+      seen++;
+      assert.ok(EV[type], `${type} (from ${name}) is missing in EVENT_CAPABILITY`);
+      assert.ok(caps.includes(EV[type]), `${type}: ${name} checks ${caps.join(', ')}, table says ${EV[type]}`);
+    }
+  }
+  assert.ok(seen >= 27);
+});

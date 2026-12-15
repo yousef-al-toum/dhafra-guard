@@ -9,6 +9,7 @@
 
 import { fixture, FIXTURE_VERSION } from '../../data/fixtures/al-mirfa.js';
 import { createInitialState, dispatch } from '../domain/store.js';
+import { ID_KEY, AUTH_HEADERS, authReady, authExpired, lockedUserId } from './auth.js';
 
 const KEY = 'dhafra-guard.state.v1';
 let state = null;
@@ -22,9 +23,9 @@ function isUsable(s) {
   );
 }
 
-const ID_KEY = 'dhafra-guard.identity';
-
 function applyTabIdentity() {
+  const locked = lockedUserId();
+  if (locked && state.users.some((u) => u.id === locked)) { state.session.userId = locked; return; }
   const mine = sessionStorage.getItem(ID_KEY);
   if (mine && state.users.some((u) => u.id === mine)) state.session.userId = mine;
 }
@@ -71,6 +72,9 @@ export function takeNotice() {
 }
 
 export function act(action) {
+  if (action?.type === 'SET_IDENTITY' && lockedUserId() && action.userId !== lockedUserId()) {
+    return { ok: false, code: 'FORBIDDEN', error: 'You are signed in with an account. Sign out to use another role.' };
+  }
   const now = new Date().toISOString();
   const result = dispatch(state, action, { now });
   if (result.ok) {
@@ -132,15 +136,16 @@ function setSync(patch) {
 function adopt(remote) {
   const mine = state?.session?.userId;
   state = remote;
-  applyTabIdentity();
   if (mine && state.users.some((u) => u.id === mine)) state.session.userId = mine;
+  applyTabIdentity();
   save();
   emit();
 }
 
 async function put(force = false) {
   const body = JSON.stringify({ ...state, session: { ...state.session, userId: null } });
-  const res = await fetch(`${API}?base=${sync.rev}${force ? '&force=1' : ''}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+  const res = await fetch(`${API}?base=${sync.rev}${force ? '&force=1' : ''}`, { method: 'PUT', headers: { ...AUTH_HEADERS, 'Content-Type': 'application/json' }, body });
+  if (res.status === 401) authExpired();
   const payload = await res.json();
   return { status: res.status, payload };
 }
@@ -160,6 +165,18 @@ function flush() {
           setSync({ mode: 'shared', rev: payload.rev, lastOk: Date.now() });
           if (!outbox.length) break;
           continue;
+        }
+        if (status === 403) {
+          // The server refused the change for this role: drop it and take the shared copy back.
+          outbox.length = 0;
+          forceNext = false;
+          notice = `The server refused this change: ${payload.error ?? 'not allowed'}`;
+          const fresh = await fetch(API, { cache: 'no-store' }).then((r) => r.json());
+          sync.rev = fresh.rev;
+          if (isUsable(fresh.state)) adopt(fresh.state);
+          else emit();
+          setSync({ mode: 'shared', lastOk: Date.now() });
+          break;
         }
         if (status !== 409 || !isUsable(payload.state)) throw new Error(`sync ${status}`);
         // Someone else changed the state first: rebase our actions on theirs.
@@ -194,6 +211,7 @@ async function poll() {
   for (;;) {
     try {
       const res = await fetch(`${API}?since=${sync.rev}`);
+      if (res.status === 401) { authExpired(); return; }
       if (!res.ok) throw new Error(String(res.status));
       const { rev, state: remote } = await res.json();
       if (sync.mode === 'offline') setSync({ mode: 'shared' });
@@ -222,8 +240,10 @@ async function poll() {
 }
 
 async function connect() {
+  await authReady;
   try {
     const res = await fetch(API, { cache: 'no-store' });
+    if (res.status === 401) { authExpired(); return; }
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no service');
     const { rev, state: remote } = await res.json();
     sync.rev = rev;

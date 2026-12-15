@@ -8,6 +8,7 @@ import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxSty
 import { createMap } from '../ui/map.js';
 import { proposeRegions, DETECTOR } from '../ui/detector.js';
 import { mountNav } from './nav.js';
+import { startAuth, getAuth, signOut, lockedUserId } from '../ui/auth.js';
 import { byId, currentUser, caseOfObservation, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
@@ -642,9 +643,12 @@ function viewProfile(s) {
       <ul class="fx-team">${crew.members.map((m) => html`<li><span class="fx-avatar" aria-hidden="true">${m.name[0]}</span><div><b>${m.name}${m.userId === user.id ? ' (you)' : ''}</b><span>${m.role}</span><span class="fx-certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></div></li>`)}</ul></section>` : ''}
 
     <section class="fx-card">
-      <label class="fx-who" for="who"><span>${icon('swap', 'sm')} Acting as</span>
+      ${lockedUserId()
+        ? html`<p class="fx-who"><span>${icon('shield', 'sm')} Signed in as</span> <b>${user.name} · ${s.roles[user.role].short}</b></p>
+          <p class="fx-fine">Account ${getAuth().user.login}. Your role decides what you can change.</p>`
+        : html`<label class="fx-who" for="who"><span>${icon('swap', 'sm')} Acting as</span>
         <select id="who">${s.users.filter((u) => FIELD_ROLES.includes(u.role)).map((u) => html`<option value="${u.id}" ${raw(u.id === user.id ? 'selected' : '')}>${u.name} · ${s.roles[u.role].short}</option>`)}</select></label>
-      <p class="fx-fine">Switch between field identities to try the crew lead and field worker views.</p>
+      <p class="fx-fine">Demo mode: switch between field identities to try the crew lead and field worker views.</p>`}
     </section>
 
     <ul class="fx-card fx-menu">
@@ -654,7 +658,8 @@ function viewProfile(s) {
       <li><a href="#/sync">${icon('sync')}<span>Sync status</span>${icon('chev', 'sm')}</a></li>
       <li><a href="#/safety">${icon('shield')}<span>Safety guidance</span>${icon('chev', 'sm')}</a></li>
       <li><a href="index.html">${icon('desk')}<span>Open the command centre</span>${icon('chev', 'sm')}</a></li>
-      <li><button type="button" id="resetBtn" class="danger">${icon('reset')}<span>Reset scenario data</span></button></li>
+      ${getAuth().mode === 'secure' ? '' : html`<li><button type="button" id="resetBtn" class="danger">${icon('reset')}<span>Reset scenario data</span></button></li>`}
+      <li><button type="button" id="signOutBtn">${icon('swap')}<span>Sign out</span>${icon('chev', 'sm')}</button></li>
     </ul>
     ${!installPrompt && !isStandalone() && isIos() ? html`<p class="fx-fine">To install on iPhone: tap Share in Safari, then Add to Home Screen.</p>` : ''}
 
@@ -797,6 +802,7 @@ async function onClick(e) {
     render();
     return;
   }
+  if (t.closest('#signOutBtn')) { signOut(); return; }
   if (t.closest('#resetBtn')) {
     const v = await formDialog({ title: 'Reset scenario data?', intro: 'Restores the starting scenario on this device, in every open tab.', fields: [], submitLabel: 'Reset', danger: true });
     if (v) { reset(); toast('Scenario data reset.'); location.hash = '#/home'; }
@@ -908,6 +914,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 /* ---------- boot ---------- */
+await startAuth('field');
 load();
 ensureFieldIdentity();
 document.addEventListener('click', onClick);

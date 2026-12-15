@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../../vendor/three/OrbitControls.js';
 import { RGBELoader } from '../../vendor/three/loaders/RGBELoader.js';
 import { load, getState, subscribe } from '../ui/persist.js';
+import { startAuth } from '../ui/auth.js';
 import { lockupHtml } from '../brand/logo.js';
 import { ACTIVE_TASK_STATUSES } from '../domain/lifecycle.js';
 import { TILE, VEX, SAT, toLocal } from './geo.js';
@@ -98,6 +99,7 @@ function loadTexture(loader, url, { srgb = false, repeat = true } = {}) {
 }
 
 async function start() {
+  await startAuth('twin');
   load();
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
   let reduced = reducedQuery.matches;

@@ -3,7 +3,7 @@
 For the Milestone 3 tests: at least two real people from outside the team use the core themselves. Record roles only, never names. Each session takes about 15 minutes.
 
 ## Before the session
-1. Start the app: `python scripts/serve.py` and press **Reset** in the command centre.
+1. Start the app: `python scripts/serve.py` (demo mode). The command centre and field app open on a sign-in screen; testers pick their role under **Try the demo**. Press **Reset** in the command centre before each session.
 2. Choose how the tester joins:
    - **In person, laptop:** they use the command centre on your machine.
    - **In person, phone:** run `python scripts/serve.py 8080 --lan` on a Wi-Fi you trust; they open `http://<your IP>:8080/field.html` on their own phone.
@@ -19,7 +19,7 @@ For the Milestone 3 tests: at least two real people from outside the team use th
 
 ## Persona 1: Coastal reviewer (desktop)
 *Who fits:* someone who checks evidence or reports at work: an inspector, a QA lead, an analyst.
-Set **Viewing as** to *Khalid · Coastal reviewer*.
+On the sign-in screen pick *Khalid, Coastal reviewer* (or set **Viewing as** to him).
 
 1. Find the detections waiting for review and open the first one.
 2. Decide on each marked region: keep it, relabel it, or reject it. Say why out loud.
@@ -32,7 +32,7 @@ Set **Viewing as** to *Khalid · Coastal reviewer*.
 
 ## Persona 2: Environment controller (desktop, then the wall)
 *Who fits:* someone who dispatches people or plans work: operations, logistics, facilities.
-Set **Viewing as** to *Mariam · Environment controller*.
+On the sign-in screen pick *Mariam, Environment controller* (or set **Viewing as** to her).
 
 1. Find the case that needs a crew.
 2. Compare the crew options and assign one. Say why you picked it.
@@ -44,7 +44,7 @@ Set **Viewing as** to *Mariam · Environment controller*.
 
 ## Persona 3: Field crew lead (own phone)
 *Who fits:* anyone who works outdoors or on shifts and uses a phone for work.
-In the field app, go to **Profile** and choose *Saeed · Crew lead* (Crew A).
+On the field app's sign-in screen pick *Saeed, Field crew lead* (Crew A).
 
 1. Find your most urgent task.
 2. Accept it, then mark that you're travelling and that you've arrived.
@@ -58,11 +58,11 @@ In the field app, go to **Profile** and choose *Saeed · Crew lead* (Crew A).
 ## Persona 4: Public reporter, then auditor
 *Who fits:* any resident or beach visitor for part A; someone who audits, checks compliance or works in governance for part B.
 
-**A. Report (phone).** In the field app Profile, choose *Visitor · Public*.
+**A. Report (phone).** On the field app's sign-in screen pick *Visitor, Public reporter*.
 1. Report something you saw on the beach: a short title, a category, a photo if you like.
 2. Find your report afterwards and check what happens to it next.
 
-**B. Audit (desktop).** Set **Viewing as** to *Auditor · Auditor (read only)*.
+**B. Audit (desktop).** On the sign-in screen pick *Auditor*.
 1. Find who closed the last case, and when.
 2. Try to change something. Notice what the app lets you do.
 3. Export the audit log.

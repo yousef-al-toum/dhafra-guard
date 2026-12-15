@@ -4,6 +4,7 @@
 // Every number on it is counted from state; nothing is estimated or invented.
 
 import { load, getState, subscribe } from '../ui/persist.js';
+import { startAuth } from '../ui/auth.js';
 import { byId, taskOfCase, activeTasksOfCrew } from '../domain/store.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
 import { lockupHtml } from '../brand/logo.js';
@@ -328,7 +329,7 @@ function advanceFocus() {
   renderMap(s, id);
 }
 
-function boot() {
+async function boot() {
   $('#brand').innerHTML = lockupHtml({ size: 40, tone: 'light', sub: 'Clean Coast · Al Dhafra' });
   bindMediaFallback();
   wallMap = createWallMap($('#map'));
@@ -337,6 +338,7 @@ function boot() {
   tickClock();
   setInterval(tickClock, 1000);
 
+  await startAuth('wall');
   const s = load();
   renderAll(s);
   setLink('start');
