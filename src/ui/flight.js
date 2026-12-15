@@ -1,0 +1,297 @@
+// Flight console: a remote control screen for one aircraft, run as a simulation.
+// Nothing here reaches an aircraft. It shows how the command centre would work
+// with DJI Cloud API remote control (Mavic 3 Enterprise family, with the pilot's
+// approval) or mirror our phone app on DJI Mobile SDK V5 (Mini 4 Pro).
+// The pilot on site keeps flight authority and can take over at any moment.
+
+import { html, raw, esc } from './dom.js';
+import { can } from '../domain/permissions.js';
+import { healthOf } from '../domain/fleet.js';
+import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
+
+const CLIP = {
+  'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
+  'UAV-04': 'sheen-survey-long', 'UAV-05': 'mangrove-pushin-long', 'UAV-06': 'wildlife-cormorants-long',
+};
+const CAMS = {
+  mavic3e: [['wide', 'Wide'], ['tele', 'Tele 56x']],
+  mavic3t: [['wide', 'Wide'], ['tele', 'Tele'], ['ir', 'Thermal']],
+  mavic3m: [['wide', 'RGB'], ['ndvi', 'NDVI view']],
+  mini4pro: [['wide', 'Wide']],
+};
+const LIMITS = { altM: 120, fenceM: 1500 };
+const SPEED = { mini4pro: 12, mavic3e: 15, mavic3t: 15, mavic3m: 15 }; // normal-mode planning speeds, m/s
+
+export function viewFlight(s, user, uavId) {
+  const a = s.fleet?.aircraft.find((x) => x.id === uavId);
+  if (!a) return html`<div class="empty"><strong>No such aircraft.</strong> <a href="#/fleet">Back to the fleet</a></div>`;
+  const t = AIRCRAFT_TYPES[a.type] ?? AIRCRAFT_TYPES.mavic3e;
+  const link = LINKS[t.link];
+  const h = healthOf(s.fleet, a);
+  const role = can(user, 'PLAN_MISSION', s.roles);
+  const flyable = a.status === 'READY' && h.state !== 'grounded';
+  const viewOnly = !role.ok ? 'Your role can watch this console but not request control.' : !flyable ? `${a.id} is not ready to fly (${h.reasons[0] ?? a.status.toLowerCase()}).` : '';
+  const cloud = t.link === 'cloud';
+  const best = h.packs.length ? Math.max(...h.packs.map((b) => b.health)) : 0;
+  return html`<div class="fc" id="fc" data-uav="${a.id}" data-type="${a.type}" data-cloud="${cloud ? 1 : 0}" data-viewonly="${viewOnly ? 1 : 0}" data-battery="${best}" data-speed="${SPEED[a.type] ?? 12}" data-flight="${t.maxFlightMin}">
+    <div class="fc-head">
+      <a class="fc-back" href="#/fleet/${a.id}">‹ Fleet</a>
+      <div><h1>Flight console <span>${a.id} · ${t.name}</span></h1>
+        <p>${link.label} · ${cloud ? 'remote control with the pilot’s approval' : 'mirrors the pilot’s phone app'}</p></div>
+      <span class="fc-sim">Simulation. No commands reach an aircraft.</span>
+    </div>
+    ${viewOnly ? html`<p class="fc-note warn">${viewOnly}</p>` : ''}
+    <div class="fc-grid">
+      <section class="fc-feed" aria-label="Camera view">
+        <video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video>
+        <div class="fc-hud" aria-hidden="true">
+          <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
+          <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
+          <div class="fc-side l"><small>ALT</small><b id="fcAlt">0.0</b><small>m</small></div>
+          <div class="fc-side r"><small>SPD</small><b id="fcSpd">0.0</b><small>m/s</small></div>
+          <div class="fc-bottom"><span id="fcHdg">HDG 000°</span><span id="fcDist">Home 0 m</span><span id="fcGim">Gimbal −30°</span><span id="fcZoom">1.0x</span><span class="fc-rec" id="fcRec" hidden>● REC</span></div>
+          <div class="fc-cam" id="fcCamLbl">${CAMS[a.type]?.[0]?.[1] ?? 'Wide'}</div>
+        </div>
+      </section>
+
+      <aside class="fc-side-panel">
+        <div class="fc-card"><h3>Control</h3>
+          <p class="fc-auth" id="fcAuth" data-state="${viewOnly ? 'none' : 'mirror'}">${cloud ? 'Watching. Request control to fly from here.' : 'Phone app preview. The pilot flies with the RC-N2 and our app.'}</p>
+          <div class="fc-row">
+            ${cloud ? html`<button class="btn sm primary" data-fc="request" ${raw(viewOnly ? 'disabled' : '')}>Request control</button>` : html`<button class="btn sm primary" data-fc="preview" ${raw(viewOnly ? 'disabled' : '')}>Start app preview</button>`}
+            <button class="btn sm" data-fc="release" disabled>Release</button>
+            ${cloud ? html`<button class="btn sm ghost" data-fc="pilot" disabled title="What happens when the pilot on site takes back the aircraft">Pilot takes over</button>` : ''}
+          </div>
+        </div>
+        <div class="fc-card"><h3>Flight</h3>
+          <div class="fc-row">
+            <button class="btn sm" data-fc="takeoff" disabled>Take off</button>
+            <button class="btn sm" data-fc="land" disabled>Land</button>
+            <button class="btn sm" data-fc="rth" disabled>Return to home</button>
+          </div>
+          <button class="btn danger fc-stop" data-fc="stop" disabled>Stop and hover</button>
+        </div>
+        <div class="fc-card"><h3>Camera</h3>
+          <div class="fc-row fc-seg">${(CAMS[a.type] ?? CAMS.mini4pro).map(([k, l], i) => html`<button class="btn sm ${i === 0 ? 'on' : ''}" data-cam="${k}" data-label="${l}">${l}</button>`)}</div>
+          <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-30" disabled></label>
+          <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' ? 4 : 8}" step="0.1" value="1" disabled></label>
+          <div class="fc-row"><button class="btn sm" data-fc="photo" disabled>Photo</button><button class="btn sm" data-fc="record" disabled>Record</button></div>
+        </div>
+        <div class="fc-card"><h3>Position</h3>
+          <svg class="fc-radar" viewBox="-110 -110 220 220" aria-label="Position relative to home">
+            <circle r="100" class="fence"/><circle r="66" class="ring"/><circle r="33" class="ring"/>
+            <text y="-103" class="lbl">N</text><text x="62" y="-70" class="lbl">1 km</text>
+            <polyline id="fcTrail" points=""/>
+            <g class="home"><circle r="5"/><text y="16">H</text></g>
+            <g id="fcAc"><path d="M0 -9 L6 7 L0 3 L-6 7 Z"/></g>
+          </svg>
+          <p class="fc-fine">Geofence ${LIMITS.fenceM} m from home, ceiling ${LIMITS.altM} m. Wind limit ${t.maxWindMs} m/s, heat limit ${OPERATING_MAX_C} °C.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="fc-sticks">
+      <div class="fc-stick" data-stick="left" aria-label="Left stick: climb, descend and turn"><i></i><span>Climb / turn<br><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd></span></div>
+      <div class="fc-log"><h3>Session log</h3><ol id="fcLog"><li>Console opened. ${esc(t.control)}.</li></ol></div>
+      <div class="fc-stick" data-stick="right" aria-label="Right stick: forward, back and sideways"><i></i><span>Move<br><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></div>
+    </div>
+    <p class="fl-note">Simulated aircraft and video. ${cloud
+      ? 'Live use would send stick and camera commands through DJI Cloud API remote control to DJI Pilot 2 on the pilot’s controller, only after the pilot approves, and stop the moment the pilot takes over.'
+      : 'The Mini 4 Pro has no DJI cloud link: live use runs in our phone app on DJI Mobile SDK V5, beside the RC-N2. The command centre would see its telemetry, not fly it.'}
+      Flights stay within the approved area, permits and local operator procedures.</p>
+  </div>`;
+}
+
+let active = null;
+
+/** Starts the simulation for the console on screen. */
+export function mountFlight() {
+  active?.stop();
+  active = null;
+  const root = document.getElementById('fc');
+  if (!root) return;
+  const $ = (sel) => root.querySelector(sel);
+  const cloud = root.dataset.cloud === '1';
+  const viewOnly = root.dataset.viewonly === '1';
+  const vmax = Number(root.dataset.speed);
+  const drain = 100 / (Number(root.dataset.flight) * 60); // % per second of flight
+  const sim = { phase: 'ground', auth: viewOnly ? 'none' : 'mirror', e: 0, n: 0, alt: 0, yaw: 20, vs: 0, sp: 0, bat: Number(root.dataset.battery) || 90, t: 0, rec: false, gim: -30, zoom: 1, cam: 'wide', trail: [], target: null };
+  const stick = { left: [0, 0], right: [0, 0] }; // [x, y], -1..1, y up positive
+  const keys = new Set();
+  const log = (msg) => {
+    const li = document.createElement('li');
+    const now = new Date();
+    li.innerHTML = `<time>${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}</time> ${esc(msg)}`;
+    $('#fcLog').prepend(li);
+    while ($('#fcLog').children.length > 30) $('#fcLog').lastChild.remove();
+  };
+  const flying = () => sim.phase !== 'ground';
+  const inControl = () => sim.auth === 'granted' || sim.auth === 'preview';
+
+  function sync() {
+    const ctl = inControl();
+    const set = (k, on) => { const b = root.querySelector(`[data-fc="${k}"]`); if (b) b.disabled = !on; };
+    set('request', !viewOnly && sim.auth === 'mirror');
+    set('preview', !viewOnly && sim.auth === 'mirror');
+    set('release', ctl);
+    set('pilot', sim.auth === 'granted');
+    set('takeoff', ctl && sim.phase === 'ground');
+    set('land', ctl && flying());
+    set('rth', ctl && flying() && sim.phase !== 'rth');
+    set('stop', ctl && flying());
+    set('photo', ctl); set('record', ctl);
+    $('#fcGimIn').disabled = !ctl; $('#fcZoomIn').disabled = !ctl;
+    root.querySelectorAll('[data-cam]').forEach((b) => (b.disabled = !ctl));
+    root.classList.toggle('live', ctl);
+    const text = {
+      none: 'View only.',
+      mirror: cloud ? 'Watching. Request control to fly from here.' : 'Phone app preview. The pilot flies with the RC-N2 and our app.',
+      requested: 'Waiting for the pilot on site to approve in DJI Pilot 2…',
+      granted: 'You have control. The pilot can take it back at any time.',
+      preview: 'App preview running: the same sticks and buttons the pilot sees.',
+      pilot: 'The pilot has taken over. Your commands are paused.',
+    }[sim.auth];
+    $('#fcAuth').textContent = text;
+    $('#fcAuth').dataset.state = sim.auth;
+  }
+
+  const actions = {
+    request() { sim.auth = 'requested'; log('Control requested from the pilot (simulated, not sent).'); sync(); setTimeout(() => { if (sim.auth === 'requested') { sim.auth = 'granted'; log('Pilot approved. Control session open, heartbeat every second.'); sync(); } }, 1600); },
+    preview() { sim.auth = 'preview'; log('App preview started (simulated).'); sync(); },
+    release() { sim.auth = 'mirror'; if (flying() && sim.phase !== 'rth') { sim.phase = 'hover'; } log('Control released. The aircraft hovers for the pilot.'); sync(); },
+    pilot() { sim.auth = 'pilot'; sim.phase = flying() ? 'hover' : sim.phase; log('Pilot took over on the controller. Console commands stop at once.'); sync(); setTimeout(() => { if (sim.auth === 'pilot') { sim.auth = 'mirror'; sync(); } }, 4000); },
+    takeoff() { sim.phase = 'takeoff'; sim.target = 30; log('Take off to 30 m (simulated).'); sync(); },
+    land() { sim.phase = 'landing'; log('Landing (simulated).'); sync(); },
+    rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land (simulated).'); sync(); },
+    stop() { sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; log('Stop: brake and hover.'); sync(); },
+    photo() { log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
+    record() { sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
+  };
+  function flash() { const f = $('.fc-feed'); f.classList.remove('shot'); void f.offsetWidth; f.classList.add('shot'); }
+
+  const onClick = (e) => {
+    const b = e.target.closest('[data-fc]');
+    if (b && !b.disabled) { actions[b.dataset.fc]?.(); return; }
+    const c = e.target.closest('[data-cam]');
+    if (c && !c.disabled) {
+      sim.cam = c.dataset.cam;
+      root.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === c));
+      $('#fcCamLbl').textContent = c.dataset.label + (['ir', 'ndvi'].includes(sim.cam) ? ' (simulated look)' : '');
+      $('#fcVideo').dataset.cam = sim.cam;
+      log(`Camera: ${c.dataset.label}.`);
+    }
+  };
+  root.addEventListener('click', onClick);
+  $('#fcGimIn').addEventListener('input', (e) => { sim.gim = Number(e.target.value); });
+  $('#fcZoomIn').addEventListener('input', (e) => { sim.zoom = Number(e.target.value); });
+
+  // Sticks: drag a knob; it springs back to centre on release, like the real controller.
+  for (const pad of root.querySelectorAll('[data-stick]')) {
+    const knob = pad.querySelector('i');
+    let id = null;
+    const move = (e) => {
+      const r = pad.getBoundingClientRect();
+      let x = (e.clientX - r.left - r.width / 2) / (r.width / 2 - 18);
+      let y = -(e.clientY - r.top - r.height / 2) / (r.height / 2 - 18);
+      const m = Math.hypot(x, y);
+      if (m > 1) { x /= m; y /= m; }
+      stick[pad.dataset.stick] = [x, y];
+    };
+    pad.addEventListener('pointerdown', (e) => { if (!inControl()) return; id = e.pointerId; pad.setPointerCapture(id); move(e); });
+    pad.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    const up = () => { id = null; stick[pad.dataset.stick] = [0, 0]; };
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    pad._knob = knob;
+  }
+  const onKey = (e) => {
+    if (e.target.closest?.('input,select,textarea')) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (!['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) return;
+    if (!inControl()) return;
+    e.preventDefault();
+    if (e.type === 'keydown') keys.add(k); else keys.delete(k);
+  };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKey);
+
+  let last = performance.now(), raf = 0, stopped = false;
+  const fmt = (n, d = 1) => n.toFixed(d);
+  function step(now) {
+    if (stopped || !root.isConnected) { stop(); return; }
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const kb = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0);
+    const L = [stick.left[0] || kb('d', 'a'), stick.left[1] || kb('w', 's')];
+    const R = [stick.right[0] || kb('ArrowRight', 'ArrowLeft'), stick.right[1] || kb('ArrowUp', 'ArrowDown')];
+    const manual = inControl() && ['hover', 'flying'].includes(sim.phase);
+    const homeDist = Math.hypot(sim.e, sim.n);
+    let ve = 0, vn = 0;
+    if (sim.phase === 'takeoff') { sim.vs = 3; if (sim.alt >= sim.target) { sim.phase = 'hover'; log('Hovering at 30 m.'); sync(); } }
+    else if (sim.phase === 'landing') { sim.vs = sim.alt > 10 ? -3 : -1; if (sim.alt <= 0.05) { sim.phase = 'ground'; sim.alt = 0; sim.vs = 0; log('Landed. Motors stopped.'); sync(); } }
+    else if (sim.phase === 'rth') {
+      if (sim.alt < 59 && homeDist > 3) sim.vs = 4;
+      else if (homeDist > 3) {
+        sim.vs = 0;
+        const sp = Math.min(vmax, homeDist);
+        ve = (-sim.e / homeDist) * sp; vn = (-sim.n / homeDist) * sp;
+        sim.yaw = (Math.atan2(-sim.e, -sim.n) * 180) / Math.PI;
+      } else { sim.phase = 'landing'; log('Home reached. Landing.'); sync(); }
+    } else if (manual) {
+      sim.vs = L[1] * 4;
+      sim.yaw += L[0] * 80 * dt;
+      const yr = (sim.yaw * Math.PI) / 180;
+      const fwd = R[1] * vmax, side = R[0] * vmax;
+      ve = Math.sin(yr) * fwd + Math.cos(yr) * side;
+      vn = Math.cos(yr) * fwd - Math.sin(yr) * side;
+      if (L[1] || R[0] || R[1]) sim.phase = 'flying';
+    } else if (flying()) { sim.vs = 0; }
+    sim.alt = Math.max(0, Math.min(LIMITS.altM, sim.alt + sim.vs * dt));
+    let ne = sim.e + ve * dt, nn = sim.n + vn * dt;
+    if (Math.hypot(ne, nn) > LIMITS.fenceM) { const k = LIMITS.fenceM / Math.hypot(ne, nn); ne *= k; nn *= k; if (!sim.fenceWarned) { log('Geofence reached: the aircraft holds at the edge of the approved area.'); sim.fenceWarned = true; } } else sim.fenceWarned = false;
+    sim.e = ne; sim.n = nn;
+    sim.sp = Math.hypot(ve, vn);
+    if (flying()) {
+      sim.t += dt;
+      sim.bat = Math.max(0, sim.bat - drain * dt);
+      if (sim.bat < 25 && !['rth', 'landing'].includes(sim.phase) && !sim.lowWarned) { sim.lowWarned = true; sim.phase = 'rth'; log('Battery below 25%: automatic return to home.'); sync(); }
+      if (sim.trail.length === 0 || Math.hypot(sim.trail.at(-1)[0] - sim.e, sim.trail.at(-1)[1] - sim.n) > 8) sim.trail.push([sim.e, sim.n]);
+      if (sim.trail.length > 300) sim.trail.shift();
+    }
+    // Paint the HUD.
+    const roll = R[0] * 18, pitch = R[1] * 10;
+    $('#fcHz').setAttribute('transform', `rotate(${-roll}) translate(0 ${pitch})`);
+    $('#fcAlt').textContent = fmt(sim.alt);
+    $('#fcSpd').textContent = fmt(sim.sp);
+    const hdg = ((Math.round(sim.yaw) % 360) + 360) % 360;
+    $('#fcHdg').textContent = `HDG ${String(hdg).padStart(3, '0')}°`;
+    $('#fcDist').textContent = `Home ${Math.round(Math.hypot(sim.e, sim.n))} m`;
+    $('#fcGim').textContent = `Gimbal ${sim.gim}°`;
+    $('#fcZoom').textContent = `${fmt(sim.zoom)}x`;
+    $('#fcBat').textContent = `Battery ${Math.round(sim.bat)}%`;
+    $('#fcBat').className = sim.bat < 25 ? 'crit' : sim.bat < 40 ? 'warn' : '';
+    const mm = Math.floor(sim.t / 60), ss = Math.floor(sim.t % 60);
+    $('#fcTime').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    $('#fcMode').textContent = { ground: 'On the ground', takeoff: 'Taking off', hover: 'Hovering', flying: 'Flying', rth: 'Returning home', landing: 'Landing' }[sim.phase];
+    const v = $('#fcVideo');
+    v.style.transform = `scale(${(sim.zoom * (1 + Math.min(sim.alt, 120) / 1200)).toFixed(3)}) translate(${(-R[0] * 1.5).toFixed(2)}%, ${(R[1] * 1).toFixed(2)}%) rotate(${(-roll / 6).toFixed(2)}deg)`;
+    v.style.filter = sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : '';
+    const k = 100 / LIMITS.fenceM;
+    $('#fcAc').setAttribute('transform', `translate(${(sim.e * k).toFixed(1)} ${(-sim.n * k).toFixed(1)}) rotate(${sim.yaw.toFixed(0)})`);
+    $('#fcTrail').setAttribute('points', sim.trail.map(([e, n]) => `${(e * k).toFixed(1)},${(-n * k).toFixed(1)}`).join(' '));
+    for (const pad of root.querySelectorAll('[data-stick]')) {
+      const [x, y] = pad.dataset.stick === 'left' ? L : R;
+      pad._knob.style.transform = `translate(${(x * 38).toFixed(1)}px, ${(-y * 38).toFixed(1)}px)`;
+    }
+    raf = requestAnimationFrame(step);
+  }
+  function stop() {
+    stopped = true;
+    cancelAnimationFrame(raf);
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKey);
+  }
+  sync();
+  raf = requestAnimationFrame(step);
+  active = { stop };
+}

@@ -1338,3 +1338,55 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .fl-chips li { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--dg-green-100); color: var(--dg-green-800); }
 .fl-plan tfoot td { border-top: 1px solid var(--line); }
 @media (max-width: 1100px) { .fl-type-grid { grid-template-columns: 1fr; } }
+
+/* ---------- flight console (src/ui/flight.js) ---------- */
+.fc { display: grid; gap: 16px; }
+.fc-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.fc-head h1 { margin: 0; font-size: 22px; } .fc-head h1 span { font-weight: 500; color: var(--ink-2); font-size: 16px; margin-left: 6px; }
+.fc-head p { margin: 2px 0 0; color: var(--ink-3); font-size: 13px; }
+.fc-back { text-decoration: none; color: var(--dg-green-700); font-weight: 600; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.fc-sim { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dg-amber-ink); background: var(--dg-amber-100); padding: 7px 12px; border-radius: 999px; }
+.fc-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--dg-warn-bg); color: var(--ink); font-size: 13.5px; }
+.fc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.fc-feed { position: relative; border-radius: 18px; overflow: hidden; background: #0B1210; aspect-ratio: 16 / 9; min-height: 300px; }
+.fc-feed video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; transition: filter .4s; }
+.fc-feed video[data-cam="ir"] { filter: grayscale(1) contrast(1.5) brightness(1.1) sepia(.6) hue-rotate(-30deg) saturate(3) !important; }
+.fc-feed video[data-cam="ndvi"] { filter: hue-rotate(80deg) saturate(2.2) contrast(1.2) !important; }
+.fc-feed.shot::after { content: ''; position: absolute; inset: 0; background: #fff; animation: fc-flash .35s ease-out forwards; }
+@keyframes fc-flash { from { opacity: .7; } to { opacity: 0; } }
+.fc-hud { position: absolute; inset: 0; color: #EAF7EF; font: 600 12.5px/1.2 var(--font-mono, ui-monospace, monospace); text-shadow: 0 1px 2px rgba(0,0,0,.7); pointer-events: none; }
+.fc-top, .fc-bottom { position: absolute; left: 0; right: 0; display: flex; gap: 18px; justify-content: center; padding: 10px 14px; background: linear-gradient(rgba(0,0,0,.45), transparent); flex-wrap: wrap; }
+.fc-bottom { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.5)); }
+.fc-top .warn { color: #FFD27A; } .fc-top .crit { color: #FF8A7A; }
+.fc-rec { color: #FF5A5F; }
+.fc-horizon { position: absolute; left: 50%; top: 50%; width: 44%; transform: translate(-50%, -50%); overflow: visible; }
+.fc-horizon line { stroke: #EAF7EF; stroke-width: 1.6; } .fc-horizon .fc-x { stroke: #7CE3A2; stroke-width: 2; fill: none; }
+.fc-side { position: absolute; top: 50%; transform: translateY(-50%); display: grid; text-align: center; gap: 2px; padding: 8px 10px; border: 1px solid rgba(234,247,239,.5); border-radius: 10px; background: rgba(0,0,0,.25); min-width: 64px; }
+.fc-side.l { left: 14px; } .fc-side.r { right: 14px; } .fc-side b { font-size: 20px; } .fc-side small { opacity: .8; font-size: 10px; }
+.fc-cam { position: absolute; top: 44px; left: 14px; font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.35); }
+.fc-side-panel { display: grid; gap: 12px; align-content: start; }
+.fc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.fc-card h3, .fc-log h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.fc-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.fc-seg .btn.on { background: var(--dg-green-800); color: #fff; border-color: transparent; }
+.fc-stop { width: 100%; margin-top: 2px; }
+.fc-auth { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #faf8f3); }
+.fc-auth[data-state="granted"], .fc-auth[data-state="preview"] { background: var(--dg-ok-bg); color: var(--dg-green-800); font-weight: 600; }
+.fc-auth[data-state="requested"] { background: var(--dg-info-bg); } .fc-auth[data-state="pilot"] { background: var(--dg-warn-bg); }
+.fc-slider { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; } .fc-slider input { width: 100%; accent-color: var(--dg-green-700); }
+.fc-radar { width: 100%; max-width: 240px; display: block; margin: 0 auto; }
+.fc-radar .fence { fill: var(--dg-green-100); stroke: var(--dg-green-400); stroke-dasharray: 4 3; } .fc-radar .ring { fill: none; stroke: var(--line-2); }
+.fc-radar .lbl { font-size: 9px; fill: var(--ink-3); text-anchor: middle; }
+.fc-radar .home circle { fill: var(--dg-amber-500); } .fc-radar .home text { font-size: 9px; text-anchor: middle; fill: var(--ink-2); }
+.fc-radar #fcAc path { fill: var(--dg-green-800); stroke: #fff; stroke-width: 1.2; } .fc-radar polyline { fill: none; stroke: var(--dg-green-600); stroke-width: 1.5; opacity: .7; }
+.fc-fine { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; line-height: 1.45; }
+.fc-sticks { display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px; gap: 16px; align-items: center; }
+.fc-stick { position: relative; width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, var(--surface) 0 30%, var(--surface-2, #f3f1ea) 31%); border: 1px solid var(--line-2); touch-action: none; display: grid; place-items: center; opacity: .55; cursor: not-allowed; }
+.fc.live .fc-stick { opacity: 1; cursor: grab; }
+.fc-stick i { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(#2a3a33, #12201a); box-shadow: 0 6px 14px rgba(0,0,0,.3); transition: transform .08s; }
+.fc-stick span { position: absolute; bottom: -34px; font-size: 11.5px; color: var(--ink-3); text-align: center; white-space: nowrap; }
+.fc-stick kbd { font: 600 10px var(--font-mono, monospace); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; margin: 0 1px; background: var(--surface); }
+.fc-log { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; height: 190px; overflow: auto; }
+.fc-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.fc-log time { font-family: var(--font-mono, monospace); color: var(--ink-3); margin-right: 6px; font-size: 12px; }
+@media (max-width: 1100px) { .fc-grid { grid-template-columns: 1fr; } .fc-sticks { grid-template-columns: 1fr 1fr; } .fc-log { grid-column: 1 / -1; order: 3; } }

@@ -2,6 +2,7 @@
 // and sends every change through persist.act() -> domain dispatch().
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
+import { viewFlight, mountFlight } from './flight.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
 import { createMap, PIN_ICONS } from './map.js';
@@ -60,8 +61,8 @@ const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_V
 // ---------------- routing ----------------
 
 function route() {
-  const [, view = 'overview', id = null] = (location.hash || '#/overview').split('/');
-  return { view, id: id ? decodeURIComponent(id) : null };
+  const [, view = 'overview', id = null, sub = null] = (location.hash || '#/overview').split('/');
+  return { view, id: id ? decodeURIComponent(id) : null, sub };
 }
 const go = (hash) => { if (location.hash !== hash) location.hash = hash; else render(); };
 
@@ -851,11 +852,11 @@ function viewActivity(s) {
 function render() {
   const s = getState();
   renderShell(s);
-  const { view, id } = route();
+  const { view, id, sub } = route();
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => viewFleet(s, currentUser(s), id), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
@@ -865,7 +866,7 @@ function render() {
   if (view === 'aerial') startTracks();
   gateActions(s);
   if (view === 'sensors') mountWeather();
-  if (view === 'fleet') mountFleet();
+  if (view === 'fleet') { if (sub === 'control') mountFlight(); else mountFleet(); }
   if (view === 'aerial') mountDeck();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
   const dEl = $('#driftMap');
