@@ -7,8 +7,8 @@ Kit and task scripts: [`TEST_KIT.md`](TEST_KIT.md).
 ## Sessions
 | # | Tester | Screen used | Signed in as (demo role) | Focus |
 |---|---|---|---|---|
-| 1 | Tester 1, outside the team | Desktop command centre, drone fleet and flight console | Mariam · Environment controller | End-to-end Clean Coast loop, drone operations, desktop usability |
-| 2 | Tester 2, outside the team | Mobile field app (`field.html`) on a phone | Saeed · Field crew lead, then Visitor · Public reporter | Reporting an issue, logging field work, location |
+| 1 | Tester 1, outside the team | Desktop command centre, drone fleet and flight console | Environment controller | End-to-end Clean Coast loop, drone operations, desktop usability |
+| 2 | Tester 2, outside the team | Mobile field app (`field.html`) on a phone | Field crew lead, then public reporter | Reporting an issue, logging field work, location |
 
 ## Tester 1: desktop, as the Environment controller
 **Overall:** positive about the end-to-end loop from detection to verified clean-up.
@@ -36,10 +36,21 @@ Kit and task scripts: [`TEST_KIT.md`](TEST_KIT.md).
 | Reports lacked structure | **Dropdowns** for how serious, how much and when it was seen; severity and amount are logged with the report |
 | Location was a buried checkbox | **Locate me** button: shows GPS accuracy and picks the nearest zone; device location is on by default. Animal reports still store the zone only, to protect wildlife |
 
-| Quick picks | Dropdowns and Locate me | Receipt |
+## Follow-up feedback (16 Dec): the field app
+After Milestone 3 the founder relayed more feedback from people trying the field app on a phone: the report form looked cluttered, with too many buttons, and the app felt hard to use. They asked for fewer buttons, icons, dropdowns for subcategories, and a flow that is "click, click, done".
+
+**What we changed:**
+| Finding | Change |
+|---|---|
+| Report form cluttered | The report is now **three short steps**: tap an icon tile for what you saw; pick which one from a dropdown and how much; the location fills itself in, then agree and send. Severity is worked out from the category and amount instead of asked |
+| Too much on the crew home | Home shows one card: the next task, with one button to open or continue it, plus My tasks and Report. Stats and service lists moved out of the way |
+| Task screen busy | Progress and times fold away under one line; the main button stays at the bottom |
+
+| Step 1: what | Step 2: details | Step 3: where |
 |---|---|---|
-| <img src="screenshots/field/report-quick.jpg" width="240" alt="Quick picks"> | <img src="screenshots/field/report-details.jpg" width="240" alt="Dropdowns and Locate me"> | <img src="screenshots/field/receipt.jpg" width="240" alt="Report receipt"> |
+| <img src="screenshots/field/report-what.jpg" width="240" alt="Pick what you saw"> | <img src="screenshots/field/report-details.jpg" width="240" alt="Which one and how much"> | <img src="screenshots/field/report-where.jpg" width="240" alt="Location found automatically"> |
 
 ## What we learned
 1. People expect drones to work as tools that run missions, not only as aircraft to steer.
 2. On a phone in the field, every typed word is friction: choices beat text boxes.
+3. Fewer choices on one screen beat more options: a short sequence of single questions feels faster than one full form.

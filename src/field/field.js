@@ -445,7 +445,7 @@ const subOptions = (cat) => (SUBTYPES[cat] ?? SUBTYPES.other).map((t) => `<optio
 function viewReport(s) {
   const step = reportStep;
   const on = (n) => (n <= step ? 'on' : '');
-  return html`${appBar(s, { title: 'Report an issue' })}
+  return html`${appBar(s, { title: 'New report' })}
   <main class="fx-main">
     <ol class="fx-steps" aria-label="Report steps"><li class="${on(1)}"><i>1</i>What</li><li class="${on(2)}"><i>2</i>Details</li><li class="${on(3)}"><i>3</i>Where</li></ol>
     <form id="reportForm" class="fx-card fx-form fx-wiz" novalidate>
@@ -456,7 +456,7 @@ function viewReport(s) {
       <section data-panel="2" ${raw(step === 2 ? '' : 'hidden')}>
         <div class="fx-wiz-picked"><span id="pickedCat">${SHORT_CAT.litter}</span><button type="button" class="fx-link" data-step="1">Change</button></div>
         <label>Which one?<select name="title" id="titleSel">${raw(subOptions('litter'))}</select></label>
-        <fieldset class="fx-seg"><legend>How much?</legend>${AMOUNT_PICK.map(([v, l], i) => html`<label><input type="radio" name="amount" value="${v}" ${raw(i === 0 ? 'checked' : '')}><span>${l}</span></label>`)}</fieldset>
+        <fieldset class="fx-amt"><legend>How much?</legend>${AMOUNT_PICK.map(([v, l], i) => html`<label><input type="radio" name="amount" value="${v}" ${raw(i === 0 ? 'checked' : '')}><span>${l}</span></label>`)}</fieldset>
         <label class="fx-file fx-file-big">${icon('camera')}<span><b>Take a photo</b><span>Optional, but it helps the reviewer.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
         <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
         <button type="button" class="fx-btn" data-step="3">Next</button>
@@ -629,7 +629,7 @@ function viewReceipt(s, id) {
   const o = byId(s.observations, id);
   if (!o) return viewMyReports(s);
   const st = reportStatus(s, o);
-  return html`${appBar(s, { title: 'Report sent', back: '#/home' })}
+  return html`${appBar(s, { title: 'Sent', back: '#/home' })}
   <main class="fx-main">
     <section class="fx-card fx-receipt">
       <span class="fx-receipt-ic">${icon('check')}</span>
