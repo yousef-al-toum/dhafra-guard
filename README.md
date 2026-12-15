@@ -15,7 +15,7 @@
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
-<p align="center"><b><a href="https://abood.media/tatweer/final/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/final/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
+<p align="center"><b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
 
 <p align="center"><img src="docs/screenshots/tour.gif" alt="Tour: overview, aerial operations, drone fleet, flight console, coastal twin" width="880"></p>
 
@@ -51,13 +51,13 @@ Every action lands in an append-only audit log, checked against the signed-in ro
 <td><img src="docs/screenshots/flight-console.jpg" alt="Flight console running an auto survey"><br><b>Flight console.</b> Request control, the pilot approves, then fly by stick or send an <b>auto survey</b>. Simulation only.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/twin.jpg" alt="Coastal twin"><br><b>Coastal twin.</b> Al Mirfa in 3D with modelled tide levels, open cases and drone paths.</td>
+<td><img src="docs/screenshots/twin.jpg" alt="Coastal twin"><br><b>Coastal twin.</b> Al Mirfa in 3D: fly between the beach, tidal flats and Corniche, with modelled tide levels, open cases, crews and drone paths.</td>
 <td align="center"><img src="docs/screenshots/field/home.jpg" alt="Field app home on a phone" width="220"><br><b>Field app.</b> Phone-first for crews and the public. <a href="#the-field-app">More below</a>.</td>
 </tr>
 </table>
 
 ## The field app
-A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/final/field.html).
+A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
 
 <table>
 <tr>

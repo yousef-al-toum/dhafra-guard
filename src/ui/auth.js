@@ -104,10 +104,19 @@ export function authExpired() {
 // ---------- the sign-in screen ----------
 
 const roleLabel = (role) => fixture.roles[role]?.label ?? role;
+const PHONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+const DESK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>';
 
 function gate(app, view) {
   const forField = app === 'field';
-  const demoUsers = info.mode === 'secure' ? [] : fixture.users.filter((u) => FIELD_ROLES.includes(u.role) === forField);
+  const demoUsers = info.mode === 'secure' ? [] : fixture.users;
+  // Demo roles in two groups: phone (field app) and computer (command centre). The group for this device comes first.
+  const onPhone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+  const groups = [
+    { app: 'field', title: 'On a phone', sub: 'Field app: crews and the public', users: demoUsers.filter((u) => FIELD_ROLES.includes(u.role)) },
+    { app: 'console', title: 'On a computer', sub: 'Command centre: review, assign, verify', users: demoUsers.filter((u) => !FIELD_ROLES.includes(u.role)) },
+  ].filter((g) => g.users.length);
+  if (!onPhone) groups.reverse();
   const showForm = info.mode === 'secure' || (info.mode === 'demo' && info.accounts); // no form when there are no accounts to sign in to
   const title = { console: 'Command centre', field: 'Field app', wall: 'Operations wall', twin: 'Coastal twin' }[app];
 
@@ -134,16 +143,16 @@ function gate(app, view) {
         ${info.mode === 'demo' && !info.accounts ? '<p class="dg-gate-fine">No accounts on this server yet. An administrator adds them with <code>scripts/accounts.py</code>.</p>' : ''}
         ${info.mode === 'secure' ? '<p class="dg-gate-fine">Accounts are set up by your administrator. Your role decides what you can see and change.</p>' : ''}
       </form>` : '';
-    const demo = demoUsers.length ? `
-      <section class="dg-gate-demo" aria-labelledby="dgDemo">
-        <h2 id="dgDemo">Try the demo</h2>
-        <p class="dg-gate-fine">Pick a role. Scenario data only, nothing real is changed.</p>
-        <ul>${demoUsers.map((u) => `
-          <li><button type="button" data-demo="${esc(u.id)}"><b>${esc(u.name)}</b><span>${esc(roleLabel(u.role))}</span><small>${esc(ROLE_NOTE[u.role] ?? '')}</small></button></li>`).join('')}
+    const demoCols = groups.map((g, i) => `
+      <div class="dg-gate-col"><section class="dg-gate-demo" aria-labelledby="dgDemo${i}">
+        ${i === 0 ? '<p class="dg-gate-kicker">Try the demo · pick a role</p>' : '<p class="dg-gate-kicker" aria-hidden="true">&nbsp;</p>'}
+        <h2 id="dgDemo${i}" class="dg-gate-group">${g.app === 'field' ? PHONE_ICON : DESK_ICON}<span><b>${g.title}${g.app === (forField ? 'field' : 'console') ? '<em>This screen</em>' : ''}</b><small>${g.sub}</small></span></h2>
+        <ul>${g.users.map((u) => `
+          <li><button type="button" data-demo="${esc(u.id)}" data-app="${g.app}"><b>${esc(u.name)}</b><span>${esc(roleLabel(u.role))}</span><small>${esc(ROLE_NOTE[u.role] ?? '')}</small></button></li>`).join('')}
         </ul>
-      </section>` : '';
-    const cols = [form && `<div class="dg-gate-col">${form}</div>`, demo && `<div class="dg-gate-col">${demo}</div>`].filter(Boolean);
-    if (info.mode === 'demo' && demo) cols.reverse(); // demo first: most people here are trying it out
+      </section></div>`);
+    const cols = [form && `<div class="dg-gate-col">${form}</div>`, ...demoCols].filter(Boolean);
+    if (info.mode === 'demo' && demoCols.length && form) cols.push(cols.shift()); // demo first: most people here are trying it out
     body = cols.join('');
   }
 
@@ -163,6 +172,8 @@ function gate(app, view) {
   el.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
     sessionStorage.setItem(ID_KEY, b.dataset.demo);
     sessionStorage.setItem(ENTERED_KEY, '1');
+    // A role from the other group opens its own app, already signed in as that role.
+    if (b.dataset.app !== (forField ? 'field' : 'console')) return location.assign(APP_URL[b.dataset.app]);
     done();
   }));
   const form = el.querySelector('form');

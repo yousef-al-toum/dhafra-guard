@@ -50,7 +50,9 @@ body.tw.is-embed { grid-template-rows: 1fr auto; }
   border-radius: var(--r-lg);
   box-shadow: var(--sh-2);
 }
-.tw-views { top: 16px; left: 16px; display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); }
+.tw-views { top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: var(--r-pill); background: #fff; border: 1px solid rgba(15, 68, 51, .14); box-shadow: 0 10px 30px -12px rgba(15, 68, 51, .45); }
+.tw-views-label { padding: 0 10px 0 12px; font: 700 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.tw-views button { font-size: 15px; padding: 12px 18px; color: var(--dg-green-800); }
 .tw-views button, .tw-tide-ticks button {
   appearance: none; border: 0; background: transparent; cursor: pointer;
   font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--ink-2);
@@ -239,7 +241,9 @@ body.no-webgl .tw-panel, body.no-webgl .tw-tools { display: none; }
 .tw-foot { padding: 8px 20px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; border-top: 1px solid var(--line); background: rgba(251, 250, 247, .7); }
 
 @media (max-width: 760px) {
-  .tw-views { left: 8px; right: 8px; top: 8px; overflow-x: auto; }
+  .tw-views { left: 8px; right: 8px; top: 8px; transform: none; overflow-x: auto; }
+  .tw-views-label { display: none; }
+  .tw-views button { font-size: 14px; padding: 10px 14px; white-space: nowrap; }
   .tw-tools { top: 60px; right: 8px; }
   .tw-legend { display: none; }
   .tw-tide-panel { left: 8px; right: 8px; bottom: 8px; width: auto; }

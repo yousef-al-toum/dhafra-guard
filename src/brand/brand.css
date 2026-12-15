@@ -46,7 +46,7 @@ body.dg-gated > :not(.dg-gate):not(script):not(template) { display: none !import
 .dg-gate-card { width: min(920px, 100%); background: var(--dg-white, #fff); border: 1px solid var(--line, #e6e1d6); border-radius: 22px; box-shadow: 0 24px 60px -30px rgba(15, 68, 51, .35); overflow: hidden; }
 .dg-gate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 28px; border-bottom: 1px solid var(--line, #e6e1d6); }
 .dg-gate-badge { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dg-amber-ink, #7a5200); background: var(--dg-amber-100, #fbefd5); padding: 5px 10px; border-radius: 999px; }
-.dg-gate-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.dg-gate-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
 .dg-gate-col { padding: 28px; }
 .dg-gate-col + .dg-gate-col { border-left: 1px solid var(--line, #e6e1d6); }
 .dg-gate-col:has(.dg-gate-form) { background: var(--surface-2, #faf8f3); }
@@ -65,6 +65,17 @@ body.dg-gated > :not(.dg-gate):not(script):not(template) { display: none !import
 .dg-gate-error { color: var(--dg-crit, #a3261b); background: var(--dg-crit-bg, #fbe9e7); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 0 0 14px; }
 .dg-gate-fine { font-size: 13px; color: var(--ink-3, #66736c); line-height: 1.5; margin: 12px 0 0; }
 .dg-gate-demo .dg-gate-fine { margin: -6px 0 14px; }
+/* Demo roles in two groups: phone (field app) and computer (command centre) */
+.dg-gate-kicker { margin: 0 0 10px; font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3, #66736c); }
+.dg-gate-group { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
+.dg-gate-group svg { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--dg-navy-100, #E1EFF4); stroke: var(--dg-navy-800, #006588); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dg-gate-group span { display: grid; gap: 2px; }
+.dg-gate-group small { font-size: 12.5px; font-weight: 400; color: var(--ink-3, #66736c); }
+.dg-gate-group b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 650; }
+.dg-gate-col:has(.dg-gate-form) { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line, #e6e1d6); }
+.dg-gate-col:has(.dg-gate-form) .dg-gate-form { max-width: 420px; }
+@media (max-width: 760px) { .dg-gate-kicker[aria-hidden] { display: none; } }
+.dg-gate-group em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--dg-green-50, #e9f3ee); color: var(--dg-green-700, #1f6f54); white-space: nowrap; }
 .dg-gate-demo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dg-gate-demo button { width: 100%; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line, #e6e1d6); border-radius: 14px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
 .dg-gate-demo button:hover { border-color: var(--dg-green-400, #5f9d84); box-shadow: 0 6px 16px -10px rgba(15, 68, 51, .45); }
