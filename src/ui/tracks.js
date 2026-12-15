@@ -1,5 +1,5 @@
-// Boxes that follow the drone video. Each long clip was built (E:/_scratch/tatweer/long/build.py,
-// recorded in docs/DATA_PROVENANCE.md) from a short seed clip plus eased zoom-and-pan moves over
+// Boxes that follow the drone video. Each long clip was built (build script kept outside the repo,
+// method recorded in docs/DATA_PROVENANCE.md) from a short seed clip plus eased zoom-and-pan moves over
 // stills; the second segment flies over the capture's own evidence still. The crop window of that
 // move is known exactly for every frame, so reviewed regions are projected onto the video with no
 // guessing. Outside that window the boxes hide rather than drift.

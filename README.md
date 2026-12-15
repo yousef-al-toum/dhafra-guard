@@ -1,86 +1,149 @@
-# Dhafra Guard
+<p align="center">
+  <img src="assets/brand/kit/horizontal-transparent.png" alt="Dhafra Guard" width="420">
+</p>
 
-From shoreline observation to verified clean-up action, for the Al Dhafra coast.
-Tatweer Hackathon Edition 2, Track 1: Environment.
+<p align="center">
+  <b>From a sighting on the shore to a verified clean coast.</b><br>
+  An environmental intelligence and response platform for the Al Dhafra coastline.<br>
+  Tatweer Hackathon 2026 · Track 1: Environment
+</p>
 
-**Scenario data.** Everything in this prototype runs on a simulated scenario set on real Al Mirfa coordinates. Cases, crews, sensors and wildlife records are invented for the demo. Aerial and drone imagery is AI-generated and labelled as such in the app. Open map and satellite layers are real and credited in `docs/DATA_PROVENANCE.md`.
+<p align="center">
+  <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
+  <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-33%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
+</p>
 
-## What works today
-The Clean Coast loop, end to end, across three screens that stay in sync:
+<p align="center"><img src="docs/screenshots/tour.gif" alt="Tour: overview, aerial operations, drone fleet, flight console, coastal twin" width="880"></p>
 
-1. **Detect.** Drone and patrol images arrive with candidate regions (litter, nets, oil sheen).
-2. **Review.** A coastal reviewer accepts, relabels or rejects each region. Nothing moves without a person.
-3. **Case.** Accepted evidence becomes a case with an explained priority score (each factor shown, with its source).
-4. **Assign.** The environment controller picks a crew from the options table (capacity, distance, shift).
-5. **Field work.** The crew lead takes the task on a phone: accept, travel, arrive, clean, add the after photo and quantities.
-6. **Verify and close.** The reviewer checks the before and after evidence and closes the case, or returns it to the field.
+> **Prototype on scenario data.** Everything runs on a simulated scenario set on real Al Mirfa coordinates. Cases, crews and sensor records are invented; aerial imagery is AI-generated and disclosed in the app footer and Sources page. Maps, satellite imagery and weather are real open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Drone control is a labelled simulation: nothing in this repo sends a command to an aircraft.
 
-Drone fleet: the founder's hybrid plan of DJI Mavic 3E, Mavic 3T, Mavic 3M and Mini 4 Pro, with specs, connection path (DJI Cloud API or Mobile SDK V5), sortie hours and planning costs, code-built 3D models, and a **flight console** (`#/fleet/UAV-01/control`) that simulates remote control: request control, pilot approval, virtual sticks, camera and gimbal, return to home, geofence. It is a simulation; nothing reaches an aircraft.
+---
 
-Also in the build: public reporting with consent (wildlife reports stored at zone level only), an operations wall, wildlife and sensor views, analytics, a full audit log with export, and a 3D coastal twin.
+## The problem
+Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore every week, along a coast that is long, remote and home to mangroves, turtles and dugongs. Today a sighting travels by phone call and photo in a chat group. Nobody can see what is open, who is on it, or whether the beach was really cleaned.
 
-## Run it
-Needs Python 3 and a current browser. No build step, no install.
+## What Dhafra Guard does
+One shared picture for everyone who acts on the coast, with a person in charge at every step.
 
+| | Step | Who | What happens |
+|---|---|---|---|
+| 1 | **Detect** | Drones, patrols, the public | Images arrive with candidate regions (litter, nets, oil sheen). Anyone can report from a phone. |
+| 2 | **Review** | Coastal reviewer | Accept, relabel or reject each region. Nothing moves without a person. |
+| 3 | **Case** | Reviewer | Accepted evidence becomes a case with an explained priority score: every factor shown with its source. |
+| 4 | **Assign** | Environment controller | Pick a crew from the options table: capacity, distance, shift. |
+| 5 | **Clean** | Field crew | Accept, travel, arrive, clean, add the after photo and quantities, on a phone that works offline. |
+| 6 | **Verify** | Reviewer | Compare before and after evidence, close the case or return it to the field. |
+
+Every action lands in an append-only audit log, checked against the signed-in role on the server.
+
+## A tour
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/overview.jpg" alt="Command centre overview"><br><b>Command centre.</b> Where every detection and case sits right now, from "to review" to "verified clean".</td>
+<td width="50%"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"><br><b>Aerial operations.</b> Drone patrols on Sentinel-2 imagery, alerts and replayed drone feeds side by side.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"><br><b>Drone fleet.</b> The planned hybrid fleet (DJI Mavic 3E, 3T, 3M and Mini 4 Pro) with batteries, service and health, in 3D.</td>
+<td><img src="docs/screenshots/flight-console.jpg" alt="Flight console running an auto survey"><br><b>Flight console.</b> Request control, the pilot approves, then fly by stick or send an <b>auto survey</b>. Simulation only.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/twin.jpg" alt="Coastal twin"><br><b>Coastal twin.</b> Al Mirfa in 3D with modelled tide levels, open cases and drone paths.</td>
+<td align="center"><img src="docs/screenshots/field-report.jpg" alt="Field app report form" width="300"><br><b>Field app.</b> Quick picks, dropdowns and one-tap location, shaped by a safety officer's test.</td>
+</tr>
+</table>
+
+## Highlights
+- **Human in the loop by design.** Detections are proposals. A named person reviews, decides and verifies; the audit log shows who and when.
+- **Explainable priority.** Each case score lists its factors and where each one came from.
+- **Field-first.** The crew app is an installable PWA that keeps working offline and syncs when the connection returns.
+- **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mini 4 Pro scouts for frequent checks, Mavic 3T and 3M as specialist options, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
+- **Remote control, done safely.** The flight console follows DJI's remote-control pattern: request, pilot approval, the pilot can take over at any moment, geofence, ceiling, automatic return home on low battery.
+- **Privacy built in.** Wildlife locations are stored at zone level only; public reports need consent; no real personal data in the repo.
+- **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
+
+## Tested with real people
+Two people outside the team used the working core. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
+
+| Tester | Used | What changed because of them |
+|---|---|---|
+| University faculty member | Desktop command centre and drones | **Auto survey** missions in the flight console; desktop layout fixes |
+| Safety officer | Field app on a phone | One-tap **quick picks**; **dropdowns** for severity, amount and time; **Locate me** with nearest zone |
+
+## Run it in one minute
+Needs Python 3 and a current browser. No install, no build step.
+
+```bash
+python scripts/serve.py            # then open http://localhost:8080
 ```
-python scripts/serve.py            # http://localhost:8080
-```
 
-| Screen | URL |
-|---|---|
-| Command centre | http://localhost:8080/ |
-| Field app (phone) | http://localhost:8080/field.html |
-| Operations wall | http://localhost:8080/wall.html |
-| Coastal twin | http://localhost:8080/twin.html |
+| Screen | URL | Try this |
+|---|---|---|
+| Command centre | http://localhost:8080/ | Pick **Mariam (Environment controller)** on the sign-in screen |
+| Field app (phone) | http://localhost:8080/field.html | Report an issue with a quick pick and **Locate me** |
+| Flight console | http://localhost:8080/#/fleet/UAV-01/control | **Request control**, then **Fly auto survey** |
+| Operations wall | http://localhost:8080/wall.html | The big-screen view for a control room |
+| Coastal twin | http://localhost:8080/twin.html | Drag the tide slider |
 
-Open two of them side by side: a change in one shows in the other within a second. To test the field app on a real phone on the same Wi-Fi, run `python scripts/serve.py 8080 --lan` and open `http://<this computer's IP>:8080/field.html`. In LAN mode anyone on that network can read and change the demo state, so use it only on a network you trust.
+Open two screens side by side: a change in one shows in the other within a second. For a real phone on the same Wi-Fi, run `python scripts/serve.py 8080 --lan` and open `http://<this computer's IP>:8080/field.html` (trusted networks only).
 
 ## Sign-in and roles
-The command centre and the field app open on a sign-in screen (the wall and the twin do too in secure mode). Two modes:
+- **Demo mode (default).** Pick a role and go: scenario data only. **Viewing as** switches role; **Reset** restores the scenario.
+- **Secure mode.** `python scripts/serve.py --secure`. Only accounts sign in, and the server checks every change against the signed-in role.
 
-- **Demo mode (default).** Pick a role and go: no password, scenario data only. **Viewing as** at the top switches role, and **Reset** restores the starting scenario. Signing in with an account also works here, and locks that browser to the account's role.
-- **Secure mode.** Start the server with `--secure`. Only accounts can sign in. The server refuses to read or change the state without a session, and it checks every change against the signed-in role.
-
-Add accounts with:
-
-```
+```bash
 python scripts/accounts.py users                       # scenario users and their roles
 python scripts/accounts.py add mariam usr_controller   # asks for a password (10+ characters)
 python scripts/accounts.py seed                        # one account per user, random passwords shown once
 ```
 
-Accounts are stored as salted password hashes in `.local/accounts.json`. Git ignores that file and the server never serves it.
+Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git ignores and the server never serves.
 
 | Role | Screen | Can |
 |---|---|---|
-| Environment controller | Command centre | Assign crews, hold, cancel, reset the scenario, everything a reviewer can |
+| Environment controller | Command centre | Assign crews, hold, cancel, reset, plan missions, everything a reviewer can |
 | Coastal reviewer | Command centre | Review detections, create cases, confirm priority, verify and close |
 | Marine and wildlife specialist | Command centre | Review detections and wildlife sightings |
-| GIS and data admin, Auditor | Command centre | Read; export data (read only) |
+| GIS and data admin, Auditor | Command centre | Read and export (read only) |
 | Field crew lead, Field worker | Field app | Run their own crew's tasks, add evidence |
 | Public reporter | Field app | Report what they see, with consent |
 
-## Brand
-
-The approved Dhafra Guard identity (falcon, mangrove, dunes and blue sea) is in `assets/brand/kit/`; `00-approved-master.png` is the master and must stay unchanged (checksum in `SHA256.txt`). Rules: `docs/VISUAL_IDENTITY.md`. All logos on screen come from `src/brand/logo.js`.
-
-## Tests
+## How it is built
 ```
-node --test
-python -m unittest discover -s tests -p "test_*.py"
+ Browser screens (plain ES modules, no framework)
+ ┌──────────────┬──────────────┬──────────────┬──────────────┐
+ │ Command      │ Field app    │ Operations   │ Coastal twin │
+ │ centre       │ (PWA)        │ wall         │ (three.js)   │
+ └──────┬───────┴──────┬───────┴──────┬───────┴──────┬───────┘
+        └──── one pure rules engine: src/domain/store.js ────┘
+              every action checked against permissions.js
+                              │
+              scripts/serve.py (Python standard library)
+              shared state, long-poll sync, sign-in, write checks
 ```
-33 Node tests cover the workflow rules, permissions for every role, validation and the hardening limits. 11 Python tests cover sign-in, sessions, lockout and the server's write checks in both modes.
 
-## Layout
 | Path | What it holds |
 |---|---|
-| `src/domain/` | The rules: `store.js` (every action, checked against `permissions.js`), priority scoring, scenario data |
-| `src/ui/` | Command centre views |
+| `src/domain/` | The rules: `store.js` (every action), `permissions.js`, priority scoring, fleet and aircraft data |
+| `src/ui/` | Command centre views, flight console, 3D drone loader |
 | `src/field/` | Field app |
-| `src/wall/` | Operations wall |
-| `scripts/serve.py`, `scripts/auth.py` | Local server: shared state, sign-in, sessions, write checks |
-| `scripts/accounts.py` | Add, list and remove sign-in accounts |
-| `docs/` | Decisions, blockers, data provenance, QA report, tester kit |
+| `src/wall/`, `src/twin/` | Operations wall, coastal twin |
+| `scripts/` | Local server, sign-in, account tool |
+| `data/fixtures/` | The Al Mirfa scenario |
+| `docs/` | Decisions, test report, QA report, data provenance, visual identity |
 
-## Status
-Prototype for the hackathon. See `docs/QA_REPORT.md` for what was tested and the known limits. Licence: MIT.
+**From prototype to service:** the same rules engine sits behind a real API; DJI Cloud API (Mavic 3 Enterprise family) and a Mobile SDK V5 app (Mini 4 Pro) replace the simulated drone link; detection runs on real patrol footage. The decision log ([`docs/DECISION_LOG.md`](docs/DECISION_LOG.md)) records why each choice was made.
+
+## Tests
+```bash
+node --test                                          # 33 tests: workflow rules, every role's permissions, validation, limits
+python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
+```
+Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
+
+## Brand
+The approved Dhafra Guard identity (falcon, mangrove, dunes and the blue Gulf) lives in `assets/brand/kit/`. `00-approved-master.png` is the master and stays unchanged (checksum in `SHA256.txt`). Rules: [`docs/VISUAL_IDENTITY.md`](docs/VISUAL_IDENTITY.md).
+
+## Licence and credits
+Our code is [MIT](LICENSE). Third-party code, maps, imagery, fonts, the DJI aircraft models and the logo keep their own terms: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). The DJI aircraft models are DJI's property, included for this prototype without a licence from DJI. No government or DJI endorsement is implied.

@@ -1,0 +1,27 @@
+# Third-party notices
+
+Dhafra Guard's own code is MIT licensed (see `LICENSE`). Everything below keeps its own terms. Per-file detail, including every image and clip, is in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).
+
+## Code bundled in `vendor/`
+| Component | Files | Licence |
+|---|---|---|
+| three.js r170 | `vendor/three/three.module.min.js`, `OrbitControls.js`, `loaders/GLTFLoader.js`, `loaders/DRACOLoader.js`, `loaders/RGBELoader.js`, `utils/BufferGeometryUtils.js` | MIT, see `vendor/three/LICENSE` |
+| Draco decoder (Google) | `vendor/three/libs/draco/` | Apache 2.0, see `vendor/three/libs/draco/LICENSE.md` |
+| Poppins font | `vendor/fonts/poppins/` | SIL Open Font License 1.1, see `vendor/fonts/poppins/OFL.txt` |
+
+## Data and services used at runtime
+| Source | Used for | Terms |
+|---|---|---|
+| OpenStreetMap tiles and data | Maps, coastline, twin | © OpenStreetMap contributors, ODbL; tile usage policy applies |
+| EOX Sentinel-2 cloudless 2016 | Satellite imagery (aerial operations, twin, sensors) | CC BY 4.0, "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)" |
+| Open-Meteo (weather, marine, air quality) | Live conditions on the sensors screen | CC BY 4.0 |
+| RainViewer | Rain radar overlay | Free API, attribution shown in the app |
+
+## 3D aircraft models
+`assets/models/dji/*.glb` are DJI's own product models, downloaded from DJI's public product pages. **DJI has not licensed them to us**; they are not covered by this repository's MIT licence. Details and original URLs: [`assets/models/dji/NOTICE.md`](assets/models/dji/NOTICE.md). If a file is removed, the app falls back to its own code-built likenesses (`src/ui/dronemodels.js`).
+
+## Brand
+The Dhafra Guard name and logo (`assets/brand/kit/`) belong to the project founder. They are included so the prototype runs as designed; they are not MIT licensed. No government or DJI endorsement is implied.
+
+## Media
+Aerial and scene imagery in `assets/media/` is AI-generated for this prototype unless `docs/DATA_PROVENANCE.md` says otherwise; openly licensed photos and clips in `assets/media/open/` are credited in `assets/media/open/README.md`.

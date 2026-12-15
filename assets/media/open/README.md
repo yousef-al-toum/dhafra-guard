@@ -17,8 +17,8 @@ Real, openly licensed imagery and geodata of Al Dhafra (Abu Dhabi, UAE). Every f
   Satellite mosaics are JPEG q82, at most 3000 px wide.
 - Some items are species or habitat references from outside Al Dhafra (Abu Dhabi city mangroves, Al Wathba
   flamingo, Red Sea dugong). The `place` and `notes` fields say so; do not caption them as Al Dhafra.
-- Raw downloads and the scripts that made these files are kept outside the repo, in `E:/_scratch/tatweer/open-media/`
-  and `E:/_scratch/tatweer/open-media-scripts/`.
+- Raw downloads and the scripts that made these files are kept outside the repo.
+- This folder is a reference library: only some files are shown in the app. Credit each file as listed here wherever it is shown.
 
 ## Satellite mosaics
 

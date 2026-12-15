@@ -7,9 +7,9 @@
 // - Pages (field.html): network first, cached copy when offline.
 // - Scripts, styles, manifest: network first, cached copy when offline.
 // - Fonts, icons, images: cache first.
-// There is no server sync: the app state lives in localStorage on the device.
+// App state lives in localStorage and syncs with scripts/serve.py when it is reachable.
 
-const VERSION = 'dg-field-v5';
+const VERSION = 'dg-field-v6';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',
@@ -22,6 +22,13 @@ const SHELL = [
   'src/ui/dom.js',
   'src/ui/components.js',
   'src/ui/scene.js',
+  'src/ui/auth.js',
+  'src/ui/map.js',
+  'src/ui/detector.js',
+  'src/field/nav.js',
+  'src/domain/attention.js',
+  'src/domain/route.js',
+  'src/domain/fleet.js',
   'src/domain/store.js',
   'src/domain/lifecycle.js',
   'src/domain/permissions.js',
@@ -32,10 +39,9 @@ const SHELL = [
   'vendor/fonts/poppins/poppins-500.woff2',
   'vendor/fonts/poppins/poppins-600.woff2',
   'vendor/fonts/poppins/poppins-700.woff2',
-  'assets/brand/app-icon.svg',
-  'assets/brand/favicon.svg',
-  'assets/brand/mark.svg',
-  'assets/brand/mark-reverse.svg',
+  'assets/brand/kit/emblem-transparent.png',
+  'assets/brand/kit/horizontal-transparent.png',
+  'assets/brand/icons/favicon-32.png',
   'assets/brand/icons/icon-192.png',
   'assets/brand/icons/icon-512.png',
   'assets/brand/icons/maskable-512.png',

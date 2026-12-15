@@ -5,8 +5,8 @@
   "description": "Dhafra Guard: from shoreline observation to verified clean-up action (Tatweer Hackathon Edition 2, Track 1: Environment).",
   "type": "module",
   "scripts": {
-    "test": "node --test",
-    "start": "python -m http.server 8080"
+    "test": "node --test && python -m unittest discover -s tests -p \"test_*.py\"",
+    "start": "python scripts/serve.py 8080"
   },
   "license": "MIT"
 }

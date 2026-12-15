@@ -9,8 +9,6 @@
 | Drone clips | `video/*-long.mp4` | 5 s seed clips plus stills, cut and moved locally with ffmpeg | As above | Feed tiles |
 | Open real media | `assets/media/open/` | EOX Sentinel-2 cloudless 2016, NASA, Wikimedia Commons | CC BY 4.0, PD, CC0, CC BY, CC BY-SA; one row per file in `MANIFEST.json` | Real places with attribution |
 | Geodata | `data/geo/*.geojson` | OpenStreetMap via Overpass | ODbL 1.0 | Twin and maps |
-| Drone model | `assets/models/drone.glb` (7.2 MB, 50k triangles) | Founder's own Magnific generation (image to 3D with Tripo, decimated), from the founder's LevelUp project, 9 Dec 2026 | Founder's Magnific plan; cleared for this public repo by the founder on 13 Dec | Planned survey drone in the twin No longer shown in the app since 15 Dec. |
-| Drone turntable | `assets/media/fleet/drone-turntable/frame-00..35.webp` (36 frames, 700 KB) | Rendered from `assets/models/drone.glb` with three.js in Chrome (`scripts/render-turntable.html`, `scripts/receive_frames.py`), cropped and converted to WebP with Pillow, 13 Dec 2026 | Same as the drone model | Fleet screen when WebGL is off, and the fleet carousel thumbnails No longer shown in the app since 15 Dec. |
 | Dhafra Guard logo | `assets/brand/kit/` (approved master `00-approved-master.png`, SHA-256 in `SHA256.txt`, plus the pack's raster crops) and `assets/brand/icons/` (favicons and app icons we resized from `icon-1024.png`) | Founder's approved visual identity pack, 15 Dec 2026. Raster only, not vector; transparent edges are approximate. No government endorsement implied | Project brand, owned by the founder; included for this open-source prototype | Every screen, app icons, drone decal |
 | DJI aircraft models | `assets/models/dji/mavic-3.glb`, `mini-4-pro.glb`, `mini-3.glb` | DJI's own product-page 3D models (dji.com), downloaded 15 Dec 2026; URLs in `assets/models/dji/NOTICE.md` | DJI's copyright and trademarks, **no licence granted**; included by founder decision (CANON 61) | Fleet screen, flight console list, twin |
 | Draco decoder | `vendor/three/loaders/DRACOLoader.js`, `vendor/three/libs/draco/` | three.js r170 (MIT) and Google Draco decoder (Apache 2.0), via jsDelivr | MIT / Apache 2.0 | Loads the compressed Mini 4 Pro model |
@@ -41,7 +39,7 @@ Prompts for every generated shot: the team's media shot list. Raw downloads are 
 
 ## Video clips (13 Dec, second batch)
 
-Seeds made in Chrome with Magnific Video Generator, model Kling 3.0, image to video, 5 s, 1080p, 24 fps, audio off (450 credits each). Each 20 s file is the seed slowed 1.5x (minterpolate), then two eased moves over stills (the seed's last frame, then a source still), joined with 1 s dissolves, built locally with ffmpeg (`E:/_scratch/tatweer/long/build2.py`, not in the repo). 1920x1080, H.264, no audio. Raw seeds kept outside the repo.
+Seeds made in Chrome with Magnific Video Generator, model Kling 3.0, image to video, 5 s, 1080p, 24 fps, audio off (450 credits each). Each 20 s file is the seed slowed 1.5x (minterpolate), then two eased moves over stills (the seed's last frame, then a source still), joined with 1 s dissolves, built locally with ffmpeg (build script kept outside the repo). 1920x1080, H.264, no audio. Raw seeds kept outside the repo.
 
 | File | Source still | Tool and model | Prompt | Date | SHA-256 |
 |---|---|---|---|---|---|
