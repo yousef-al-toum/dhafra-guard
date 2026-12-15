@@ -110,7 +110,50 @@ export function buildDrone(THREE, key = 'mavic3e') {
   }
   if (s.sunSensor) add(new THREE.CylinderGeometry(mm(14), mm(14), mm(5), 24), mat('#F4F1E6', { roughness: 0.2, emissive: '#CFC7A6', emissiveIntensity: 0.15 }), 0, bh * 0.56 + mm(14), -bl * 0.25);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const decal = emblemDecal(THREE, bw, bh, bl);
+  if (decal) g.add(decal);
   return g;
+}
+
+// Digital livery only: a small Dhafra Guard emblem on the upper shell, ahead of the
+// GPS/RTK module, clear of sensors, lights and props (docs/VISUAL_IDENTITY.md).
+// The decal is a thin mesh that follows the curve of the hull, so it never floats.
+let emblemTex = null;
+function emblemDecal(THREE, bw, bh, bl) {
+  if (typeof document === 'undefined') return null; // no textures outside a browser (tests)
+  if (!emblemTex) {
+    // White-backed sticker (the guide's option for dark shells): rounded white patch, emblem inside.
+    const c = document.createElement('canvas');
+    c.width = 300; c.height = 335;
+    emblemTex = new THREE.CanvasTexture(c);
+    emblemTex.colorSpace = THREE.SRGBColorSpace;
+    emblemTex.anisotropy = 4;
+    const img = new Image();
+    img.onload = () => {
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.beginPath(); x.roundRect(0, 0, c.width, c.height, 46); x.fill();
+      x.drawImage(img, 30, 30, c.width - 60, c.height - 60);
+      emblemTex.needsUpdate = true;
+    };
+    img.src = 'assets/brand/kit/emblem-transparent.png';
+  }
+  const w = Math.min(bw * 0.4, 0.042), h = w * (670 / 600), zc = bl * 0.27;
+  const geo = new THREE.PlaneGeometry(w, h, 12, 12);
+  geo.rotateX(-Math.PI / 2);
+  geo.rotateY(Math.PI); // top of the emblem points to the nose
+  const pos = geo.attributes.position;
+  const cap = bl / 4;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i) + zc;
+    const k = 1 - (2 * x / bw) ** 2 - (Math.max(0, Math.abs(z) - cap) / cap) ** 2;
+    pos.setXYZ(i, x, (bh / 2) * Math.sqrt(Math.max(0, k)) + 0.0004, z);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: emblemTex, transparent: true, alphaTest: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.5 }));
+  m.name = 'dg-emblem-decal';
+  m.renderOrder = 2;
+  return m;
 }
 
 /** Spins props marked by buildDrone; call each frame with elapsed seconds. */

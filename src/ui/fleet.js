@@ -175,7 +175,7 @@ function fleetPlan(f) {
   const rows = Object.entries(counts).map(([k, n]) => ({ t: AIRCRAFT_TYPES[k], n })).filter((r) => r.t);
   const hours = rows.reduce((x, r) => x + (r.n * 3 * r.t.sortieMin) / 60, 0);
   return html`<section class="fl-card"><div class="fl-card-h">${icon('route', 16)}<b>Fleet plan</b><span>3 batteries per aircraft, conservative sorties</span></div>
-    <table class="grid fl-plan"><thead><tr><th>Type</th><th>Role</th><th>In this fleet</th><th>Sortie</th><th>Hours before recharge</th><th>Connection</th><th>Planning cost each</th></tr></thead>
+    <table class="grid fl-fleetplan"><thead><tr><th>Type</th><th>Role</th><th>In this fleet</th><th>Sortie</th><th>Hours before recharge</th><th>Connection</th><th>Planning cost each</th></tr></thead>
     <tbody>${rows.map(({ t, n }) => html`<tr><td><b>${t.short}</b></td><td>${t.role}</td><td>${n}</td><td>${t.sortieMin} min</td><td>${((n * 3 * t.sortieMin) / 60).toFixed(2)} h</td><td>${LINKS[t.link].label}</td><td>${t.costAed ? `AED ${t.costAed.toLocaleString('en-US')}` : 'On request'}</td></tr>`)}</tbody>
     <tfoot><tr><td colspan="4"><b>Total</b></td><td><b>${hours.toFixed(2)} h</b></td><td colspan="2">Not continuous coverage: aircraft land to swap and charge.</td></tr></tfoot></table>
   </section>`;
