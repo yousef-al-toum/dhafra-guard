@@ -19,6 +19,7 @@ body.tw {
   background: rgba(251, 250, 247, .8);
 }
 .tw-brand { display: inline-flex; text-decoration: none; }
+.tw-brand .dg-lockup-art img.dg-lockup-full { height: 40px; }
 .tw-title { padding-left: var(--sp-4); border-left: 1px solid var(--line-2); }
 .tw-title h1 { margin: 0; font: 600 15px/1.2 var(--font-display); letter-spacing: -.01em; color: var(--dg-green-800); }
 .tw-title p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--ink-3); letter-spacing: .04em; }

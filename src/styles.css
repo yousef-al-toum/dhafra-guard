@@ -34,7 +34,10 @@ h1, h2, h3 { font-family: var(--font-display); color: var(--ink); }
 /* ---------- shell ---------- */
 .shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); grid-template-rows: var(--top-h) minmax(0, 1fr); height: 100vh; }
 .nav { grid-row: 1 / 3; background: var(--surface-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 18px 14px 14px; gap: 2px; overflow-y: auto; }
-.brand { display: flex; align-items: center; padding: 2px 8px 22px; text-decoration: none; }
+.brand { display: flex; align-items: center; padding: 2px 0 20px; text-decoration: none; }
+.brand .dg-lockup { flex-direction: column; align-items: flex-start; gap: 6px; }
+.brand .dg-lockup-art img.dg-lockup-full { width: 210px; height: auto; }
+.brand .dg-lockup-text { border: 0; padding: 0 0 0 4px; }
 .nav-section { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-3); padding: 16px 10px 6px; }
 .nav a.nav-item { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-weight: 500; transition: background var(--t-fast), color var(--t-fast); }
 .nav a.nav-item svg { color: var(--ink-3); flex: none; }
@@ -370,6 +373,7 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 }
 @media (max-width: 1024px) {
   :root { --nav-w: 76px; }
+  .brand .dg-lockup-full { display: none; } .brand .dg-lockup-mark { display: block !important; width: 40px; height: auto; }
   .dg-lockup-text, .nav-section, .nav-item .label, .nav-item .ext, .nav-foot, .crumbs { display: none; }
   .nav a.nav-item { justify-content: center; }
   .dash { grid-template-columns: minmax(0, 1fr); }

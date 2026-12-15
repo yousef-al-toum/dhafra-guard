@@ -9,7 +9,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#0F4433",
+  "theme_color": "#006588",
   "background_color": "#F4F3EE",
   "categories": ["productivity", "utilities"],
   "icons": [

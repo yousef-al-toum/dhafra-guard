@@ -9,13 +9,13 @@
 
 :root {
   /* Core palette */
-  --dg-green-900: #06140F; --dg-navy-900: var(--dg-green-900);
-  --dg-green-800: #0F4433;  /* primary: Dhafra green */ --dg-navy-800: var(--dg-green-800);
-  --dg-green-700: #155A43; --dg-navy-700: var(--dg-green-700);
-  --dg-green-600: #1D7354; --dg-navy-600: var(--dg-green-600);
+  --dg-green-900: #06140F; --dg-navy-900: #003A4F;
+  --dg-green-800: #0F4433;  /* domain: mangrove green */ --dg-navy-800: #006588; /* primary interactions: marine blue (identity pack, 15 Dec) */
+  --dg-green-700: #155A43; --dg-navy-700: #00526E;
+  --dg-green-600: #1D7354; --dg-navy-600: #1C7A9C;
   --dg-green-400: #5F9A82; --dg-navy-400: #75817A;
-  --dg-green-200: #BCD5C8; --dg-navy-200: var(--dg-green-200);
-  --dg-green-100: #E4EFE8; --dg-navy-100: var(--dg-green-100);
+  --dg-green-200: #BCD5C8; --dg-navy-200: #B9D9E4;
+  --dg-green-100: #E4EFE8; --dg-navy-100: #E1EFF4;
   --dg-amber-600: #A97F33;
   --dg-amber-500: #C49A4A;  /* accent: sand gold */
   --dg-amber-100: #F4EBDA;
@@ -46,7 +46,7 @@
   --line-2: #D3D0C5;
   --accent: var(--dg-navy-800);
   --accent-2: var(--dg-amber-500);
-  --focus: #1D7354;
+  --focus: #006588;
 
   /* Type */
   --font-display: 'Poppins', 'Segoe UI Variable Display', 'SF Pro Display', system-ui, sans-serif;

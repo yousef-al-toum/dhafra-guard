@@ -1,10 +1,20 @@
 /* Shared brand components: lockup, provenance chip, detection overlay boxes. */
-.dg-lockup { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-.dg-lockup-text { display: flex; flex-direction: column; line-height: 1.05; }
-.dg-wordmark { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .14em; color: var(--dg-navy-800); white-space: nowrap; }
-.dg-tagline { white-space: nowrap; font-family: var(--font-ui); font-size: 9.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--ink-3); margin-top: 3px; }
-.dg-lockup--light .dg-wordmark { color: #F4F3EE; }
-.dg-lockup--light .dg-tagline { color: var(--dg-navy-200); }
+/* Logo: approved raster artwork only (src/brand/logo.js). Never stretched: width and height keep the source ratio. */
+.dg-lockup { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; min-width: 0; }
+.dg-lockup-art { display: inline-flex; align-items: center; }
+.dg-lockup-art img { display: block; height: auto; object-fit: contain; }
+.dg-lockup-art img.dg-lockup-full { height: var(--lh, 40px); width: auto; max-width: 100%; }
+.dg-lockup-mark { display: none !important; }
+.dg-lockup-text { display: flex; flex-direction: column; line-height: 1.05; padding-left: 12px; border-left: 1px solid var(--line, #d8e2e1); }
+.dg-tagline { white-space: nowrap; font-family: var(--font-ui); font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+.dg-lockup--light .dg-tagline { color: #D8E2E1; }
+.dg-lockup--light .dg-lockup-text { border-left-color: rgba(255,255,255,.25); }
+.dg-emblem { display: block; object-fit: contain; height: auto; }
+.dg-inset { display: inline-grid; place-items: center; width: calc(var(--s) * 1.3); height: calc(var(--s) * 1.3); border-radius: 12px; background: #fff; flex: none; }
+.dg-inset .dg-emblem { width: auto; height: var(--s); }
+.dg-inset-wide { background: #fff; border-radius: 12px; padding: 6px 12px; }
+/* Collapsed navigation: emblem alone, no text (identity guideline). */
+.dg-lockup.compact .dg-lockup-full { display: none; } .dg-lockup.compact .dg-lockup-mark { display: block !important; }
 
 /* Quiet provenance chip (CANON 32): small, never a banner. */
 .prov { display: inline-flex; align-items: center; gap: 5px; font: 500 10px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
@@ -46,8 +56,8 @@ body.dg-gated > :not(.dg-gate):not(script):not(template) { display: none !import
 .dg-gate-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2, #3b4a43); margin-bottom: 14px; }
 .dg-gate-form input { font: inherit; font-size: 16px; font-weight: 400; padding: 12px 14px; border: 1px solid var(--line-2, #d8d1c2); border-radius: 12px; background: #fff; color: inherit; }
 .dg-gate-form input:focus { outline: 2px solid var(--focus, #1f6f54); outline-offset: 1px; border-color: transparent; }
-.dg-gate-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; width: 100%; padding: 0 18px; border: 0; border-radius: 12px; background: var(--dg-green-800, #0f4433); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-.dg-gate-btn:hover { background: var(--dg-green-900, #0a3226); }
+.dg-gate-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; width: 100%; padding: 0 18px; border: 0; border-radius: 12px; background: var(--dg-navy-800, #006588); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.dg-gate-btn:hover { background: var(--dg-navy-700, #00526e); }
 .dg-gate-btn:disabled { opacity: .7; cursor: progress; }
 .dg-gate-btn:focus-visible, .dg-gate-link:focus-visible, .dg-gate-demo button:focus-visible { outline: 2px solid var(--focus, #1f6f54); outline-offset: 2px; }
 .dg-gate-link { background: none; border: 0; color: var(--dg-green-700, #155a43); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 10px 4px; }

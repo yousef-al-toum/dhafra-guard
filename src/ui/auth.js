@@ -152,7 +152,7 @@ function gate(app, view) {
   el.setAttribute('role', 'main');
   el.innerHTML = `
     <div class="dg-gate-card">
-      <header class="dg-gate-head">${lockupHtml({ size: 36, sub: title })}${info.mode === 'demo' ? '<span class="dg-gate-badge">Demo mode</span>' : ''}</header>
+      <header class="dg-gate-head">${lockupHtml({ size: 60, sub: title })}${info.mode === 'demo' ? '<span class="dg-gate-badge">Demo mode</span>' : ''}</header>
       <div class="dg-gate-body">${body}</div>
       <footer class="dg-gate-foot">Dhafra Guard prototype. Scenario data on real Al Mirfa coordinates.</footer>
     </div>`;

@@ -1,30 +1,21 @@
-// Dhafra Guard logo, generated from the master geometry in docs/BRAND.md.
-// The seal: sand-gold dunes over a green sea, cut by tide lines, under a watch
-// arc with a single point (the sun, or the eye in the sky). Inline SVG strings.
-let n = 0;
-const ARC = "M17.35 35.60 A38.5 38.5 0 0 1 82.65 35.60";
-const FULL = ["M15.00 41.97 L16.46 42.17 L17.92 42.35 L19.38 42.52 L20.83 42.67 L22.29 42.81 L23.75 42.92 L25.21 43.00 L26.67 43.06 L28.12 43.09 L29.58 43.10 L31.04 43.08 L32.50 43.03 L33.96 42.95 L35.42 42.85 L36.88 42.73 L38.33 42.59 L39.79 42.42 L41.25 42.25 L42.71 42.06 L44.17 41.85 L45.62 41.65 L47.08 41.44 L48.54 41.23 L50.00 41.03 L51.46 40.83 L52.92 40.65 L54.38 40.48 L55.83 40.33 L57.29 40.19 L58.75 40.08 L60.21 40.00 L61.67 39.94 L63.12 39.91 L64.58 39.90 L66.04 39.92 L67.50 39.97 L68.96 40.05 L70.42 40.15 L71.88 40.27 L73.33 40.41 L74.79 40.58 L76.25 40.75 L77.71 40.94 L79.17 41.15 L80.62 41.35 L82.08 41.56 L83.54 41.77 L85.00 41.97", "M15.00 54.86 L16.46 54.61 L17.92 54.33 L19.38 54.00 L20.83 53.65 L22.29 53.28 L23.75 52.91 L25.21 52.53 L26.67 52.17 L28.12 51.84 L29.58 51.53 L31.04 51.26 L32.50 51.04 L33.96 50.87 L35.42 50.76 L36.88 50.70 L38.33 50.71 L39.79 50.78 L41.25 50.91 L42.71 51.10 L44.17 51.33 L45.62 51.61 L47.08 51.93 L48.54 52.28 L50.00 52.64 L51.46 53.02 L52.92 53.39 L54.38 53.76 L55.83 54.10 L57.29 54.41 L58.75 54.69 L60.21 54.92 L61.67 55.10 L63.12 55.23 L64.58 55.29 L66.04 55.29 L67.50 55.24 L68.96 55.12 L70.42 54.94 L71.88 54.72 L73.33 54.45 L74.79 54.14 L76.25 53.79 L77.71 53.43 L79.17 53.06 L80.62 52.68 L82.08 52.32 L83.54 51.97 L85.00 51.65", "M15.00 64.91 L16.46 65.11 L17.92 65.24 L19.38 65.30 L20.83 65.27 L22.29 65.17 L23.75 65.00 L25.21 64.76 L26.67 64.47 L28.12 64.13 L29.58 63.76 L31.04 63.39 L32.50 63.02 L33.96 62.67 L35.42 62.35 L36.88 62.09 L38.33 61.89 L39.79 61.76 L41.25 61.70 L42.71 61.73 L44.17 61.83 L45.62 62.00 L47.08 62.24 L48.54 62.53 L50.00 62.87 L51.46 63.24 L52.92 63.61 L54.38 63.98 L55.83 64.33 L57.29 64.65 L58.75 64.91 L60.21 65.11 L61.67 65.24 L63.12 65.30 L64.58 65.27 L66.04 65.17 L67.50 65.00 L68.96 64.76 L70.42 64.47 L71.88 64.13 L73.33 63.76 L74.79 63.39 L76.25 63.02 L77.71 62.67 L79.17 62.35 L80.62 62.09 L82.08 61.89 L83.54 61.76 L85.00 61.70", "M15.00 74.22 L16.46 73.89 L17.92 73.53 L19.38 73.16 L20.83 72.82 L22.29 72.53 L23.75 72.30 L25.21 72.15 L26.67 72.10 L28.12 72.14 L29.58 72.28 L31.04 72.49 L32.50 72.78 L33.96 73.11 L35.42 73.47 L36.88 73.84 L38.33 74.18 L39.79 74.47 L41.25 74.70 L42.71 74.85 L44.17 74.90 L45.62 74.86 L47.08 74.72 L48.54 74.51 L50.00 74.22 L51.46 73.89 L52.92 73.53 L54.38 73.16 L55.83 72.82 L57.29 72.53 L58.75 72.30 L60.21 72.15 L61.67 72.10 L63.12 72.14 L64.58 72.28 L66.04 72.49 L67.50 72.78 L68.96 73.11 L70.42 73.47 L71.88 73.84 L73.33 74.18 L74.79 74.47 L76.25 74.70 L77.71 74.85 L79.17 74.90 L80.62 74.86 L82.08 74.72 L83.54 74.51 L85.00 74.22"];
-const SIMPLE = ["M15.00 55.10 L16.46 54.86 L17.92 54.58 L19.38 54.27 L20.83 53.93 L22.29 53.57 L23.75 53.20 L25.21 52.83 L26.67 52.46 L28.12 52.10 L29.58 51.76 L31.04 51.44 L32.50 51.16 L33.96 50.92 L35.42 50.71 L36.88 50.56 L38.33 50.46 L39.79 50.41 L41.25 50.41 L42.71 50.46 L44.17 50.57 L45.62 50.73 L47.08 50.94 L48.54 51.19 L50.00 51.47 L51.46 51.79 L52.92 52.13 L54.38 52.50 L55.83 52.87 L57.29 53.24 L58.75 53.61 L60.21 53.97 L61.67 54.30 L63.12 54.61 L64.58 54.89 L66.04 55.12 L67.50 55.32 L68.96 55.46 L70.42 55.56 L71.88 55.60 L73.33 55.59 L74.79 55.52 L76.25 55.40 L77.71 55.23 L79.17 55.02 L80.62 54.76 L82.08 54.47 L83.54 54.15 L85.00 53.80", "M15.00 67.72 L16.46 67.96 L17.92 68.12 L19.38 68.19 L20.83 68.19 L22.29 68.09 L23.75 67.92 L25.21 67.68 L26.67 67.37 L28.12 67.01 L29.58 66.60 L31.04 66.18 L32.50 65.75 L33.96 65.33 L35.42 64.93 L36.88 64.58 L38.33 64.28 L39.79 64.04 L41.25 63.88 L42.71 63.81 L44.17 63.81 L45.62 63.91 L47.08 64.08 L48.54 64.32 L50.00 64.63 L51.46 64.99 L52.92 65.40 L54.38 65.82 L55.83 66.25 L57.29 66.67 L58.75 67.07 L60.21 67.42 L61.67 67.72 L63.12 67.96 L64.58 68.12 L66.04 68.19 L67.50 68.19 L68.96 68.09 L70.42 67.92 L71.88 67.68 L73.33 67.37 L74.79 67.01 L76.25 66.60 L77.71 66.18 L79.17 65.75 L80.62 65.33 L82.08 64.93 L83.54 64.58 L85.00 64.28"];
-const CX = 50, CY = 56, R = 32, EYE_Y = 17.50;
-function seal(id, sea, sand, arc, simple) {
-  const lines = simple ? SIMPLE : FULL;
-  const shore = lines[simple ? 0 : 1];
-  const gaps = lines.map((d) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${simple ? 3.6 : 3}" stroke-linecap="round"/>`).join('');
-  return `<defs><mask id="${id}"><rect width="100" height="100" fill="#000"/><circle cx="${CX}" cy="${CY}" r="${R}" fill="#fff"/>${gaps}</mask></defs>`
-    + `<g mask="url(#${id})"><rect width="100" height="100" fill="${sand}"/><path d="${shore} L${CX + R + 3} 100 L${CX - R - 3} 100 Z" fill="${sea}"/></g>`
-    + `<path d="${ARC}" fill="none" stroke="${arc}" stroke-width="${simple ? 5 : 4}" stroke-linecap="round"/>`
-    + `<circle cx="${CX}" cy="${EYE_Y}" r="${simple ? 4.6 : 3.8}" fill="${sand}"/>`;
-}
-const TONES = {
-  dark: ['#0F4433', '#C49A4A', '#0F4433'],   // on light backgrounds
-  light: ['#2E8A66', '#C49A4A', '#F4F3EE'],  // on dark green backgrounds
-  mono: ['currentColor', 'currentColor', 'currentColor'],
-};
+// Dhafra Guard logo: the approved blue-wave master (assets/brand/kit/00-approved-master.png,
+// checksum in assets/brand/kit/SHA256.txt) and the raster crops the founder's identity
+// pack derives from it. Never redrawn, recoloured or retyped in code. See docs/VISUAL_IDENTITY.md.
+const KIT = 'assets/brand/kit/';
+export const EMBLEM_URL = KIT + 'emblem-transparent.png';
+export const HORIZONTAL_URL = KIT + 'horizontal-transparent.png';
+export const PRIMARY_URL = KIT + 'primary-transparent.png';
+
+/** The emblem alone (falcon, mangrove, dunes, blue sea). On dark backgrounds it sits on a white inset. */
 export function markSvg({ size = 28, tone = 'dark', title = 'Dhafra Guard' } = {}) {
-  const id = `dgm${++n}`;
-  const [sea, sand, arc] = TONES[tone] ?? TONES.dark;
-  return `<svg width="${size}" height="${size}" viewBox="4 6 92 90" role="img" aria-label="${title}">${seal(id, sea, sand, arc, size < 24)}</svg>`;
+  const img = `<img class="dg-emblem" src="${EMBLEM_URL}" alt="${title}" width="${Math.round(size * 0.9)}" height="${size}" decoding="async">`;
+  return tone === 'light' ? `<span class="dg-inset" style="--s:${size}px">${img}</span>` : img;
 }
-export function lockupHtml({ size = 34, tone = 'dark', sub = 'Clean Coast \u00b7 Al Dhafra' } = {}) {
-  return `<span class="dg-lockup dg-lockup--${tone}">${markSvg({ size, tone })}<span class="dg-lockup-text"><span class="dg-wordmark">DHAFRA GUARD</span>${sub ? `<span class="dg-tagline">${sub}</span>` : ''}</span></span>`;
+
+/** Header lockup: emblem plus the bilingual wordmark artwork. `sub` names the surface (Field, Coastal twin). */
+export function lockupHtml({ size = 34, tone = 'dark', sub = '' } = {}) {
+  const h = Math.round(size * 1.25);
+  const art = `<span class="dg-lockup-art${tone === 'light' ? ' dg-inset-wide' : ''}"><img class="dg-lockup-full" src="${HORIZONTAL_URL}" alt="Dhafra Guard" height="${h}" width="${Math.round(h * 685 / 210)}" style="--lh:${h}px" decoding="async">`
+    + `<img class="dg-lockup-mark" src="${EMBLEM_URL}" alt="Dhafra Guard" height="${size}" width="${Math.round(size * 0.9)}" decoding="async"></span>`;
+  return `<span class="dg-lockup dg-lockup--${tone}">${art}${sub ? `<span class="dg-lockup-text"><span class="dg-tagline">${sub}</span></span>` : ''}</span>`;
 }
