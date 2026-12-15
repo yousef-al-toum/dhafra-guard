@@ -15,6 +15,8 @@ The Clean Coast loop, end to end, across three screens that stay in sync:
 5. **Field work.** The crew lead takes the task on a phone: accept, travel, arrive, clean, add the after photo and quantities.
 6. **Verify and close.** The reviewer checks the before and after evidence and closes the case, or returns it to the field.
 
+Drone fleet: the founder's hybrid plan of DJI Mavic 3E, Mavic 3T, Mavic 3M and Mini 4 Pro, with specs, connection path (DJI Cloud API or Mobile SDK V5), sortie hours and planning costs, code-built 3D models, and a **flight console** (`#/fleet/UAV-01/control`) that simulates remote control: request control, pilot approval, virtual sticks, camera and gimbal, return to home, geofence. It is a simulation; nothing reaches an aircraft.
+
 Also in the build: public reporting with consent (wildlife reports stored at zone level only), an operations wall, wildlife and sensor views, analytics, a full audit log with export, and a 3D coastal twin.
 
 ## Run it
