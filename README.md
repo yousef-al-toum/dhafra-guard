@@ -15,6 +15,8 @@
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
+<p align="center"><b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role</p>
+
 <p align="center"><img src="docs/screenshots/tour.gif" alt="Tour: overview, aerial operations, drone fleet, flight console, coastal twin" width="880"></p>
 
 > **Prototype on scenario data.** Everything runs on a simulated scenario set on real Al Mirfa coordinates. Cases, crews and sensor records are invented; aerial imagery is AI-generated and disclosed in the app footer and Sources page. Maps, satellite imagery and weather are real open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Drone control is a labelled simulation: nothing in this repo sends a command to an aircraft.
