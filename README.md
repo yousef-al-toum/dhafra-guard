@@ -60,6 +60,10 @@ Accounts are stored as salted password hashes in `.local/accounts.json`. Git ign
 | Field crew lead, Field worker | Field app | Run their own crew's tasks, add evidence |
 | Public reporter | Field app | Report what they see, with consent |
 
+## Brand
+
+The approved Dhafra Guard identity (falcon, mangrove, dunes and blue sea) is in `assets/brand/kit/`; `00-approved-master.png` is the master and must stay unchanged (checksum in `SHA256.txt`). Rules: `docs/VISUAL_IDENTITY.md`. All logos on screen come from `src/brand/logo.js`.
+
 ## Tests
 ```
 node --test
