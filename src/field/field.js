@@ -443,17 +443,46 @@ function viewReport(s) {
     <ol class="fx-steps" aria-label="Report steps"><li class="on"><i>1</i>Describe</li><li class="on"><i>2</i>Locate</li><li class="on"><i>3</i>Send</li></ol>
     <form id="reportForm" class="fx-card fx-form" novalidate>
       <fieldset class="fx-cats"><legend>What kind of issue?</legend>${Object.entries(REPORT_CATEGORIES).map(([key, c], i) => html`<label class="fx-cat"><input type="radio" name="category" value="${key}" ${i === 0 ? 'checked' : ''}><span>${c.label}</span></label>`)}</fieldset>
-      <label>What did you see?<input name="title" required minlength="4" maxlength="160" placeholder="e.g. Bottles and bags by the beach path" autocomplete="off"></label>
+      <div class="fx-quick" role="group" aria-label="Quick picks: tap to fill in">${QUICK_PICKS.map(([cat, text]) => html`<button type="button" class="fx-chip" data-quick="${text}" data-cat="${cat}">${text}</button>`)}</div>
+      <label>What did you see?<input name="title" required minlength="4" maxlength="160" placeholder="Tap a quick pick or type, e.g. Bottles and bags by the path" autocomplete="off"></label>
+      <div class="fx-row2">
+        <label>How serious?<select name="severity">${SEVERITY.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
+        <label>How much?<select name="amount">${AMOUNT.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
+      </div>
+      <label>When did you see it?<select name="seen">${SEEN.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
+      <div class="fx-locate"><button type="button" class="fx-btn ghost sm" data-locate>${icon('pin')} Locate me</button><span id="locateMsg" aria-live="polite">Finds you and picks the nearest zone.</span></div>
       <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
       <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
       <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
-      <label class="fx-check"><input type="checkbox" name="useGps"><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
+      <label class="fx-check"><input type="checkbox" name="useGps" checked><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
       <label>Notes<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label>
       <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid photographing people's faces or car plates.</span></span></label>
       <p class="fx-fine">Your report goes to the coastal reviewer's queue. You get a receipt and can follow it under My reports.</p>
       <button class="fx-btn" type="submit">Send report</button>
     </form>
   </main>`;
+}
+
+// Field feedback (safety officer, see docs/TEST_REPORT.md): fewer keystrokes, structured fields.
+const QUICK_PICKS = [
+  ['litter', 'Plastic bottles and bags'], ['litter', 'Food packaging'], ['litter', 'Dumped waste pile'],
+  ['fishing_gear', 'Tangled fishing net'], ['fishing_gear', 'Rope and floats'],
+  ['hazard', 'Drum or container'], ['hazard', 'Broken glass or sharps'],
+  ['oil_sheen', 'Oil sheen on the water'], ['wildlife', 'Injured bird or animal'],
+];
+const SEVERITY = [['low', 'Low: tidy-up'], ['medium', 'Medium: needs a crew'], ['high', 'High: blocks access or harms wildlife'], ['danger', 'Dangerous: keep people away']];
+const AMOUNT = [['unsure', 'Not sure'], ['few', 'A few items'], ['1-3', '1 to 3 bags'], ['3-10', '3 to 10 bags'], ['10+', 'More than 10 bags']];
+const SEEN = [['0', 'Just now'], ['15', 'About 15 minutes ago'], ['60', 'About an hour ago'], ['240', 'Earlier today']];
+const optLabel = (list, v) => list.find(([k]) => k === v)?.[1] ?? '';
+function nearestZone(s, [lon, lat]) {
+  let best = null, bestD = Infinity;
+  for (const z of s.zones) {
+    if (!z.centre) continue;
+    const dx = (z.centre[0] - lon) * Math.cos((lat * Math.PI) / 180), dy = z.centre[1] - lat;
+    const d = Math.hypot(dx, dy) * 111320;
+    if (d < bestD) { bestD = d; best = z; }
+  }
+  return best ? { zone: best, m: Math.round(bestD) } : null;
 }
 
 /* ---------- Safety ---------- */
@@ -767,6 +796,27 @@ async function onClick(e) {
     reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'After photo added from the crew phone.');
     return;
   }
+  const qp = t.closest('[data-quick]');
+  if (qp) {
+    const form = $('#reportForm');
+    form.elements.title.value = qp.dataset.quick;
+    const r = form.querySelector(`[name=category][value="${qp.dataset.cat}"]`);
+    if (r) r.checked = true;
+    if (qp.dataset.cat === 'hazard' || qp.dataset.cat === 'oil_sheen') form.elements.severity.value = 'high';
+    form.querySelectorAll('[data-quick]').forEach((b) => b.classList.toggle('on', b === qp));
+    return;
+  }
+  if (t.closest('[data-locate]')) {
+    const msg = $('#locateMsg');
+    msg.textContent = 'Finding your location…';
+    const pos = await getPosition();
+    if (!pos) { msg.textContent = 'Location unavailable. Pick the zone below.'; return; }
+    const near = nearestZone(getState(), pos.coordinates);
+    if (near) $('#reportForm').elements.zoneId.value = near.zone.id;
+    $('#reportForm').elements.useGps.checked = true;
+    msg.textContent = `Located within ${pos.uncertaintyM} m${near ? ` · nearest zone ${near.zone.name} (${near.m < 1000 ? `${near.m} m` : `${(near.m / 1000).toFixed(1)} km`})` : ''}`;
+    return;
+  }
   const nt = t.closest('[data-note-task]');
   if (nt) {
     const v = await formDialog({ title: 'Field note', fields: [{ name: 'text', label: 'Note', type: 'textarea', min: 3, hint: 'Access, hazards, what you found, anything the reviewer should know.' }], submitLabel: 'Save note' });
@@ -854,7 +904,11 @@ async function onSubmit(e) {
   e.preventDefault();
   if (busy) return;
   const f = new FormData(e.target);
-  const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: String(f.get('note') ?? ''), category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
+  const structured = `Severity: ${optLabel(SEVERITY, f.get('severity'))}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
+  const freeNote = String(f.get('note') ?? '').trim();
+  const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: freeNote ? `${structured} ${freeNote}` : structured, category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
+  const ago = Number(f.get('seen') ?? 0);
+  if (ago > 0) action.eventTime = new Date(Date.now() - ago * 60e3).toISOString();
   if (action.title.trim().length < 4) { toast('Say in a few words what you saw (at least 4 characters).', { error: true }); e.target.elements.title?.focus(); return; }
   if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
   busy = true;

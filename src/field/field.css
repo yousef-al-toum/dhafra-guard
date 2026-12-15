@@ -549,3 +549,12 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .fx-bar-in > .fx-brand { min-width: 0; overflow: hidden; }
 .fx-crew { max-width: 40vw; }
 @media (max-width: 420px) { .fx-brand .dg-lockup-text { display: none; } .fx-crew { max-width: 58vw; } }
+
+/* Report form: quick picks, structured fields, locate (safety officer feedback) */
+.fx-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+.fx-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2, #d8d1c2); background: #fff; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.fx-chip.on { background: var(--dg-navy-800, #006588); border-color: transparent; color: #fff; }
+.fx-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 360px) { .fx-row2 { grid-template-columns: 1fr; } }
+.fx-locate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); }
+.fx-locate .fx-btn { min-height: 44px; width: auto; }

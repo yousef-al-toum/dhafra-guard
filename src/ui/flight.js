@@ -71,6 +71,11 @@ export function viewFlight(s, user, uavId) {
           </div>
           <button class="btn danger fc-stop" data-fc="stop" disabled>Stop and hover</button>
         </div>
+        <div class="fc-card"><h3>Auto mission</h3>
+          <label class="fc-slider">Survey area <select id="fcArea" disabled><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
+          <div class="fc-row"><button class="btn sm primary" data-fc="auto" disabled>Fly auto survey</button></div>
+          <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>
+        </div>
         <div class="fc-card"><h3>Camera</h3>
           <div class="fc-row fc-seg">${(CAMS[a.type] ?? CAMS.mini4pro).map(([k, l], i) => html`<button class="btn sm ${i === 0 ? 'on' : ''}" data-cam="${k}" data-label="${l}">${l}</button>`)}</div>
           <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-30" disabled></label>
@@ -139,6 +144,8 @@ export function mountFlight() {
     set('land', ctl && flying());
     set('rth', ctl && flying() && sim.phase !== 'rth');
     set('stop', ctl && flying());
+    set('auto', ctl && !['rth', 'landing', 'auto'].includes(sim.phase) && sim.bat > 35);
+    $('#fcArea').disabled = !ctl || sim.phase === 'auto';
     set('photo', ctl); set('record', ctl);
     $('#fcGimIn').disabled = !ctl; $('#fcZoomIn').disabled = !ctl;
     root.querySelectorAll('[data-cam]').forEach((b) => (b.disabled = !ctl));
@@ -163,7 +170,21 @@ export function mountFlight() {
     takeoff() { sim.phase = 'takeoff'; sim.target = 30; log('Take off to 30 m (simulated).'); sync(); },
     land() { sim.phase = 'landing'; log('Landing (simulated).'); sync(); },
     rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land (simulated).'); sync(); },
-    stop() { sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; log('Stop: brake and hover.'); sync(); },
+    stop() { sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
+    auto() {
+      const [w, d] = $('#fcArea').value.split('x').map(Number);
+      const lane = 60; // m between lanes at 60 m altitude: about 70% side overlap for the wide camera
+      const wps = [];
+      for (let i = 0, x = -w / 2; x <= w / 2 + 1; i++, x += lane) wps.push(...(i % 2 ? [[x, 100 + d], [x, 100]] : [[x, 100], [x, 100 + d]]));
+      sim.wps = wps; sim.wpi = 0; sim.target = 60;
+      if (sim.phase === 'ground') sim.autoAfterTakeoff = true;
+      sim.phase = sim.phase === 'ground' ? 'takeoff' : 'auto';
+      const km = wps.reduce((a, p, i) => a + (i ? Math.hypot(p[0] - wps[i - 1][0], p[1] - wps[i - 1][1]) : Math.hypot(p[0], p[1])), 0) / 1000;
+      const min = (km * 1000) / Math.min(vmax, 10) / 60;
+      $('#fcAutoMsg').textContent = `${wps.length / 2} lanes, ${km.toFixed(1)} km, about ${Math.ceil(min)} min. Battery check passed.`;
+      log(`Auto survey planned: ${wps.length / 2} lanes over ${w} × ${d} m, ${km.toFixed(1)} km (simulated).`);
+      sync();
+    },
     photo() { log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
     record() { sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
   };
@@ -227,7 +248,24 @@ export function mountFlight() {
     const manual = inControl() && ['hover', 'flying'].includes(sim.phase);
     const homeDist = Math.hypot(sim.e, sim.n);
     let ve = 0, vn = 0;
-    if (sim.phase === 'takeoff') { sim.vs = 3; if (sim.alt >= sim.target) { sim.phase = 'hover'; log('Hovering at 30 m.'); sync(); } }
+    if (sim.phase === 'takeoff') { sim.vs = 3; if (sim.alt >= sim.target) { if (sim.autoAfterTakeoff) { sim.autoAfterTakeoff = false; sim.phase = 'auto'; log('Starting the auto survey.'); } else { sim.phase = 'hover'; log('Hovering at 30 m.'); } sync(); } }
+    else if (sim.phase === 'auto' && sim.wps) {
+      if (L[1] || R[0] || R[1]) { sim.phase = 'flying'; sim.wps = null; log('Sticks moved: auto survey paused, manual control.'); sync(); }
+      else {
+        sim.vs = sim.alt < 59 ? 3 : sim.alt > 61 ? -2 : 0;
+        const [te, tn] = sim.wps[sim.wpi];
+        const de = te - sim.e, dn = tn - sim.n, dist = Math.hypot(de, dn);
+        if (dist < 4) {
+          sim.wpi += 1;
+          if (sim.wpi % 2 === 0 && sim.wpi < sim.wps.length) { log(`Lane ${sim.wpi / 2} of ${sim.wps.length / 2} done. Photos every 2 s (simulated).`); }
+          if (sim.wpi >= sim.wps.length) { sim.wps = null; sim.phase = 'rth'; log('Survey complete. Returning home.'); sync(); }
+        } else {
+          const sp = Math.min(Math.min(vmax, 10), dist);
+          ve = (de / dist) * sp; vn = (dn / dist) * sp;
+          sim.yaw = (Math.atan2(de, dn) * 180) / Math.PI;
+        }
+      }
+    }
     else if (sim.phase === 'landing') { sim.vs = sim.alt > 10 ? -3 : -1; if (sim.alt <= 0.05) { sim.phase = 'ground'; sim.alt = 0; sim.vs = 0; log('Landed. Motors stopped.'); sync(); } }
     else if (sim.phase === 'rth') {
       if (sim.alt < 59 && homeDist > 3) sim.vs = 4;
@@ -254,7 +292,7 @@ export function mountFlight() {
     if (flying()) {
       sim.t += dt;
       sim.bat = Math.max(0, sim.bat - drain * dt);
-      if (sim.bat < 25 && !['rth', 'landing'].includes(sim.phase) && !sim.lowWarned) { sim.lowWarned = true; sim.phase = 'rth'; log('Battery below 25%: automatic return to home.'); sync(); }
+      if (sim.bat < 25 && !['rth', 'landing'].includes(sim.phase) && !sim.lowWarned) { sim.lowWarned = true; sim.wps = null; sim.phase = 'rth'; log('Battery below 25%: automatic return to home.'); sync(); }
       if (sim.trail.length === 0 || Math.hypot(sim.trail.at(-1)[0] - sim.e, sim.trail.at(-1)[1] - sim.n) > 8) sim.trail.push([sim.e, sim.n]);
       if (sim.trail.length > 300) sim.trail.shift();
     }
@@ -272,7 +310,7 @@ export function mountFlight() {
     $('#fcBat').className = sim.bat < 25 ? 'crit' : sim.bat < 40 ? 'warn' : '';
     const mm = Math.floor(sim.t / 60), ss = Math.floor(sim.t % 60);
     $('#fcTime').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-    $('#fcMode').textContent = { ground: 'On the ground', takeoff: 'Taking off', hover: 'Hovering', flying: 'Flying', rth: 'Returning home', landing: 'Landing' }[sim.phase];
+    $('#fcMode').textContent = { ground: 'On the ground', takeoff: 'Taking off', hover: 'Hovering', flying: 'Flying', rth: 'Returning home', landing: 'Landing', auto: sim.wps ? `Auto survey · lane ${Math.min(Math.floor(sim.wpi / 2) + 1, sim.wps.length / 2)} of ${sim.wps.length / 2}` : 'Auto survey' }[sim.phase];
     const v = $('#fcVideo');
     v.style.transform = `scale(${(sim.zoom * (1 + Math.min(sim.alt, 120) / 1200)).toFixed(3)}) translate(${(-R[0] * 1.5).toFixed(2)}%, ${(R[1] * 1).toFixed(2)}%) rotate(${(-roll / 6).toFixed(2)}deg)`;
     v.style.filter = sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : '';
