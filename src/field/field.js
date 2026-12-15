@@ -706,6 +706,7 @@ let navTask = null;
 
 function render() {
   const s = getState();
+  if (!s) return; // not signed in yet (for example an install prompt fires before sign-in)
   const { view, id } = route();
   const app = $('#app');
   // Keep the navigation screen running across sync updates; only refresh its bar.
