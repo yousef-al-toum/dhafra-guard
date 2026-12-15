@@ -7,12 +7,12 @@ import { html, raw, fmtAgo, fmtTime } from './dom.js';
 import { byId } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { healthOf, STATUS_LABEL } from '../domain/fleet.js';
+import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
 
 const TONE = { ok: 'ok', caution: 'warn', grounded: 'crit' };
 const STATUS_TONE = { READY: 'ok', IN_FLIGHT: 'info', CHARGING: 'info', MAINTENANCE: 'crit', GROUNDED: 'crit' };
 const batTone = (h) => (h < 70 ? 'crit' : h < 80 ? 'warn' : 'ok');
-const isFixedWing = (a) => /fixed-wing/i.test(a.model);
-const MODEL_URL = 'assets/models/drone.glb';
+const kindOf = (a) => (AIRCRAFT_TYPES[a.type] ? a.type : 'mavic3e');
 
 const ICON = {
   battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4"/>',
@@ -32,21 +32,6 @@ const ICON = {
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
 };
 const icon = (n, s = 16) => html`<svg class="fl-i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${raw(ICON[n])}</svg>`;
-
-/** Clean product-style drawing of the fixed-wing VTOL (no 3D model for this class). */
-function vtolArt(size = 'lg') {
-  return raw(`<svg class="fl-vtol ${size}" viewBox="0 0 320 170" aria-hidden="true">
-    <defs><linearGradient id="vb-${size}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE5E0"/></linearGradient></defs>
-    <ellipse cx="160" cy="150" rx="120" ry="9" fill="#0F4433" opacity=".08"/>
-    <path d="M20 80 L300 80 L292 92 L28 92 Z" fill="url(#vb-${size})" stroke="#9FB3A8" stroke-width="1.5"/>
-    <path d="M100 86 h120 M100 86 v-22 M220 86 v-22" stroke="#5F9A82" stroke-width="5" stroke-linecap="round"/>
-    <rect x="132" y="70" width="56" height="30" rx="14" fill="url(#vb-${size})" stroke="#9FB3A8" stroke-width="1.5"/>
-    <path d="M144 70 q16-12 32 0" fill="#155A43" opacity=".85"/>
-    <path d="M160 100 L160 128 M138 128 h44" stroke="#9FB3A8" stroke-width="5" stroke-linecap="round"/>
-    <g fill="#44524B"><rect x="78" y="58" width="44" height="4" rx="2"/><rect x="198" y="58" width="44" height="4" rx="2"/><circle cx="100" cy="64" r="4"/><circle cx="220" cy="64" r="4"/></g>
-    <rect x="62" y="84" width="16" height="4" rx="2" fill="#C49A4A"/><rect x="242" y="84" width="16" height="4" rx="2" fill="#C49A4A"/>
-    <circle cx="160" cy="104" r="6" fill="#16241E"/></svg>`);
-}
 
 const pill = (tone, text) => html`<span class="fl-pill ${tone}"><i></i>${text}</span>`;
 
@@ -157,6 +142,45 @@ function timeline(s, f, selId) {
   </div>`;
 }
 
+/** What this aircraft type carries, how it connects, and the remote control entry. */
+function typeCard(s, user, a, st, h) {
+  const t = AIRCRAFT_TYPES[a.type];
+  if (!t) return '';
+  const link = LINKS[t.link];
+  const pilotOk = can(user, 'PLAN_MISSION', s.roles).ok;
+  const flyable = st === 'READY' && h.state !== 'grounded';
+  const spec = [
+    ['Class', `${t.klass}, ${t.weightG} g`], ['Flight time', `${t.maxFlightMin} min max, plan ${t.sortieMin} min sorties`],
+    ['Wind limit', `${t.maxWindMs} m/s`], ['Heat limit', `${OPERATING_MAX_C} °C operating ceiling`],
+    ['Camera', `${t.rgbMp} MP RGB${t.thermal ? `, thermal ${t.thermal}` : ''}${t.multispectral ? `, multispectral ${t.multispectral}` : ''}`],
+    ['RTK', t.rtk ?? 'Not available'], ['Planning cost', t.costAed ? `AED ${t.costAed.toLocaleString('en-US')}` : 'On request'],
+  ];
+  return html`<section class="fl-card fl-type"><div class="fl-card-h">${icon('chip', 16)}<b>${t.name}</b><span>${t.role}</span></div>
+    <div class="fl-type-grid">
+      <dl class="fl-spec">${spec.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>
+      <div><h4>Sensors</h4><ul class="fl-tlist">${t.sensors.map((x) => html`<li>${x}</li>`)}</ul>
+        <h4>Used for</h4><ul class="fl-tlist">${t.uses.map((x) => html`<li>${x}</li>`)}</ul></div>
+      <div class="fl-link"><h4>Connection</h4><p class="fl-link-name">${link.label}</p><p class="fl-fine">${t.control}</p>
+        <ul class="fl-chips">${link.live.map((x) => html`<li>${x}</li>`)}</ul>
+        <p class="fl-fine"><b>Remote control:</b> ${link.remote}.</p>
+        ${t.link === 'cloud-verify' ? '' : html`<a class="btn sm ${flyable && pilotOk ? 'primary' : ''}" href="#/fleet/${a.id}/control">Open flight console${flyable ? '' : ' (view only)'}</a>`}
+      </div>
+    </div></section>`;
+}
+
+/** The hybrid fleet plan in one table: counts, sortie hours and planning cost. */
+function fleetPlan(f) {
+  const counts = {};
+  for (const a of f.aircraft) counts[a.type] = (counts[a.type] ?? 0) + 1;
+  const rows = Object.entries(counts).map(([k, n]) => ({ t: AIRCRAFT_TYPES[k], n })).filter((r) => r.t);
+  const hours = rows.reduce((x, r) => x + (r.n * 3 * r.t.sortieMin) / 60, 0);
+  return html`<section class="fl-card"><div class="fl-card-h">${icon('route', 16)}<b>Fleet plan</b><span>3 batteries per aircraft, conservative sorties</span></div>
+    <table class="grid fl-plan"><thead><tr><th>Type</th><th>Role</th><th>In this fleet</th><th>Sortie</th><th>Hours before recharge</th><th>Connection</th><th>Planning cost each</th></tr></thead>
+    <tbody>${rows.map(({ t, n }) => html`<tr><td><b>${t.short}</b></td><td>${t.role}</td><td>${n}</td><td>${t.sortieMin} min</td><td>${((n * 3 * t.sortieMin) / 60).toFixed(2)} h</td><td>${LINKS[t.link].label}</td><td>${t.costAed ? `AED ${t.costAed.toLocaleString('en-US')}` : 'On request'}</td></tr>`)}</tbody>
+    <tfoot><tr><td colspan="4"><b>Total</b></td><td><b>${hours.toFixed(2)} h</b></td><td colspan="2">Not continuous coverage: aircraft land to swap and charge.</td></tr></tfoot></table>
+  </section>`;
+}
+
 export function viewFleet(s, user, selId) {
   const f = s.fleet;
   if (!f) return html`<div class="empty"><strong>No fleet data.</strong></div>`;
@@ -190,7 +214,7 @@ export function viewFleet(s, user, selId) {
       <button class="fl-car-btn" data-fl-scroll="-1" aria-label="Scroll left">‹</button>
       <div class="fl-track" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-item ${r === sel ? 'on' : ''}">
         <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Attention' : 'Grounded')}</div>
-        <div class="pic" data-thumb="${isFixedWing(r.a) ? 'vtol' : 'quad'}">${isFixedWing(r.a) ? vtolArt('sm') : ''}<span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
+        <div class="pic" data-thumb="${kindOf(r.a)}"><span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
         <div class="foot"><span>${r.a.role}</span><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}</div>
       <button class="fl-car-btn" data-fl-scroll="1" aria-label="Scroll right">›</button>
     </div>
@@ -200,8 +224,8 @@ export function viewFleet(s, user, selId) {
         <div class="fl-head"><h1><span class="big">${ready}</span> of ${f.aircraft.length} drones ready to fly</h1>
           <p id="fl-wx">${flying ? `${flying} in flight · ` : ''}${f.base}</p></div>
         <div class="fl-stage">
-          <div class="fl-stage-top"><span class="fl-tag">${icon('cube', 15)} ${a.id} · ${isFixedWing(a) ? 'Fixed-wing VTOL' : '3D model, drag to turn'}</span>${pill(STATUS_TONE[st] ?? 'ok', STATUS_LABEL[st] ?? st)}</div>
-          <div class="fl-view" id="fl-view" data-kind="${isFixedWing(a) ? 'vtol' : 'quad'}">${isFixedWing(a) ? vtolArt('lg') : html`<div class="fl-load">Loading 3D model…</div>`}</div>
+          <div class="fl-stage-top"><span class="fl-tag">${icon('cube', 15)} ${a.id} · ${a.model} · drag to turn</span>${pill(STATUS_TONE[st] ?? 'ok', STATUS_LABEL[st] ?? st)}</div>
+          <div class="fl-view" id="fl-view" data-kind="${kindOf(a)}"><div class="fl-load">Loading 3D model…</div></div>
           <div class="fl-stage-bot">
             <div class="fl-zoom"><button data-fl-zoom="-1" aria-label="Zoom out">−</button><button data-fl-zoom="1" aria-label="Zoom in">+</button></div>
             <button class="fl-ghost" data-fl-reset>${icon('undo', 14)} Reset view</button>
@@ -239,6 +263,7 @@ export function viewFleet(s, user, selId) {
       </aside>
     </div>
 
+    ${typeCard(s, user, a, st, h)}
     <div class="fl-two">
       <section class="fl-card"><div class="fl-card-h">${icon('check', 16)}<b>Health overview</b><span>${a.id}</span></div>${healthPanel(perf, h)}</section>
       <section class="fl-card"><div class="fl-card-h">${icon('chip', 16)}<b>Component check</b><span>Top view, front up</span></div>${schematic(f, a, h, st)}</section>
@@ -249,63 +274,31 @@ export function viewFleet(s, user, selId) {
       <section class="fl-card"><div class="fl-card-h">${icon('wrench', 16)}<b>Maintenance log</b><span>Newest first</span></div>
         <ol class="fl-log">${f.log.map((l) => html`<li class="${/ground/i.test(l.text) ? 'bad' : ''}"><span class="dot"></span><div><b>${l.uav}</b> ${l.text}<small>${fmtTime(l.at)} · ${byId(s.users, l.by)?.name ?? ''}</small></div></li>`)}</ol></section>
     </div>
-    <p class="fl-note">Scenario fleet with generic aircraft classes. In a real deployment battery health and hours come from the aircraft flight logs.</p>
+    ${fleetPlan(f)}
+    <p class="fl-note">Scenario fleet based on the founder's hybrid fleet plan (15 Dec 2026). Specifications from the manufacturer pages; costs are planning figures, not quotations. 3D models are our own code-built likenesses, not DJI files. In a real deployment battery health and hours come from the aircraft flight logs.</p>
   </div>`;
 }
 
 // ---------- 3D model viewer ----------
 
-const TURNTABLE = 'assets/media/fleet/drone-turntable';
-const FRAMES = 36;
 let lib = null;
-let stillProbe = null;
-
 function webglOk() {
   try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
-function stillOk() {
-  stillProbe ??= fetch(`${TURNTABLE}/frame-00.webp`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
-  return stillProbe;
-}
-
-/** Pre-rendered 36-frame turntable of the same model: drag to turn, no WebGL needed. */
-async function mountTurntable(view) {
-  if (!(await stillOk())) { view.innerHTML = '<div class="fl-load">3D view needs WebGL in this browser.</div>'; return; }
-  const src = (i) => `${TURNTABLE}/frame-${String(i).padStart(2, '0')}.webp`;
-  view.innerHTML = `<img class="fl-turn" alt="Drone model, drag to turn" draggable="false" src="${src(4)}"><div class="fl-shadow"></div>`;
-  const img = view.querySelector('img');
-  for (let i = 0; i < FRAMES; i++) new Image().src = src(i);
-  let f = 4, auto = true, x0 = null, f0 = 0, zoom = 1;
-  const show = () => { img.src = src(((f % FRAMES) + FRAMES) % FRAMES); img.style.transform = `scale(${zoom})`; };
-  const tick = setInterval(() => { if (!img.isConnected) return clearInterval(tick); if (auto) { f++; show(); } }, 140);
-  img.addEventListener('pointerdown', (e) => { auto = false; x0 = e.clientX; f0 = f; img.setPointerCapture(e.pointerId); });
-  img.addEventListener('pointermove', (e) => { if (x0 === null) return; f = f0 - Math.round((e.clientX - x0) / 12); show(); });
-  img.addEventListener('pointerup', () => { x0 = null; });
-  const stage = view.closest('.fl-stage');
-  const onClick = (e) => {
-    const z = e.target.closest('[data-fl-zoom]');
-    if (z) { zoom = Math.max(0.7, Math.min(1.5, zoom + Number(z.dataset.flZoom) * 0.12)); show(); return; }
-    if (e.target.closest('[data-fl-reset]')) { zoom = 1; f = 4; auto = true; show(); }
-  };
-  stage.addEventListener('click', onClick);
-  active = { stop() { clearInterval(tick); stage.removeEventListener('click', onClick); } };
-}
-let sceneTemplate = null;
 let thumbCache = null;
 let active = null;
 
 async function loadLib() {
   if (lib) return lib;
-  const [THREE, { GLTFLoader }, { OrbitControls }] = await Promise.all([import('three'), import('../../vendor/three/loaders/GLTFLoader.js'), import('../../vendor/three/OrbitControls.js')]);
-  lib = { THREE, GLTFLoader, OrbitControls };
+  const [THREE, { OrbitControls }, models] = await Promise.all([import('three'), import('../../vendor/three/OrbitControls.js'), import('./dronemodels.js')]);
+  lib = { THREE, OrbitControls, ...models };
   return lib;
 }
 
-async function loadModel() {
-  if (sceneTemplate) return sceneTemplate;
-  const { GLTFLoader } = await loadLib();
-  sceneTemplate = await new Promise((res, rej) => new GLTFLoader().load(MODEL_URL, (g) => res(g.scene), undefined, rej));
-  return sceneTemplate;
+/** Code-built model of this aircraft type (see dronemodels.js). */
+async function loadModel(kind) {
+  const { THREE, buildDrone } = await loadLib();
+  return buildDrone(THREE, kind);
 }
 
 function buildScene(THREE, model, w, h) {
@@ -335,19 +328,20 @@ function makeRenderer(THREE, w, h, canvas) {
   return r;
 }
 
-/** One static render of the model, reused for every quad thumbnail in the list. */
-async function thumbnail() {
-  if (thumbCache) return thumbCache;
+/** One static render per aircraft type, reused for the thumbnails in the list. */
+async function thumbnail(kind) {
+  thumbCache ??= {};
+  if (thumbCache[kind]) return thumbCache[kind];
   const { THREE } = await loadLib();
-  const model = await loadModel();
+  const model = await loadModel(kind);
   const w = 520, h = 300;
   const r = makeRenderer(THREE, w, h);
   const { scene, cam } = buildScene(THREE, model, w, h);
   cam.position.set(2.0, 0.95, 2.6); cam.lookAt(0, -0.05, 0);
   r.render(scene, cam);
-  thumbCache = r.domElement.toDataURL('image/png');
+  thumbCache[kind] = r.domElement.toDataURL('image/png');
   r.dispose();
-  return thumbCache;
+  return thumbCache[kind];
 }
 
 /** Called after the fleet view mounts. */
@@ -366,20 +360,23 @@ export async function mountFleet() {
     if (p) { p.dataset.base ??= p.textContent; p.textContent = `${p.dataset.base} · wind ${w} m/s, gusts ${g} m/s${d.live ? '' : ' (replayed station)'}`; }
   }).catch(() => {});
   const hasGL = webglOk();
-  try {
-    const url = (await stillOk()) ? `${TURNTABLE}/frame-04.webp` : hasGL ? await thumbnail() : null;
-    if (!url) throw new Error('no thumbnail');
-    for (const el of document.querySelectorAll('.fl-item .pic[data-thumb="quad"]')) if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', `<img alt="" src="${url}">`);
-  } catch { /* thumbnails stay empty; the list still works */ }
+  if (hasGL) {
+    for (const el of document.querySelectorAll('.fl-item .pic[data-thumb]')) {
+      try {
+        const url = await thumbnail(el.dataset.thumb);
+        if (el.isConnected && !el.querySelector('img')) el.insertAdjacentHTML('afterbegin', `<img alt="" src="${url}">`);
+      } catch { /* thumbnails stay empty; the list still works */ }
+    }
+  }
   const track = document.querySelector('.fl-track');
   const on = track?.querySelector('.fl-item.on');
   if (on) track.scrollLeft = on.offsetLeft - track.offsetLeft - (track.clientWidth - on.offsetWidth) / 2;
   for (const b of document.querySelectorAll('[data-fl-scroll]')) b.onclick = () => track.scrollBy({ left: Number(b.dataset.flScroll) * track.clientWidth * 0.8, behavior: 'smooth' });
-  if (view.dataset.kind !== 'quad' || !view.isConnected) return;
-  if (!hasGL) { mountTurntable(view); return; }
-  const { THREE, OrbitControls } = await loadLib();
+  if (!view.isConnected) return;
+  if (!hasGL) { view.innerHTML = '<div class="fl-load">The 3D view needs WebGL in this browser. The specifications below still apply.</div>'; return; }
+  const { THREE, OrbitControls, spinProps } = await loadLib();
   let model;
-  try { model = await loadModel(); } catch { view.innerHTML = '<div class="fl-load">3D model unavailable.</div>'; return; }
+  try { model = await loadModel(view.dataset.kind); } catch { view.innerHTML = '<div class="fl-load">3D model unavailable.</div>'; return; }
   if (!view.isConnected) return;
   view.innerHTML = '<canvas aria-label="3D model of the drone. Drag to turn."></canvas><div class="fl-shadow"></div>';
   const canvas = view.querySelector('canvas');
@@ -388,9 +385,13 @@ export async function mountFleet() {
   const ctl = new OrbitControls(cam, canvas);
   Object.assign(ctl, { enableDamping: true, enablePan: false, enableZoom: false, autoRotate: true, autoRotateSpeed: 1.6, minPolarAngle: 0.35, maxPolarAngle: 1.45 });
   const home = cam.position.clone();
-  let dist = 1, raf = 0, stopped = false;
+  let dist = 1, raf = 0, stopped = false, last = performance.now();
+  const spinning = view.closest('.fl-stage')?.querySelector('.fl-pill.info') != null; // props turn only when the aircraft is in flight
   const loop = () => {
     if (stopped || !canvas.isConnected) { r.dispose(); return; }
+    const now = performance.now();
+    if (spinning) spinProps(scene, (now - last) / 1000);
+    last = now;
     ctl.update(); r.render(scene, cam); raf = requestAnimationFrame(loop);
   };
   loop();

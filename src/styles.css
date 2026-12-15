@@ -1323,3 +1323,18 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .skip-link:focus { top: 12px; }
 @media (max-width: 1280px) { .dg-signed-pre { display: none; } }
 @media (max-width: 1100px) { .dg-signed-role { display: none; } }
+
+/* fleet: aircraft type card and fleet plan */
+.fl-type-grid { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; gap: 22px; padding: 4px 2px 2px; }
+.fl-spec { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 13.5px; }
+.fl-spec dt { color: var(--ink-3); } .fl-spec dd { margin: 0; color: var(--ink); font-weight: 550; }
+.fl-type h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.fl-tlist { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.fl-tlist li { padding-left: 14px; position: relative; } .fl-tlist li::before { content: ''; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--dg-green-400); }
+.fl-link { background: var(--surface-2, #faf8f3); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.fl-link-name { margin: 0 0 4px; font-weight: 650; }
+.fl-link .fl-fine { margin: 6px 0 10px; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.fl-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.fl-chips li { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--dg-green-100); color: var(--dg-green-800); }
+.fl-plan tfoot td { border-top: 1px solid var(--line); }
+@media (max-width: 1100px) { .fl-type-grid { grid-template-columns: 1fr; } }
