@@ -295,10 +295,10 @@ async function loadLib() {
   return lib;
 }
 
-/** Code-built model of this aircraft type (see dronemodels.js). */
+/** DJI model of this aircraft type, or the code-built fallback (see dronemodels.js). */
 async function loadModel(kind) {
-  const { THREE, buildDrone } = await loadLib();
-  return buildDrone(THREE, kind);
+  const { THREE, loadDrone } = await loadLib();
+  return loadDrone(THREE, kind);
 }
 
 function buildScene(THREE, model, w, h) {

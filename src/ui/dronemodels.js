@@ -160,3 +160,43 @@ function emblemDecal(THREE, bw, bh, bl) {
 export function spinProps(group, dt, rate = 60) {
   group.traverse((o) => { if (o.userData?.prop) o.rotation.y += o.userData.prop * rate * dt; });
 }
+
+// Real aircraft models: DJI's own product-page GLBs (see docs/DATA_PROVENANCE.md and
+// assets/models/dji/NOTICE.md). The Mavic 3E, 3T and 3M share the Mavic 3 airframe, so they
+// use the Mavic 3 model. buildDrone stays as the fallback when a file can't load.
+const GLB = { mavic3e: 'mavic-3', mavic3t: 'mavic-3', mavic3m: 'mavic-3', mini4pro: 'mini-4-pro', mini3: 'mini-3' };
+const FIT = { 'mavic-3': { span: 0.40, yaw: 0 }, 'mini-4-pro': { span: 0.32, yaw: Math.PI }, 'mini-3': { span: 0.30, yaw: Math.PI } };
+const scenes = new Map();
+let loader = null;
+
+/** Loads the real model for an aircraft type, in metres with the nose on +z. Falls back to buildDrone. */
+export async function loadDrone(THREE, key = 'mavic3e') {
+  const file = GLB[key];
+  if (!file || typeof document === 'undefined') return buildDrone(THREE, key);
+  try {
+    if (!loader) {
+      const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('../../vendor/three/loaders/GLTFLoader.js'), import('../../vendor/three/loaders/DRACOLoader.js')]);
+      loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('vendor/three/libs/draco/'));
+    }
+    if (!scenes.has(file)) scenes.set(file, loader.loadAsync(`assets/models/dji/${file}.glb`).then((g) => g.scene));
+    const src = (await scenes.get(file)).clone(true);
+    const fit = FIT[file];
+    const box = new THREE.Box3().setFromObject(src);
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    const k = fit.span / Math.max(size.x, size.z);
+    src.scale.multiplyScalar(k);
+    src.position.sub(centre.multiplyScalar(k));
+    const g = new THREE.Group();
+    g.name = `drone-${key}`;
+    const yaw = new THREE.Group();
+    yaw.rotation.y = fit.yaw;
+    yaw.add(src);
+    g.add(yaw);
+    g.userData.real = true;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return g;
+  } catch (e) {
+    console.warn('Drone model fallback', key, e);
+    return buildDrone(THREE, key);
+  }
+}

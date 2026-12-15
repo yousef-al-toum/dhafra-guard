@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { ZONE_SHAPES } from './zones.js';
 import { toLocal, VEX } from './geo.js';
-import { buildDrone, spinProps } from '../ui/dronemodels.js';
+import { loadDrone, spinProps } from '../ui/dronemodels.js';
 
 const SPAN = 38; // rotor-to-rotor span in scene units
 const SPEED = 55; // scene units per second along the path
@@ -48,9 +48,9 @@ export function orbits(centreLonLat, { loops = 4, r0 = 110, r1 = 290, steps = 48
   return pts;
 }
 
-/** Code-built model of the aircraft type (DJI Mavic 3E by default); see src/ui/dronemodels.js. */
+/** DJI model of the aircraft type (Mavic 3 airframe by default); see src/ui/dronemodels.js. */
 export function loadDroneModel(type = 'mavic3e') {
-  return Promise.resolve(buildDrone(THREE, type));
+  return loadDrone(THREE, type);
 }
 
 /**
