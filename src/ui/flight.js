@@ -8,6 +8,7 @@ import { html, raw, esc } from './dom.js';
 import { can } from '../domain/permissions.js';
 import { healthOf } from '../domain/fleet.js';
 import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
+import { createFlightWorld } from './flightworld.js';
 
 const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
@@ -43,7 +44,8 @@ export function viewFlight(s, user, uavId) {
     ${viewOnly ? html`<p class="fc-note warn">${viewOnly}</p>` : ''}
     <div class="fc-grid">
       <section class="fc-feed" aria-label="Camera view">
-        <video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video>
+        <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
+        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><figcaption>Camera · live view</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
           <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
@@ -53,6 +55,27 @@ export function viewFlight(s, user, uavId) {
           <div class="fc-cam" id="fcCamLbl">${CAMS[a.type]?.[0]?.[1] ?? 'Wide'}</div>
         </div>
       </section>
+      <div class="fc-rc" aria-label="Remote controller (simulated)">
+        <div class="fc-rc-body">
+          <div class="fc-rc-well">
+        <div class="fc-stick" data-stick="left" aria-label="Left stick: climb, descend and turn"><i></i><span>Climb / turn<br><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd></span></div>
+          </div>
+          <div class="fc-rc-mid">
+            <div class="fc-rc-btns">
+              <button type="button" class="fc-rc-b" data-fc="takeoff" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>Take off</span></button>
+              <button type="button" class="fc-rc-b" data-fc="land" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Land</span></button>
+              <button type="button" class="fc-rc-b" data-fc="rth" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg><span>Home</span></button>
+              <button type="button" class="fc-rc-b warn" data-fc="stop" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><span>Pause</span></button>
+              <button type="button" class="fc-rc-b" data-fc="photo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7"/></svg><span>Photo</span></button>
+              <button type="button" class="fc-rc-b rec" data-fc="record" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8a4 4 0 1 0 0 8"/></svg><span>Rec</span></button>
+            </div>
+            <p class="fc-rc-note">Simulated remote · drag the sticks or use the keys</p>
+          </div>
+          <div class="fc-rc-well">
+        <div class="fc-stick" data-stick="right" aria-label="Right stick: forward, back and sideways"><i></i><span>Move<br><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></div>
+          </div>
+        </div>
+      </div>
 
       <aside class="fc-side-panel">
         <div class="fc-card"><h3>Control</h3>
@@ -96,9 +119,7 @@ export function viewFlight(s, user, uavId) {
     </div>
 
     <div class="fc-sticks">
-      <div class="fc-stick" data-stick="left" aria-label="Left stick: climb, descend and turn"><i></i><span>Climb / turn<br><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd></span></div>
       <div class="fc-log"><h3>Session log</h3><ol id="fcLog"><li>Console opened. ${esc(t.control)}.</li></ol></div>
-      <div class="fc-stick" data-stick="right" aria-label="Right stick: forward, back and sideways"><i></i><span>Move<br><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></span></div>
     </div>
     <p class="fl-note">Simulated aircraft and video. ${cloud
       ? 'Live use would send stick and camera commands through DJI Cloud API remote control to DJI Pilot 2 on the pilot’s controller, only after the pilot approves, and stop the moment the pilot takes over.'
@@ -135,7 +156,7 @@ export function mountFlight() {
 
   function sync() {
     const ctl = inControl();
-    const set = (k, on) => { const b = root.querySelector(`[data-fc="${k}"]`); if (b) b.disabled = !on; };
+    const set = (k, on) => root.querySelectorAll(`[data-fc="${k}"]`).forEach((b) => { b.disabled = !on; });
     set('request', !viewOnly && sim.auth === 'mirror');
     set('preview', !viewOnly && sim.auth === 'mirror');
     set('release', ctl);
@@ -236,11 +257,22 @@ export function mountFlight() {
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKey);
 
+  // Demo start: a ready aircraft opens already in control and lifting to a hover, so the sticks work at once.
+  if (!viewOnly) {
+    sim.auth = cloud ? 'granted' : 'preview';
+    log(cloud ? 'Demo start: the pilot approved control in DJI Pilot 2 (simulated). Heartbeat every second.' : 'Demo start: app preview running (simulated).');
+    sim.phase = 'takeoff'; sim.target = 30;
+    log('Take off to 30 m (simulated). Use the sticks or W A S D and the arrow keys.');
+    sync();
+  }
+
+  let world = null;
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => console.warn('3D flight view unavailable', err));
   let last = performance.now(), raf = 0, stopped = false;
   const fmt = (n, d = 1) => n.toFixed(d);
   function step(now) {
     if (stopped || !root.isConnected) { stop(); return; }
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.25, (now - last) / 1000); // real time even on slow devices
     last = now;
     const kb = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0);
     const L = [stick.left[0] || kb('d', 'a'), stick.left[1] || kb('w', 's')];
@@ -321,10 +353,12 @@ export function mountFlight() {
       const [x, y] = pad.dataset.stick === 'left' ? L : R;
       pad._knob.style.transform = `translate(${(x * 38).toFixed(1)}px, ${(-y * 38).toFixed(1)}px)`;
     }
+    world?.update(sim, dt, { pitch: R[1], roll: R[0] });
     raf = requestAnimationFrame(step);
   }
   function stop() {
     stopped = true;
+    world?.dispose();
     cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keyup', onKey);

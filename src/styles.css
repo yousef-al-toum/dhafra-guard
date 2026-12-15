@@ -1353,6 +1353,12 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .fc-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--dg-warn-bg); color: var(--ink); font-size: 13.5px; }
 .fc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
 .fc-feed { position: relative; border-radius: 18px; overflow: hidden; background: #0B1210; aspect-ratio: 16 / 9; min-height: 300px; }
+.fc-world { position: absolute; inset: 0; background: #a9cfe0; }
+.fc-world canvas { display: block; width: 100%; height: 100%; }
+.fc-pip { position: absolute; z-index: 2; top: 36px; right: 12px; width: 31%; aspect-ratio: 16 / 9; margin: 0; overflow: hidden; border-radius: 12px; border: 2px solid rgba(255,255,255,.85); box-shadow: 0 10px 24px rgba(0,0,0,.35); background: #0B1210; }
+.fc-pip figcaption { position: absolute; left: 8px; bottom: 6px; font: 600 10.5px var(--font-mono, monospace); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.fc-feed .fc-cam { left: auto; right: 20px; top: 44px; z-index: 3; }
+.fc-hud { z-index: 1; }
 .fc-feed video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; transition: filter .4s; }
 .fc-feed video[data-cam="ir"] { filter: grayscale(1) contrast(1.5) brightness(1.1) sepia(.6) hue-rotate(-30deg) saturate(3) !important; }
 .fc-feed video[data-cam="ndvi"] { filter: hue-rotate(80deg) saturate(2.2) contrast(1.2) !important; }
@@ -1384,7 +1390,42 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .fc-radar .home circle { fill: var(--dg-amber-500); } .fc-radar .home text { font-size: 9px; text-anchor: middle; fill: var(--ink-2); }
 .fc-radar #fcAc path { fill: var(--dg-green-800); stroke: #fff; stroke-width: 1.2; } .fc-radar polyline { fill: none; stroke: var(--dg-green-600); stroke-width: 1.5; opacity: .7; }
 .fc-fine { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; line-height: 1.45; }
-.fc-sticks { display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px; gap: 16px; align-items: center; }
+.fc-sticks { display: grid; grid-template-columns: 1fr; margin-top: 16px; }
+.fc-sticks .fc-log { height: 150px; }
+/* Simulated remote controller under the camera feed */
+.fc-grid > .fc-feed { grid-column: 1; grid-row: 1; }
+.fc-grid { grid-template-rows: auto 1fr; }
+.fc-grid > .fc-feed { align-self: start; }
+.fc-grid > .fc-rc { grid-column: 1; grid-row: 2; align-self: start; }
+.fc-grid > .fc-side-panel { grid-column: 2; grid-row: 1 / span 2; }
+.fc-rc { position: relative; padding-top: 6px; }
+.fc-rc-body { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; align-items: center; gap: 12px; padding: 20px 30px 30px;
+  border-radius: 34px 34px 64px 64px; background: linear-gradient(180deg, #41464b 0%, #2a2e32 45%, #1b1e21 100%);
+  box-shadow: 0 26px 40px -24px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -3px 8px rgba(0,0,0,.45); }
+.fc-rc-body::before, .fc-rc-body::after { content: ''; position: absolute; top: -12px; width: 46px; height: 16px; border-radius: 8px 8px 3px 3px; background: linear-gradient(#3b4045, #23272a); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.fc-rc-body::before { left: 44px; } .fc-rc-body::after { right: 44px; }
+.fc-rc-well { display: grid; place-items: center; }
+.fc-rc .fc-stick { width: 122px; height: 122px; opacity: .6; border: 0;
+  background: radial-gradient(circle at 50% 50%, #111315 0 36%, #1d2124 37% 60%, #15181a 61%);
+  box-shadow: inset 0 6px 14px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.1); }
+.fc.live .fc-rc .fc-stick { opacity: 1; }
+.fc-rc .fc-stick i { width: 46px; height: 46px; background: radial-gradient(circle at 38% 32%, #6a7077, #2b2f33 55%, #0f1113);
+  box-shadow: 0 8px 14px rgba(0,0,0,.65), inset 0 -2px 4px rgba(0,0,0,.6), 0 0 0 3px #24282b; }
+.fc-rc .fc-stick span { bottom: -26px; color: rgba(255,255,255,.62); font-size: 10.5px; }
+.fc-rc .fc-stick span br { display: none; }
+.fc-rc .fc-stick kbd { background: #2b2f33; border-color: #4a5056; color: #dfe4e1; }
+.fc-rc-mid { display: grid; justify-items: center; gap: 10px; }
+.fc-rc-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; }
+.fc-rc-b { display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; color: rgba(255,255,255,.75); font: 600 10.5px var(--font-ui, sans-serif); }
+.fc-rc-b svg { width: 40px; height: 40px; padding: 10px; box-sizing: border-box; border-radius: 50%; fill: none; stroke: #e9eeeb; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  background: radial-gradient(circle at 40% 30%, #4b5157, #26292c 70%); box-shadow: 0 4px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .08s; }
+.fc-rc-b:active:not(:disabled) svg { transform: translateY(1px); box-shadow: 0 1px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1); }
+.fc-rc-b:disabled { cursor: not-allowed; opacity: .38; }
+.fc-rc-b.warn svg { stroke: #ffb4a8; } .fc-rc-b.rec svg path { fill: #ff5a4f; stroke: none; }
+.fc-rc-b:focus-visible svg { outline: 2px solid #9fe0c2; outline-offset: 2px; }
+.fc-rc-note { margin: 0; font-size: 11px; color: rgba(255,255,255,.5); letter-spacing: .02em; }
+@media (max-width: 1100px) { .fc-grid { grid-template-rows: auto; } .fc-grid > .fc-side-panel { grid-column: 1; grid-row: 3; } }
+@media (max-width: 620px) { .fc-rc-body { grid-template-columns: 1fr 1fr; padding: 18px 16px 30px; } .fc-rc-mid { grid-column: 1 / -1; grid-row: 1; } }
 .fc-stick { position: relative; width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, var(--surface) 0 30%, var(--surface-2, #f3f1ea) 31%); border: 1px solid var(--line-2); touch-action: none; display: grid; place-items: center; opacity: .55; cursor: not-allowed; }
 .fc.live .fc-stick { opacity: 1; cursor: grab; }
 .fc-stick i { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(#2a3a33, #12201a); box-shadow: 0 6px 14px rgba(0,0,0,.3); transition: transform .08s; }
