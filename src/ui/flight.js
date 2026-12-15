@@ -30,7 +30,7 @@ export function viewFlight(s, user, uavId) {
   const h = healthOf(s.fleet, a);
   const role = can(user, 'PLAN_MISSION', s.roles);
   const flyable = a.status === 'READY' && h.state !== 'grounded';
-  const viewOnly = !role.ok ? 'Your role can watch this console but not request control.' : !flyable ? `${a.id} is not ready to fly (${h.reasons[0] ?? a.status.toLowerCase()}).` : '';
+  const viewOnly = !role.ok ? 'Your role can watch this console but not request control.' : !flyable ? `${a.id} is not ready to fly: ${(h.reasons[0] ?? a.status.toLowerCase()).replace(/\.$/, '')}.` : '';
   const cloud = t.link === 'cloud';
   const best = h.packs.length ? Math.max(...h.packs.map((b) => b.health)) : 0;
   return html`<div class="fc" id="fc" data-uav="${a.id}" data-type="${a.type}" data-cloud="${cloud ? 1 : 0}" data-viewonly="${viewOnly ? 1 : 0}" data-battery="${best}" data-speed="${SPEED[a.type] ?? 12}" data-flight="${t.maxFlightMin}">
