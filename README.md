@@ -19,7 +19,7 @@
 
 <p align="center"><img src="docs/screenshots/tour.gif" alt="Tour: overview, aerial operations, drone fleet, flight console, coastal twin" width="880"></p>
 
-> **Prototype on scenario data.** Everything runs on a simulated scenario set on real Al Mirfa coordinates. Cases, crews and sensor records are invented; aerial imagery is AI-generated and disclosed in the app footer and Sources page. Maps, satellite imagery and weather are real open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Drone control is a labelled simulation: nothing in this repo sends a command to an aircraft.
+> **A working MVP, running on test data.** The demo uses a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps, Sentinel-2 satellite imagery and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, and the aerial scenes are AI-generated test imagery, labelled as such in the app. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors; the rules, roles and audit trail stay the same. The flight console follows DJI's remote-control flow and stays in simulation mode until it is connected to an operator's aircraft.
 
 ---
 
