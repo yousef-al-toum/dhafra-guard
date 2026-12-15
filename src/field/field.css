@@ -558,3 +558,45 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 @media (max-width: 360px) { .fx-row2 { grid-template-columns: 1fr; } }
 .fx-locate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); }
 .fx-locate .fx-btn { min-height: 44px; width: auto; }
+
+/* Report in three quick steps (field test feedback: fewer buttons, clearer choices) */
+.fx-wiz section { display: grid; gap: 16px; }
+.fx-wiz section[hidden] { display: none; }
+.fx-wiz section > label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; color: var(--dg-green-800); }
+.fx-wiz-h { margin: 0; font: 600 20px/1.2 var(--font-display); color: var(--ink); }
+.fx-cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.fx-cat-tile { position: relative; cursor: pointer; }
+.fx-wiz .fx-cat-tile input, .fx-wiz .fx-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; border: 0; }
+.fx-cat-tile span { display: grid; justify-items: center; gap: 10px; padding: 20px 10px 16px; border-radius: 18px; border: 1.5px solid rgba(15,68,51,.14); background: #fff; transition: transform .08s, border-color .15s; }
+.fx-cat-tile svg { width: 40px; height: 40px; padding: 10px; border-radius: 14px; background: var(--dg-green-100, #e3efe8); color: var(--dg-green-800); box-sizing: content-box; }
+.fx-cat-tile b { font-size: 15px; color: var(--ink); }
+.fx-cat-tile:active span { transform: scale(.97); }
+.fx-cat-tile input:checked + span { border-color: var(--dg-green-700); }
+.fx-cat-tile input:focus-visible + span { outline: 3px solid rgba(29,115,84,.35); outline-offset: 2px; }
+.fx-cat-tile[data-pick-cat="hazard"] svg, .fx-cat-tile[data-pick-cat="oil_sheen"] svg { background: #fbefd5; color: #8a5a00; }
+.fx-cat-tile[data-pick-cat="wildlife"] svg { background: #e1eff4; color: #00526e; }
+.fx-wiz-picked { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: var(--dg-green-100, #e3efe8); font-weight: 600; color: var(--dg-green-800); }
+.fx-link { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 14px; color: var(--dg-green-700); text-decoration: underline; cursor: pointer; }
+.fx-seg { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fx-seg legend { font-weight: 600; font-size: 14px; color: var(--dg-green-800); margin-bottom: 6px; padding: 0; }
+.fx-seg label { position: relative; }
+.fx-seg span { display: grid; place-items: center; min-height: 48px; padding: 8px; border-radius: 12px; border: 1.5px solid rgba(15,68,51,.16); background: #fff; font-size: 13.5px; font-weight: 600; text-align: center; color: var(--ink); }
+.fx-seg input:checked + span { background: var(--dg-green-800); border-color: var(--dg-green-800); color: #fff; }
+.fx-seg input:focus-visible + span { outline: 3px solid rgba(29,115,84,.35); outline-offset: 2px; }
+.fx-file-big { min-height: 72px; }
+.fx-where { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; background: var(--dg-green-100, #e3efe8); color: var(--dg-green-800); }
+.fx-where .fx-ic { width: 26px; height: 26px; }
+.fx-where > span { display: grid; gap: 2px; } .fx-where b { font-size: 16px; color: var(--ink); } .fx-where span span { font-size: 12.5px; color: var(--ink-3); }
+.fx-more { border-radius: 12px; border: 1px solid rgba(15,68,51,.12); padding: 0 14px; background: #fff; }
+.fx-more summary { cursor: pointer; padding: 13px 0; font-weight: 600; font-size: 14px; color: var(--dg-green-800); }
+.fx-more[open] { padding-bottom: 14px; }
+.fx-more label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.fx-sr-label { font-size: 0 !important; gap: 0 !important; }
+.fx-file-big { position: relative; cursor: pointer; } .fx-file-big input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; } .fx-file-big:focus-within { outline: 3px solid rgba(29,115,84,.35); outline-offset: 2px; }
+
+.fx-next-go { margin-top: 12px; width: 100%; }
+.fx-loc .loc-coords, .fx-loc .loc-meta, .fx-loc .loc-actions .btn:not(.primary) { display: none; }
+.fx-fold > summary { list-style: none; cursor: pointer; margin: 0; }
+.fx-fold > summary::-webkit-details-marker { display: none; }
+.fx-fold > summary h3::after { content: ' \25BE'; color: var(--ink-3); font-size: 12px; }
+.fx-fold[open] > summary { margin-bottom: 12px; }

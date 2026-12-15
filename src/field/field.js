@@ -214,13 +214,8 @@ function viewHome(s) {
   const crew = byId(s.crews, user.crewId);
   const mine = s.tasks.filter((t) => t.crewId === user.crewId);
   const active = mine.filter((t) => t.status !== 'completed');
-  const onSite = mine.filter((t) => ['arrived', 'in_progress'].includes(t.status));
-  const awaiting = mine.filter((t) => t.status === 'completed' && byId(s.cases, t.caseId)?.status === 'AWAITING_VERIFICATION');
-  const closed = mine.filter((t) => byId(s.cases, t.caseId)?.status === 'CLOSED');
   const next = [...active].sort((a, b) => TASK_STATUSES.indexOf(b.status) - TASK_STATUSES.indexOf(a.status))[0];
   const members = crew?.members ?? s.users.filter((u) => u.crewId === user.crewId);
-  const crewCases = new Set(mine.map((t) => t.caseId));
-  const recent = s.activity.filter((e) => crewCases.has(e.entity)).slice(-3).reverse();
 
   const tile = (href, ic, label, sub, badge, tone = '') => html`<a class="fx-tile ${tone}" href="${href}">
       <span class="fx-tile-ic">${icon(ic)}</span>${badge ? html`<span class="fx-badge">${badge}</span>` : ''}
@@ -238,30 +233,17 @@ function viewHome(s) {
     </section>
 
     <section class="fx-card fx-today" aria-labelledby="todayH">
-      <div class="fx-card-head"><h3 id="todayH">Today</h3><a href="#/tasks">All tasks ${icon('chev', 'sm')}</a></div>
-      <dl class="fx-stats">
-        <div><dt>Open</dt><dd>${active.length}</dd></div>
-        <div><dt>On site</dt><dd>${onSite.length}</dd></div>
-        <div><dt>Awaiting check</dt><dd>${awaiting.length}</dd></div>
-        <div><dt>Verified</dt><dd>${closed.length}</dd></div>
-      </dl>
+      <div class="fx-card-head"><h3 id="todayH">${next ? 'Your next task' : 'Today'}</h3>${active.length > 1 ? html`<a href="#/tasks">${active.length} open ${icon('chev', 'sm')}</a>` : ''}</div>
       ${next ? nextUp(s, next) : html`<div class="fx-quiet">${icon('check')}<span>No open tasks for your crew. New assignments from the command centre appear here.</span></div>`}
+      ${next ? html`<a class="fx-btn fx-next-go" href="#/task/${next.id}">${next.status === 'assigned' ? 'Open and accept' : 'Continue this task'}</a>` : ''}
     </section>
 
-    <section aria-labelledby="svcH">
-      <h3 class="fx-h" id="svcH">Services</h3>
-      <div class="fx-tiles">
-        ${tile('#/tasks', 'tasks', 'My tasks', active.length ? `${active.length} open` : 'Nothing open', active.length || '', 'navy')}
-        ${tile('#/report', 'report', 'Report an issue', 'Litter, nets, hazards')}
-        ${tile('#/safety', 'shield', 'Safety guidance', 'Before you go on site')}
-        ${tile('#/sync', 'sync', 'Sync status', !navigator.onLine ? 'Offline, saved here' : getSync().mode === 'shared' ? 'Shared with the centre' : getSync().mode === 'offline' ? 'Paused, retrying' : 'Saved on this device')}
-      </div>
-    </section>
+    <div class="fx-tiles">
+      ${tile('#/tasks', 'tasks', 'My tasks', active.length ? `${active.length} open` : 'Nothing open', active.length || '', 'navy')}
+      ${tile('#/report', 'report', 'Report an issue', 'Four taps')}
+    </div>
 
     ${installCard()}
-
-    ${recent.length ? html`<section class="fx-card" aria-labelledby="recH"><div class="fx-card-head"><h3 id="recH">Recent updates</h3></div>
-      <ul class="fx-feed">${recent.map((e) => html`<li><span class="fx-feed-dot"></span><div><b>${e.summary}</b><span>${fmtAgo(e.at)} · ${byId(s.users, e.actorId)?.name ?? 'System'}</span></div></li>`)}</ul></section>` : ''}
   </main>`;
 }
 
@@ -374,15 +356,15 @@ function viewTask(s, id) {
     </dl>
     ${coords ? html`<section class="fx-card fx-loc" aria-labelledby="locH"><div class="fx-card-head"><h3 id="locH">${icon('pin', 'sm')} Go here</h3></div>${raw(locationPanel({ icon: obs.observationType === 'surface_sheen' ? 'oil' : obs.zoneId === 'zn_mirfa_east_flats' ? 'drum' : 'litter', coord: coords, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone.name, mapId: 'fxLocMap' }))}
       ${mineCrew ? html`<a class="fx-btn nav-start" href="#/nav/${t.id}">${icon('pin')} Navigate in the app</a>` : ''}
-      <p class="fx-fine">Search within about ${obs.location.uncertaintyM} m of the pin. The in-app route uses the road network and shows the site area (geofence).</p></section>` : ''}
+      </section>` : ''}
 
     ${t.returnedReason && t.status === 'in_progress' ? html`<div class="fx-alert warn">${icon('alert')}<div><b>Returned by the reviewer</b><span>${t.returnedReason}</span></div></div>` : ''}
 
     ${flags.length ? html`<section class="fx-card fx-safety" aria-labelledby="safeH"><div class="fx-card-head"><h3 id="safeH">${icon('shield', 'sm')} Safety for this site</h3><a href="#/safety">Guidance ${icon('chev', 'sm')}</a></div>
       <ul>${flags.map((f) => html`<li>${icon(f.ic)}<div><b>${f.t}</b><span>${f.d}</span></div></li>`)}</ul></section>` : ''}
 
-    <section class="fx-card" aria-labelledby="progH">
-      <div class="fx-card-head"><h3 id="progH">Progress</h3><span class="fx-step-count">Step ${idx + 1} of ${TASK_STATUSES.length}</span></div>
+    <details class="fx-card fx-fold">
+      <summary class="fx-card-head"><h3>Progress and times</h3><span class="fx-step-count">Step ${idx + 1} of ${TASK_STATUSES.length}</span></summary>
       <ol class="fx-timeline">${TASK_STATUSES.map((st, i) => {
         const state = i < idx ? 'done' : i === idx ? (st === 'completed' ? 'done' : 'now') : 'todo';
         const at = stamp(st);
@@ -391,7 +373,7 @@ function viewTask(s, id) {
           <div><b>${TASK_STATUS_LABEL[st]}</b>${state !== 'todo' && at ? html`<time>${fmtTime(at)}</time>` : ''}
           ${i === idx ? html`<span class="fx-step-hint">${STEP_HINT[st]}</span>` : ''}</div></li>`;
       })}</ol>
-    </section>
+    </details>
 
     <section class="fx-card" aria-labelledby="evH">
       <div class="fx-card-head"><h3 id="evH">Before and after</h3></div>
@@ -437,42 +419,91 @@ function viewTask(s, id) {
 }
 
 /* ---------- Report ---------- */
+// Report in three quick steps: what (one tap), details (dropdown, amount, photo), where and send.
+// Tester feedback: the single long form with many chips felt cluttered.
+const CAT_ICON = {
+  litter: '<path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7"/><path d="M4.5 7h15"/><path d="M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/>',
+  fishing_gear: '<path d="M4 4l16 16M20 4 4 20M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8.5"/>',
+  hazard: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  oil_sheen: '<path d="M12 3.5s6 6.6 6 10.8a6 6 0 0 1-12 0C6 10.1 12 3.5 12 3.5z"/><path d="M9.5 15a2.6 2.6 0 0 0 2.5 2.4"/>',
+  wildlife: '<path d="M4 15c2-4 6-6 10-5l5-3-1.5 5c.5 3-2 6-6.5 6.5L7 19"/><circle cx="15.5" cy="11" r=".6"/>',
+  other: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+};
+const SUBTYPES = {
+  litter: ['Plastic bottles and bags', 'Food packaging', 'Dumped waste pile', 'Other litter'],
+  fishing_gear: ['Tangled fishing net', 'Rope and floats', 'Other fishing gear'],
+  hazard: ['Drum or container', 'Broken glass or sharps', 'Chemical smell or spill'],
+  oil_sheen: ['Oil sheen on the water', 'Tar balls on the sand'],
+  wildlife: ['Injured bird', 'Injured or stranded turtle or dugong', 'Dead animal on the beach'],
+  other: ['Something else on the coast'],
+};
+const SHORT_CAT = { litter: 'Litter', fishing_gear: 'Fishing net', hazard: 'Hazard', oil_sheen: 'Oil sheen', wildlife: 'Animal', other: 'Other' };
+const AMOUNT_PICK = [['few', 'A few items'], ['1-3', '1 to 3 bags'], ['10+', 'A lot']];
+let reportStep = 1;
+let reportLocated = false;
+const subOptions = (cat) => (SUBTYPES[cat] ?? SUBTYPES.other).map((t) => `<option value="${t}">${t}</option>`).join('');
 function viewReport(s) {
+  const step = reportStep;
+  const on = (n) => (n <= step ? 'on' : '');
   return html`${appBar(s, { title: 'Report an issue' })}
   <main class="fx-main">
-    <ol class="fx-steps" aria-label="Report steps"><li class="on"><i>1</i>Describe</li><li class="on"><i>2</i>Locate</li><li class="on"><i>3</i>Send</li></ol>
-    <form id="reportForm" class="fx-card fx-form" novalidate>
-      <fieldset class="fx-cats"><legend>What kind of issue?</legend>${Object.entries(REPORT_CATEGORIES).map(([key, c], i) => html`<label class="fx-cat"><input type="radio" name="category" value="${key}" ${i === 0 ? 'checked' : ''}><span>${c.label}</span></label>`)}</fieldset>
-      <div class="fx-quick" role="group" aria-label="Quick picks: tap to fill in">${QUICK_PICKS.map(([cat, text]) => html`<button type="button" class="fx-chip" data-quick="${text}" data-cat="${cat}">${text}</button>`)}</div>
-      <label>What did you see?<input name="title" required minlength="4" maxlength="160" placeholder="Tap a quick pick or type, e.g. Bottles and bags by the path" autocomplete="off"></label>
-      <div class="fx-row2">
-        <label>How serious?<select name="severity">${SEVERITY.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
-        <label>How much?<select name="amount">${AMOUNT.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
-      </div>
-      <label>When did you see it?<select name="seen">${SEEN.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
-      <div class="fx-locate"><button type="button" class="fx-btn ghost sm" data-locate>${icon('pin')} Locate me</button><span id="locateMsg" aria-live="polite">Finds you and picks the nearest zone.</span></div>
-      <label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label>
-      <label class="fx-file">${icon('camera')}<span><b>Add a photo</b><span>Optional. Stays on this device.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
-      <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
-      <label class="fx-check"><input type="checkbox" name="useGps" checked><span><b>Use this device's location</b><span>Otherwise the zone centre is used.</span></span></label>
-      <label>Notes<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label>
-      <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid photographing people's faces or car plates.</span></span></label>
-      <p class="fx-fine">Your report goes to the coastal reviewer's queue. You get a receipt and can follow it under My reports.</p>
-      <button class="fx-btn" type="submit">Send report</button>
+    <ol class="fx-steps" aria-label="Report steps"><li class="${on(1)}"><i>1</i>What</li><li class="${on(2)}"><i>2</i>Details</li><li class="${on(3)}"><i>3</i>Where</li></ol>
+    <form id="reportForm" class="fx-card fx-form fx-wiz" novalidate>
+      <section data-panel="1" ${raw(step === 1 ? '' : 'hidden')}>
+        <h2 class="fx-wiz-h">What did you see?</h2>
+        <div class="fx-cat-grid" role="radiogroup" aria-label="What did you see?">${Object.keys(REPORT_CATEGORIES).map((key, i) => html`<label class="fx-cat-tile" data-pick-cat="${key}"><input type="radio" name="category" value="${key}" ${raw(i === 0 ? 'checked' : '')}><span>${raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICON[key]}</svg>`)}<b>${SHORT_CAT[key]}</b></span></label>`)}</div>
+      </section>
+      <section data-panel="2" ${raw(step === 2 ? '' : 'hidden')}>
+        <div class="fx-wiz-picked"><span id="pickedCat">${SHORT_CAT.litter}</span><button type="button" class="fx-link" data-step="1">Change</button></div>
+        <label>Which one?<select name="title" id="titleSel">${raw(subOptions('litter'))}</select></label>
+        <fieldset class="fx-seg"><legend>How much?</legend>${AMOUNT_PICK.map(([v, l], i) => html`<label><input type="radio" name="amount" value="${v}" ${raw(i === 0 ? 'checked' : '')}><span>${l}</span></label>`)}</fieldset>
+        <label class="fx-file fx-file-big">${icon('camera')}<span><b>Take a photo</b><span>Optional, but it helps the reviewer.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+        <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
+        <button type="button" class="fx-btn" data-step="3">Next</button>
+      </section>
+      <section data-panel="3" ${raw(step === 3 ? '' : 'hidden')}>
+        <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">Finding your location…</b><span id="locateSub">The nearest zone is picked for you.</span></span></div>
+        <input type="hidden" name="useGps" value="on">
+        <details class="fx-more"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label></details>
+        <details class="fx-more"><summary>Add a note (optional)</summary><label class="fx-sr-label">Note<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label></details>
+        <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid faces and car plates.</span></span></label>
+        <button class="fx-btn" type="submit">Send report</button>
+        <p class="fx-fine">You get a receipt and can follow it under My reports.</p>
+      </section>
     </form>
   </main>`;
 }
+function setReportCategory(cat) {
+  const form = $('#reportForm'); if (!form) return;
+  const r = form.querySelector(`[name=category][value="${cat}"]`); if (r) r.checked = true;
+  const sel = $('#titleSel'); const keep = sel?.value;
+  if (sel) { sel.innerHTML = subOptions(cat); if ([...sel.options].some((o) => o.value === keep)) sel.value = keep; }
+  const pc = $('#pickedCat'); if (pc) pc.textContent = SHORT_CAT[cat] ?? 'Other';
+}
+function goReportStep(n) {
+  reportStep = n;
+  document.querySelectorAll('#reportForm [data-panel]').forEach((p) => { p.hidden = Number(p.dataset.panel) !== n; });
+  document.querySelectorAll('.fx-steps li').forEach((li, i) => li.classList.toggle('on', i < n));
+  window.scrollTo({ top: 0 });
+  if (n === 3 && !reportLocated) locateForReport();
+}
+async function locateForReport() {
+  const msg = $('#locateMsg'), sub = $('#locateSub');
+  if (!msg) return;
+  msg.textContent = 'Finding your location…';
+  const pos = await getPosition();
+  if (!$('#locateMsg')) return;
+  if (!pos) { msg.textContent = 'Location unavailable'; sub.textContent = 'Pick the place under "Not the right place?".'; return; }
+  reportLocated = true;
+  const near = nearestZone(getState(), pos.coordinates);
+  if (near) $('#reportForm').elements.zoneId.value = near.zone.id;
+  msg.textContent = near ? `Near ${near.zone.name}` : 'Location found';
+  sub.textContent = `Accurate to about ${pos.uncertaintyM} m${near ? ` · ${near.m < 1000 ? `${near.m} m` : `${(near.m / 1000).toFixed(1)} km`} from the zone centre` : ''}`;
+}
+const severityFor = (cat, amount) => (['hazard', 'oil_sheen', 'wildlife'].includes(cat) ? 'high' : amount === '10+' ? 'medium' : 'low');
 
-// Field feedback (Tester 2, see docs/TEST_REPORT.md): fewer keystrokes, structured fields.
-const QUICK_PICKS = [
-  ['litter', 'Plastic bottles and bags'], ['litter', 'Food packaging'], ['litter', 'Dumped waste pile'],
-  ['fishing_gear', 'Tangled fishing net'], ['fishing_gear', 'Rope and floats'],
-  ['hazard', 'Drum or container'], ['hazard', 'Broken glass or sharps'],
-  ['oil_sheen', 'Oil sheen on the water'], ['wildlife', 'Injured bird or animal'],
-];
 const SEVERITY = [['low', 'Low: tidy-up'], ['medium', 'Medium: needs a crew'], ['high', 'High: blocks access or harms wildlife'], ['danger', 'Dangerous: keep people away']];
 const AMOUNT = [['unsure', 'Not sure'], ['few', 'A few items'], ['1-3', '1 to 3 bags'], ['3-10', '3 to 10 bags'], ['10+', 'More than 10 bags']];
-const SEEN = [['0', 'Just now'], ['15', 'About 15 minutes ago'], ['60', 'About an hour ago'], ['240', 'Earlier today']];
 const optLabel = (list, v) => list.find(([k]) => k === v)?.[1] ?? '';
 function nearestZone(s, [lon, lat]) {
   let best = null, bestD = Infinity;
@@ -737,12 +768,15 @@ function render() {
   }
   if (draft && $('#reportForm')) {
     for (const [k, v] of draft.entries()) {
+      if (k === 'category') { setReportCategory(v); continue; }
       const el = $(`#reportForm [name="${k}"]`);
-      if (!el || el.type === 'file') continue;
+      if (!el || el.type === 'file' || el.type === 'hidden') continue;
       if (el.type === 'checkbox') el.checked = true;
+      else if (el.type === 'radio') { const r = $(`#reportForm [name="${k}"][value="${v}"]`); if (r) r.checked = true; }
       else el.value = v;
     }
   }
+  if (view === 'report' && reportStep === 3) { reportLocated = false; locateForReport(); }
   const titles = { nav: 'Navigate', receipt: 'Report sent', reports: 'My reports', inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
   document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
 }
@@ -797,27 +831,15 @@ async function onClick(e) {
     reportResult(act({ type: 'ADD_FIELD_EVIDENCE', taskId: demo.dataset.demoAfter, syntheticAfterOf: true }), 'After photo added from the crew phone.');
     return;
   }
-  const qp = t.closest('[data-quick]');
-  if (qp) {
-    const form = $('#reportForm');
-    form.elements.title.value = qp.dataset.quick;
-    const r = form.querySelector(`[name=category][value="${qp.dataset.cat}"]`);
-    if (r) r.checked = true;
-    if (qp.dataset.cat === 'hazard' || qp.dataset.cat === 'oil_sheen') form.elements.severity.value = 'high';
-    form.querySelectorAll('[data-quick]').forEach((b) => b.classList.toggle('on', b === qp));
+  const pick = t.closest('[data-pick-cat]');
+  if (pick) {
+    e.preventDefault();
+    setReportCategory(pick.dataset.pickCat);
+    goReportStep(2);
     return;
   }
-  if (t.closest('[data-locate]')) {
-    const msg = $('#locateMsg');
-    msg.textContent = 'Finding your location…';
-    const pos = await getPosition();
-    if (!pos) { msg.textContent = 'Location unavailable. Pick the zone below.'; return; }
-    const near = nearestZone(getState(), pos.coordinates);
-    if (near) $('#reportForm').elements.zoneId.value = near.zone.id;
-    $('#reportForm').elements.useGps.checked = true;
-    msg.textContent = `Located within ${pos.uncertaintyM} m${near ? ` · nearest zone ${near.zone.name} (${near.m < 1000 ? `${near.m} m` : `${(near.m / 1000).toFixed(1)} km`})` : ''}`;
-    return;
-  }
+  const stepBtn = t.closest('#reportForm [data-step]');
+  if (stepBtn) { goReportStep(Number(stepBtn.dataset.step)); return; }
   const nt = t.closest('[data-note-task]');
   if (nt) {
     const v = await formDialog({ title: 'Field note', fields: [{ name: 'text', label: 'Note', type: 'textarea', min: 3, hint: 'Access, hazards, what you found, anything the reviewer should know.' }], submitLabel: 'Save note' });
@@ -893,8 +915,8 @@ async function onChange(e) {
         reportProposals = props;
         const kinds = [...new Set(props.map((p) => p.label.replace('possible_', '').replace(/_/g, ' ')))].slice(0, 3).join(', ');
         hint.textContent = props.length ? `Spotted ${props.length} object${props.length === 1 ? '' : 's'} that may be litter (${kinds}). A reviewer will check each one.` : 'Nothing stood out automatically. That is fine: a reviewer will look at the photo.';
-        if (props.some((p) => p.label === 'possible_net_fragment')) { const r = $('#reportForm [value=fishing_gear]'); if (r && $('#reportForm [value=litter]')?.checked) r.checked = true; }
-        if (props.some((p) => p.label === 'possible_drum')) { const r = $('#reportForm [value=hazard]'); if (r && $('#reportForm [value=litter]')?.checked) r.checked = true; }
+        if (props.some((p) => p.label === 'possible_net_fragment') && $('#reportForm [value=litter]')?.checked) setReportCategory('fishing_gear');
+        if (props.some((p) => p.label === 'possible_drum') && $('#reportForm [value=litter]')?.checked) setReportCategory('hazard');
       }).catch(() => { hint.textContent = ''; hint.hidden = true; }).finally(() => URL.revokeObjectURL(url));
     }
   }
@@ -905,12 +927,13 @@ async function onSubmit(e) {
   e.preventDefault();
   if (busy) return;
   const f = new FormData(e.target);
-  const structured = `Severity: ${optLabel(SEVERITY, f.get('severity'))}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
+  const severity = severityFor(f.get('category'), f.get('amount'));
+  const structured = `Severity: ${optLabel(SEVERITY, severity)}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
   const freeNote = String(f.get('note') ?? '').trim();
   const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: freeNote ? `${structured} ${freeNote}` : structured, category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
   const ago = Number(f.get('seen') ?? 0);
   if (ago > 0) action.eventTime = new Date(Date.now() - ago * 60e3).toISOString();
-  if (action.title.trim().length < 4) { toast('Say in a few words what you saw (at least 4 characters).', { error: true }); e.target.elements.title?.focus(); return; }
+  if (action.title.trim().length < 4) { toast('Pick what you saw.', { error: true }); goReportStep(2); return; }
   if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
   busy = true;
   try {
@@ -927,7 +950,7 @@ async function onSubmit(e) {
     const r = act(action);
     if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
     reportProposals = null;
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) location.hash = `#/receipt/${r.data.observationId}`;
+    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; location.hash = `#/receipt/${r.data.observationId}`; }
   } catch (err) {
     toast(err.message, { error: true });
   } finally {
