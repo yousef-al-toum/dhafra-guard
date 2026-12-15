@@ -242,15 +242,15 @@ function viewOverview(s) {
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
-        <h1>From a sighting on the shore to a verified clean coast.</h1>
+        <h1>Drones patrol the coast. People confirm, clean and verify.</h1>
         <p>${c.review} detection${c.review === 1 ? '' : 's'} waiting for review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} crew${crewsFree === 1 ? '' : 's'} with capacity.</p>
-        <div class="btn-row"><a class="btn accent" href="#/observations">Review detections</a><a class="btn" href="#/aerial">Aerial operations</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
+        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Review drone detections</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
-      <div class="gal-h"><div><h2>From sighting to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
+      <div class="gal-h"><div><h2>From drone detection to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
       <ol class="flow-row">${[
-        ['eye', 'To review', c.review, 'Detections a person must check', '#/observations', c.review ? 'attn' : ''],
+        ['eye', 'To review', c.review, 'Drone and field detections a person checks', '#/observations', c.review ? 'attn' : ''],
         ['check', 'Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
         ['truck', 'In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
         ['shield', 'To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],

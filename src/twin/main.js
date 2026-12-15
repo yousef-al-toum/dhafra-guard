@@ -492,6 +492,7 @@ async function start() {
     feed.dataset.drone = s.id;
     updateFeedHud();
     $('#tw-feed-close').focus({ preventScroll: true });
+    setFollow(true); // clicking a drone follows it straight away
     dirty = true;
   }
   function showVideo() {
@@ -535,6 +536,7 @@ async function start() {
     if (on === follow) return;
     follow = on;
     followBtn?.setAttribute('aria-pressed', String(on));
+    if (followBtn) followBtn.textContent = on ? 'Stop following' : 'Follow drone';
     if (on) {
       flyer.cancel();
       followFrom = currentView;

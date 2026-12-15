@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>From a sighting on the shore to a verified clean coast.</b><br>
-  An environmental intelligence and response platform for the Al Dhafra coastline.<br>
+  <b>Drones patrol the coast. People confirm, clean and verify.</b><br>
+  A drone-first environmental intelligence and response platform for the Al Dhafra coastline.<br>
   Tatweer Hackathon 2026 · Track 1: Environment
 </p>
 
@@ -24,19 +24,19 @@
 ---
 
 ## The problem
-Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore every week, along a coast that is long, remote and home to mangroves, turtles and dugongs. Today a sighting travels by phone call and photo in a chat group. Nobody can see what is open, who is on it, or whether the beach was really cleaned.
+Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore every week, along a coast that is long, remote and home to mangroves, turtles and dugongs. Today a sighting travels by phone call and photo in a chat group, and most of the coast is only seen when someone happens to drive past. Nobody can see what is open, who is on it, or whether the beach was really cleaned.
 
 ## What Dhafra Guard does
-One shared picture for everyone who acts on the coast, with a person in charge at every step.
+**Drones do the looking; people make the calls.** Scheduled drone patrols fly survey lanes along the shore and flag what they see. A person confirms each finding before anything moves, a crew cleans it, and a drone flies back to check the result.
 
 | | Step | Who | What happens |
 |---|---|---|---|
-| 1 | **Detect** | Drones, patrols, the public | Images arrive with candidate regions (litter, nets, oil sheen). Anyone can report from a phone. |
+| 1 | **Detect** | Drone patrols first, then crews and the public | Survey flights cover the shore lane by lane and send images with candidate regions (litter, nets, oil sheen). Crews and the public add reports from a phone where the drones have not flown. |
 | 2 | **Review** | Coastal reviewer | Accept, relabel or reject each region. Nothing moves without a person. |
 | 3 | **Case** | Reviewer | Accepted evidence becomes a case with an explained priority score: every factor shown with its source. |
 | 4 | **Assign** | Environment controller | Pick a crew from the options table: capacity, distance, shift. |
 | 5 | **Clean** | Field crew | Accept, travel, arrive, clean, add the after photo and quantities, on a phone that works offline. |
-| 6 | **Verify** | Reviewer | Compare before and after evidence, close the case or return it to the field. |
+| 6 | **Verify** | Drone re-check, then reviewer | A drone re-flies the site for the after image. The reviewer compares before and after, then closes the case or returns it to the field. |
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
@@ -73,7 +73,8 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 </table>
 
 ## Highlights
-- **Human in the loop by design.** Detections are proposals. A named person reviews, decides and verifies; the audit log shows who and when.
+- **Drone first.** Patrols cover the coast on a schedule, so finding a problem does not depend on someone walking past. The aerial view, the fleet, the flight console and the twin all start from the drones.
+- **A person signs off each step.** Drone detections are proposals. A named person reviews, decides and verifies; the audit log shows who and when.
 - **Explainable priority.** Each case score lists its factors and where each one came from.
 - **Field-first.** The crew app is an installable PWA that keeps working offline and syncs when the connection returns.
 - **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mini 4 Pro scouts for frequent checks, Mavic 3T and 3M as specialist options, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
