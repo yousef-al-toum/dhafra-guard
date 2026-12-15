@@ -1,0 +1,4 @@
+# Map the app's API paths to the PHP endpoints.
+RewriteEngine On
+RewriteRule ^state$ state.php [L,QSA]
+RewriteRule ^session$ session.php [L,QSA]

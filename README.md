@@ -15,7 +15,7 @@
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
-<p align="center"><b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role</p>
+<p align="center"><b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
 
 <p align="center"><img src="docs/screenshots/tour.gif" alt="Tour: overview, aerial operations, drone fleet, flight console, coastal twin" width="880"></p>
 
@@ -91,6 +91,8 @@ Two people outside the team used the working core. Full write-up: [`docs/TEST_RE
 
 ## Run it in one minute
 Needs Python 3 and a current browser. No install, no build step.
+
+The live demo runs the same app on a PHP host, with [`deploy/php/`](deploy/php/) providing the shared state so phones and laptops work on one copy.
 
 ```bash
 python scripts/serve.py            # then open http://localhost:8080

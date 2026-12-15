@@ -108,7 +108,7 @@ const roleLabel = (role) => fixture.roles[role]?.label ?? role;
 function gate(app, view) {
   const forField = app === 'field';
   const demoUsers = info.mode === 'secure' ? [] : fixture.users.filter((u) => FIELD_ROLES.includes(u.role) === forField);
-  const showForm = info.mode !== 'local';
+  const showForm = info.mode === 'secure' || (info.mode === 'demo' && info.accounts); // no form when there are no accounts to sign in to
   const title = { console: 'Command centre', field: 'Field app', wall: 'Operations wall', twin: 'Coastal twin' }[app];
 
   let body;
