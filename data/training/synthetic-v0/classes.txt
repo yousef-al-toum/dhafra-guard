@@ -1,4 +1,5 @@
 animal
+animal_group
 bag
 bags
 bottles

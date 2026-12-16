@@ -65,7 +65,7 @@ The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the 
 
 **Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa. Rare cases (nets in mangrove roots, sheen at sunset) will be filled with **synthetic training sheets** generated with Magnific and always marked as synthetic, so they are never mistaken for field evidence.
 
-**Synthetic training set v0, in the repo.** Our Magnific-generated aerial stills and the regions marked on them are exported as a YOLO-format training set (`node tools/export-training-set.mjs` writes `data/training/synthetic-v0/`: 13 images, 27 labelled boxes, 15 classes). The manifest marks every image as synthetic. It is used to test the training pipeline before real flight data, never as field evidence.
+**Synthetic training set v0, in the repo.** Our Magnific-generated aerial stills and the regions marked on them are exported as a YOLO-format training set (`node tools/export-training-set.mjs` writes `data/training/synthetic-v0/`: 13 images, 27 labelled boxes, 16 classes; single animals and herds or flocks are separate classes, with head counts). The manifest marks every image as synthetic. It is used to test the training pipeline before real flight data, never as field evidence.
 
 <p align="center"><img src="docs/readme/training-sheet.jpg" alt="Synthetic training set v0: AI-generated aerial stills with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 

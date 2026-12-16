@@ -8,7 +8,12 @@ import { fixture } from '../data/fixtures/al-mirfa.js';
 const OUT = 'data/training/synthetic-v0';
 mkdirSync(`${OUT}/labels`, { recursive: true });
 const assets = fixture.assets.filter((a) => a.src && a.regions?.length);
-const classes = [...new Set(assets.flatMap((a) => a.regions.map((r) => r.kind)))].sort();
+// Wildlife: a box around one animal and a box around a herd or flock are different targets.
+// The sighting records how many animals each box holds; more than one makes it an animal_group.
+const headCount = new Map();
+for (const sg of fixture.sightings ?? []) for (const c of sg.candidates ?? []) headCount.set(`${sg.evidenceAssetId}/${c.regionRef}`, c.count ?? 1);
+const kindOf = (a, r) => (r.kind === 'animal' && (headCount.get(`${a.id}/${r.id}`) ?? 1) > 1 ? 'animal_group' : r.kind);
+const classes = [...new Set(assets.flatMap((a) => a.regions.map((r) => kindOf(a, r))))].sort();
 const clip = (v) => Math.min(1, Math.max(0, v));
 const items = [];
 for (const a of assets) {
@@ -16,10 +21,11 @@ for (const a of assets) {
   const lines = a.regions.map((r) => {
     // Clip boxes that run past the frame edge, keeping YOLO's centre / size form.
     const x0 = clip(r.x - r.w / 2), x1 = clip(r.x + r.w / 2), y0 = clip(r.y - r.h / 2), y1 = clip(r.y + r.h / 2);
-    return [classes.indexOf(r.kind), (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0].map((v, i) => (i ? v.toFixed(4) : v)).join(' ');
+    return [classes.indexOf(kindOf(a, r)), (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0].map((v, i) => (i ? v.toFixed(4) : v)).join(' ');
   });
   writeFileSync(`${OUT}/labels/${stem}.txt`, `${lines.join('\n')}\n`);
-  items.push({ image: a.src, labels: `labels/${stem}.txt`, width: a.width ?? null, height: a.height ?? null, boxes: lines.length, assetClass: a.assetClass ?? null });
+  const counts = a.regions.map((r) => headCount.get(`${a.id}/${r.id}`) ?? null);
+  items.push({ image: a.src, labels: `labels/${stem}.txt`, ...(counts.some((c) => c) ? { animalsPerBox: counts } : {}), width: a.width ?? null, height: a.height ?? null, boxes: lines.length, assetClass: a.assetClass ?? null });
 }
 writeFileSync(`${OUT}/classes.txt`, `${classes.join('\n')}\n`);
 writeFileSync(`${OUT}/manifest.json`, `${JSON.stringify({
