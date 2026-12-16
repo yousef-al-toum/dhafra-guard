@@ -96,7 +96,7 @@ body.field {
 /* report categories: the same icons as the beach poster */
 .fx-cat-tile span { border: .5px solid var(--c-hair); border-radius: 14px; background: #fff; }
 .fx-cat-tile svg, .fx-cat-tile[data-pick-cat="wildlife"] svg { background: var(--c-teal-tint); color: var(--c-teal); border-radius: 12px; }
-.fx-cat-tile[data-pick-cat="oil_sheen"] svg, .fx-cat-tile[data-pick-cat="hazard"] svg { background: rgba(163, 58, 43, .09); color: var(--c-urgent); }
+.fx-cat-tile[data-pick-cat="oil_sheen"] svg, .fx-cat-tile[data-pick-cat="hazard"] svg, .fx-cat-tile[data-pick-cat="wildlife"] svg { background: rgba(163, 58, 43, .09); color: var(--c-urgent); }
 .fx-cat-tile b { font: 600 15px/1.2 var(--font-sys); }
 .fx-cat-tile input:checked + span { border-color: var(--c-teal); box-shadow: inset 0 0 0 1.5px var(--c-teal); background: rgba(0, 101, 136, .035); }
 
@@ -114,7 +114,8 @@ body.field {
 .fx-ref { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--c-page); font-size: 13px; color: var(--c-ink-2); }
 .fx-ref b { font: 600 17px/1 var(--font-sys); font-variant-numeric: tabular-nums; color: var(--c-ink); letter-spacing: .02em; }
 .fx-copy { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--c-teal-tint); color: var(--c-teal); cursor: pointer; }
-.fx-offline { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(185, 154, 80, .14); color: #6B5420; font-size: 13px; }
+.fx-queued { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(185, 154, 80, .14); color: #6B5420; font-size: 13px; }
+.fx-center { justify-self: center; padding: 10px; min-height: 44px; display: inline-flex; align-items: center; }
 .fx-track { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; text-align: left; display: grid; }
 .fx-track li { position: relative; display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding-bottom: 14px; }
 .fx-track li:last-child { padding-bottom: 0; }
@@ -141,3 +142,16 @@ body.field {
 .fx-privacy { grid-template-columns: 1fr; gap: 2px; }
 .fx-privacy b + span + b { margin-top: 8px; }
 .fx-avatar { background: var(--c-teal); color: #fff; }
+
+/* report wizard: teal for choices, green kept for done and verified */
+.fx-wiz-picked { background: var(--c-teal-tint); color: var(--c-teal); border-radius: 12px; }
+.fx-amt legend { color: var(--c-ink); font: 600 15px/1.3 var(--font-sys); }
+.fx-amt span { border: .5px solid rgba(34, 40, 42, .2); border-radius: 10px; font: 600 15px/1.2 var(--font-sys); color: var(--c-ink); }
+.fx-amt input:checked + span { background: var(--c-teal); border-color: var(--c-teal); color: #fff; }
+.fx-photo-first { min-height: 132px; border: 1.5px dashed rgba(0, 101, 136, .45); background: var(--c-teal-tint); border-radius: 14px; color: var(--c-teal); }
+.fx-photo-first b { font: 600 17px/1.3 var(--font-sys); color: var(--c-teal); }
+.fx-photo-first .fx-ic { width: 32px; height: 32px; }
+.fx-btn:disabled { background: rgba(34, 40, 42, .1); color: var(--c-ink-3); cursor: not-allowed; }
+.fx-err { margin: -4px 0 0; color: var(--c-urgent); font-size: 13px; }
+.fx-consent { background: var(--c-page); border-color: var(--c-hair); }
+.fx-consent input:checked { accent-color: var(--c-teal); }

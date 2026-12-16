@@ -174,11 +174,11 @@ function appBar(s, { title = null, back = null } = {}) {
   const unread = notes.filter((n) => !seen.has(n.id)).length;
   return html`<header class="fx-bar">
     <div class="fx-bar-in">${left}
-      <a class="fx-iconbtn fx-bell" href="#/inbox" aria-label="Inbox, ${unread} unread">${icon('bell')}${unread ? html`<b class="fx-bell-n">${unread}</b>` : ''}</a>
+      ${fromPoster(s) ? '' : html`<a class="fx-iconbtn fx-bell" href="#/inbox" aria-label="Inbox, ${unread} unread">${icon('bell')}${unread ? html`<b class="fx-bell-n">${unread}</b>` : ''}</a>
       <a class="fx-crew ${crew?.onShift ? 'on' : ''}" href="#/profile" title="${user?.name ?? ''}">
         <span class="fx-avatar" aria-hidden="true">${initials(user)}</span>
         <span class="fx-crew-txt"><b>${crew ? crew.name.replace(/\s*\(.*\)/, '') : user?.role === 'PUBLIC_REPORTER' ? user.name : 'No crew'}</b><span><i class="fx-dot"></i>${user?.role === 'PUBLIC_REPORTER' ? 'Public reporter' : shift}</span></span>
-      </a>
+      </a>`}
     </div>
     ${navigator.onLine ? '' : html`<div class="fx-offline" role="status">${icon('offline')}<span>Offline: changes are saved on this device</span></div>`}
   </header>`;
@@ -434,14 +434,30 @@ const SUBTYPES = {
   wildlife: ['Injured bird', 'Injured or stranded turtle or dugong', 'Dead animal on the beach'],
   other: ['Something else on the coast'],
 };
-const SHORT_CAT = { litter: 'Litter', fishing_gear: 'Fishing net', hazard: 'Hazard', oil_sheen: 'Oil sheen', wildlife: 'Animal', other: 'Other' };
-const AMOUNT_PICK = [['few', 'A few items'], ['1-3', '1 to 3 bags'], ['10+', 'A lot']];
+// The beach poster's words, in the poster's order, then Hazard and Other.
+const SHORT_CAT = { litter: 'Litter', fishing_gear: 'Lost net', oil_sheen: 'Oil sheen', wildlife: 'Injured animal', hazard: 'Hazard', other: 'Other' };
+const CAT_ORDER = ['litter', 'fishing_gear', 'oil_sheen', 'wildlife', 'hazard', 'other'];
+// Size choices that fit what was seen. Values are the store's amount scale (priority extent).
+const SIZE_PICK = {
+  fishing_gear: [['few', 'Small piece'], ['1-3', 'About an arm\u2019s length'], ['10+', 'Large or heavy']],
+  oil_sheen: [['1-3', 'A patch'], ['10+', 'A long streak']],
+  default: [['few', 'A few items'], ['1-3', '1 to 3 bags'], ['10+', 'A lot']],
+};
+const ALIVE_PICK = [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']];
+function sizeFieldset(cat) {
+  if (!cat) return '';
+  if (cat === 'wildlife') return `<fieldset class="fx-amt"><legend>Is it alive?</legend>${ALIVE_PICK.map(([v, l]) => `<label><input type="radio" name="alive" value="${v}"><span>${l}</span></label>`).join('')}</fieldset>`;
+  const opts = SIZE_PICK[cat] ?? SIZE_PICK.default;
+  return `<fieldset class="fx-amt" style="grid-template-columns:repeat(${opts.length},1fr)"><legend>How big?</legend>${opts.map(([v, l]) => `<label><input type="radio" name="amount" value="${v}"><span>${l}</span></label>`).join('')}</fieldset>`;
+}
 let reportStep = 1;
 let reportLocated = false;
 // Zone from a poster QR code (field.html?at=<zone>): the report already knows where it is.
 const scanZoneId = new URLSearchParams(location.search).get('at');
 // On demo day the code on the big screen adds stage=1.
 const onStage = new URLSearchParams(location.search).get('stage') === '1';
+// A visitor who came from a poster code sees no bell, profile or tabs: just the report.
+const fromPoster = (s) => Boolean(scanZoneId) && isPublic(s);
 const scanZone = (s) => (scanZoneId ? byId(s.zones, scanZoneId) : null);
 if (scanZoneId && !location.hash) history.replaceState(null, '', `${location.pathname}${location.search}#/report`);
 const subOptions = (cat) => (SUBTYPES[cat] ?? SUBTYPES.other).map((t) => `<option value="${t}">${t}</option>`).join('');
@@ -454,22 +470,23 @@ function viewReport(s) {
     <form id="reportForm" class="fx-card fx-form fx-wiz" novalidate>
       <section data-panel="1" ${raw(step === 1 ? '' : 'hidden')}>
         <h2 class="fx-wiz-h">What did you see?</h2>
-        <div class="fx-cat-grid" role="radiogroup" aria-label="What did you see?">${Object.keys(REPORT_CATEGORIES).map((key, i) => html`<label class="fx-cat-tile" data-pick-cat="${key}"><input type="radio" name="category" value="${key}" ${raw(i === 0 ? 'checked' : '')}><span>${raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICON[key]}</svg>`)}<b>${SHORT_CAT[key]}</b></span></label>`)}</div>
+        <div class="fx-cat-grid" role="radiogroup" aria-label="What did you see?">${CAT_ORDER.map((key) => html`<label class="fx-cat-tile" data-pick-cat="${key}"><input type="radio" name="category" value="${key}"><span>${raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICON[key]}</svg>`)}<b>${SHORT_CAT[key]}</b></span></label>`)}</div>
       </section>
       <section data-panel="2" ${raw(step === 2 ? '' : 'hidden')}>
-        <div class="fx-wiz-picked"><span id="pickedCat">${SHORT_CAT.litter}</span><button type="button" class="fx-link" data-step="1">Change</button></div>
-        <label>Which one?<select name="title" id="titleSel">${raw(subOptions('litter'))}</select></label>
-        <fieldset class="fx-amt"><legend>How much?</legend>${AMOUNT_PICK.map(([v, l], i) => html`<label><input type="radio" name="amount" value="${v}" ${raw(i === 0 ? 'checked' : '')}><span>${l}</span></label>`)}</fieldset>
-        <label class="fx-file fx-file-big">${icon('camera')}<span><b>Take a photo</b><span>Optional, but it helps the reviewer.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+        <div class="fx-wiz-picked"><span id="pickedCat"></span><button type="button" class="fx-link" data-step="1">Change</button></div>
+        <label class="fx-file fx-file-big fx-photo-first">${icon('camera')}<span><b>Add a photo if you can</b><span>It helps the team see what to bring.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
         <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
-        <button type="button" class="fx-btn" data-step="3">Next</button>
+        <label>Which one?<select name="title" id="titleSel">${raw(subOptions('litter'))}</select></label>
+        <div id="sizeBox"></div>
+        <button type="button" class="fx-btn" data-step="3" id="detailsNext" disabled>Next</button>
       </section>
       <section data-panel="3" ${raw(step === 3 ? '' : 'hidden')}>
         <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">${scanZone(s) ? `At ${scanZone(s).name}` : 'Finding your location…'}</b><span id="locateSub">${scanZone(s) ? 'From the code you scanned. Change it below if you moved.' : 'The nearest zone is picked for you.'}</span></span></div>
         <input type="hidden" name="useGps" value="${scanZone(s) ? '' : 'on'}">
         <details class="fx-more"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
         <details class="fx-more"><summary>Add a note (optional)</summary><label class="fx-sr-label">Note<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label></details>
-        <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid faces and car plates.</span></span></label>
+        <label class="fx-check fx-consent"><input type="checkbox" name="consent" required aria-describedby="consentErr"><span><b id="consentText">The coastal team may use this report and its location</b><span>Only for this report.<span id="consentPhoto" hidden> Avoid faces and car plates in the photo.</span></span></span></label>
+        <p class="fx-err" id="consentErr" role="alert" hidden>Tick the box to send. It lets the team use what you shared, only for this report.</p>
         <button class="fx-btn" type="submit">Send report</button>
         <p class="fx-fine">You get a receipt and can follow it under My reports.</p>
       </section>
@@ -482,6 +499,19 @@ function setReportCategory(cat) {
   const sel = $('#titleSel'); const keep = sel?.value;
   if (sel) { sel.innerHTML = subOptions(cat); if ([...sel.options].some((o) => o.value === keep)) sel.value = keep; }
   const pc = $('#pickedCat'); if (pc) pc.textContent = SHORT_CAT[cat] ?? 'Other';
+  const box = $('#sizeBox'); if (box && box.dataset.cat !== cat) { box.innerHTML = sizeFieldset(cat); box.dataset.cat = cat; }
+  syncDetailsNext();
+}
+/** The consent line names only what is actually attached. */
+function syncConsentText() {
+  const has = Boolean($('#reportForm [name=photo]')?.files?.length);
+  const b = $('#consentText'); if (b) b.textContent = has ? 'The coastal team may use this photo, report and location' : 'The coastal team may use this report and its location';
+  const p = $('#consentPhoto'); if (p) p.hidden = !has;
+}
+/** Step 2's Next waits until a size (or, for an animal, alive or not) is chosen. */
+function syncDetailsNext() {
+  const f = $('#reportForm'); const next = $('#detailsNext');
+  if (f && next) next.disabled = !(f.querySelector('[name=amount]:checked') || f.querySelector('[name=alive]:checked'));
 }
 function goReportStep(n) {
   reportStep = n;
@@ -506,7 +536,6 @@ async function locateForReport() {
 const severityFor = (cat, amount) => (['hazard', 'oil_sheen', 'wildlife'].includes(cat) ? 'high' : amount === '10+' ? 'medium' : 'low');
 
 const SEVERITY = [['low', 'Low: tidy-up'], ['medium', 'Medium: needs a crew'], ['high', 'High: blocks access or harms wildlife'], ['danger', 'Dangerous: keep people away']];
-const AMOUNT = [['unsure', 'Not sure'], ['few', 'A few items'], ['1-3', '1 to 3 bags'], ['3-10', '3 to 10 bags'], ['10+', 'More than 10 bags']];
 const optLabel = (list, v) => list.find(([k]) => k === v)?.[1] ?? '';
 function nearestZone(s, [lon, lat]) {
   let best = null, bestD = Infinity;
@@ -628,11 +657,12 @@ function reportStatus(s, o) {
   return { tone: 'info', text: 'Received', detail: 'Waiting for a coastal reviewer.' };
 }
 
-/** A reference that can be read aloud: the case number once there is one. */
+/** A reference a person can read aloud: the case number (DG-0005) once there is one, else the report number (R-011). */
+const readableRef = (s, o) => caseOfObservation(s, o.id)?.ref ?? `R-${o.id.replace(/^obs_/, '')}`;
 function refLine(s, o) {
   const k = caseOfObservation(s, o.id);
-  const ref = k?.ref ?? o.id;
-  return html`<p class="fx-ref"><span>${k ? 'Case' : 'Reference'}</span><b class="mono">${ref}</b><button type="button" class="fx-copy" data-copy="${ref}" data-copy-done="Reference copied." data-copy-name="Reference" aria-label="Copy reference ${ref}">${icon('copy', 'sm')}</button></p>`;
+  const ref = readableRef(s, o);
+  return html`<p class="fx-ref"><span>${k ? 'Case' : 'Report'}</span><b class="mono">${ref}</b><button type="button" class="fx-copy" data-copy="${ref}" data-copy-done="Reference copied." data-copy-name="Reference" aria-label="Copy reference ${ref}">${icon('copy', 'sm')}</button></p>`;
 }
 
 /** Where the report is now, like a parcel tracker: each reached step with its time. */
@@ -662,7 +692,6 @@ const LAST_SENT_KEY = 'dhafra-guard.last-report';
 function viewReceipt(s, id) {
   const o = byId(s.observations, id);
   if (!o) return viewMyReports(s);
-  const st = reportStatus(s, o);
   return html`${appBar(s, { title: justSent === o.id ? 'Sent' : 'Report', back: '#/home' })}
   <main class="fx-main">
     <section class="fx-card fx-receipt">
@@ -670,11 +699,11 @@ function viewReceipt(s, id) {
       <h2>${justSent === o.id ? 'Thank you, your report is in' : 'Your report'}</h2>
       ${justSent === o.id && onStage ? html`<p class="fx-stage">Look up: it is on the big screen.</p>` : ''}
       ${refLine(s, o)}
-      ${justSent === o.id && !navigator.onLine ? html`<p class="fx-offline">Saved on this phone. It will send when you are back in signal.</p>` : ''}
-      <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${REPORT_CATEGORIES[o.category]?.label ?? 'Report'}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div><div>${icon('clock')}<dt>Status</dt><dd>${st.text}</dd></div></dl>
+      ${justSent === o.id && !navigator.onLine ? html`<p class="fx-queued">Saved on this phone. It will send when you are back in signal.</p>` : ''}
+      <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${SHORT_CAT[o.category] ?? o.title}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div></dl>
       ${reportTimeline(s, o)}
       ${isPublic(s) ? html`<div class="fx-privacy"><b>Shared with the coastal team</b><span>What you saw, where${byId(s.assets, o.evidenceAssetId) ? ', and your photo' : ''}.</span><b>Not shared</b><span>Your name or contacts.</span></div>` : ''}
-      <a class="fx-btn" href="#/reports">Follow it in My reports</a>
+      ${isPublic(s) ? html`<a class="fx-btn ghost" href="#/report">Report something else</a><a class="fx-link fx-center" href="#/reports">My reports</a>` : html`<a class="fx-btn" href="#/reports">Follow it in My reports</a>`}
     </section>
   </main>`;
 }
@@ -684,7 +713,7 @@ function viewMyReports(s) {
   const mine = s.observations.filter((o) => o.reportedById === user?.id).slice().reverse();
   return html`${appBar(s, { title: 'My reports', back: '#/profile' })}
   <main class="fx-main">
-    ${mine.length ? html`<ul class="fx-card fx-inbox">${mine.map((o) => { const st = reportStatus(s, o); return html`<li class="tone-${st.tone}"><a href="#/receipt/${o.id}"><span class="fx-inbox-dot"></span><span><b>${o.title}</b><span>${st.text}. ${st.detail}</span><em>${o.id.toUpperCase()} · ${fmtAgo(o.ingestedAt)}</em></span>${icon('chev', 'sm')}</a></li>`; })}</ul>`
+    ${mine.length ? html`<ul class="fx-card fx-inbox">${mine.map((o) => { const st = reportStatus(s, o); return html`<li class="tone-${st.tone}"><a href="#/receipt/${o.id}"><span class="fx-inbox-dot"></span><span><b>${o.title}</b><span>${st.text}. ${st.detail}</span><em>${readableRef(s, o)} · ${fmtAgo(o.ingestedAt)}</em></span>${icon('chev', 'sm')}</a></li>`; })}</ul>`
       : html`<section class="fx-card fx-empty">${icon('note')}<b>No reports yet</b><span>Reports you send appear here with their progress.</span><a class="fx-btn ghost" href="#/report">Report an issue</a></section>`}
   </main>`;
 }
@@ -796,7 +825,7 @@ function render() {
   // Keep any half-typed report when the state changes in another tab.
   const draft = view === 'report' ? new FormData($('#reportForm') ?? undefined) : null;
   if (fxMap) { fxMap.destroy(); fxMap = null; }
-  mount(app, html`${body}${view === 'task' ? '' : tabBar(view)}`);
+  mount(app, html`${body}${view === 'task' || fromPoster(s) ? '' : tabBar(view)}`);
   if (view === 'nav' && $('#navMap')) startNav(s, id);
   const locEl = $('#fxLocMap');
   if (locEl) {
@@ -813,6 +842,7 @@ function render() {
       else el.value = v;
     }
   }
+  if (view === 'report') syncDetailsNext();
   if (view === 'report' && reportStep === 3) { reportLocated = false; locateForReport(); }
   const titles = { nav: 'Navigate', receipt: 'Report sent', reports: 'My reports', inbox: 'Inbox', home: 'Home', tasks: 'My tasks', task: 'Task', report: 'Report an issue', safety: 'Safety guidance', sync: 'Sync status', profile: 'Profile' };
   document.title = `${titles[view] ?? 'Home'} · Dhafra Guard Field`;
@@ -921,6 +951,9 @@ async function onClick(e) {
 
 async function onChange(e) {
   const t = e.target;
+  if (t.name === 'amount' || t.name === 'alive') { syncDetailsNext(); return; }
+  if (t.name === 'consent' && t.checked) { const err = $('#consentErr'); if (err) err.hidden = true; }
+  if (t.form?.id === 'reportForm' && t.name === 'photo') syncConsentText();
   if (t.id === 'who') {
     act({ type: 'SET_IDENTITY', userId: t.value });
     toast(`Now acting as ${currentUser(getState()).name}.`);
@@ -965,14 +998,16 @@ async function onSubmit(e) {
   if (busy) return;
   const f = new FormData(e.target);
   const severity = severityFor(f.get('category'), f.get('amount'));
-  const structured = `Severity: ${optLabel(SEVERITY, severity).split(':')[0]}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
+  const cat = f.get('category') ?? 'litter';
+  const sizeText = cat === 'wildlife' ? `Alive: ${optLabel(ALIVE_PICK, f.get('alive')) || 'Not said'}.` : `Size: ${optLabel(SIZE_PICK[cat] ?? SIZE_PICK.default, f.get('amount')) || 'Not said'}.`;
+  const structured = `Severity: ${optLabel(SEVERITY, severity).split(':')[0]}. ${sizeText}`;
   const freeNote = String(f.get('note') ?? '').trim();
   const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: freeNote ? `${structured} ${freeNote}` : structured, category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
   const ago = Number(f.get('seen') ?? 0);
   action.amount = String(f.get('amount') ?? '');
   if (ago > 0) action.eventTime = new Date(Date.now() - ago * 60e3).toISOString();
   if (action.title.trim().length < 4) { toast('Pick what you saw.', { error: true }); goReportStep(2); return; }
-  if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
+  if (!action.consent) { const err = $('#consentErr'); if (err) { err.hidden = false; $('#reportForm [name=consent]')?.focus(); } return; }
   // One public report per device every 30 seconds, so the wall counter stays honest.
   const lastSent = Number(localStorage.getItem(LAST_SENT_KEY)) || 0;
   if (isPublic(getState()) && Date.now() - lastSent < 30e3) { toast(`Thanks. You can send another report in ${Math.ceil((30e3 - (Date.now() - lastSent)) / 1000)} s.`, { error: true }); return; }
@@ -991,7 +1026,7 @@ async function onSubmit(e) {
     const r = act(action);
     if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
     reportProposals = null;
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; localStorage.setItem(LAST_SENT_KEY, String(Date.now())); location.hash = `#/receipt/${r.data.observationId}`; }
+    if (reportResult(r, null)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; localStorage.setItem(LAST_SENT_KEY, String(Date.now())); location.hash = `#/receipt/${r.data.observationId}`; }
   } catch (err) {
     toast(err.message, { error: true });
   } finally {
