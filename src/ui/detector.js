@@ -144,6 +144,7 @@ const LITTERISH = /litter|debris|bag|bottle|net|tar|drum|tyre|sheen|packaging|cl
  * - A person or vehicle box that sits inside a marked litter pile is a misread of the pile (unless very sure).
  * - A scene-layer box is dropped when the network already explains it (a car, bench, umbrella, person...)
  *   or when it falls inside a region that is already marked.
+ * - A person, vehicle or animal box larger than 10% of the frame is dropped (implausible from the air).
  * - A person box on debris the scene layer also sees is dropped (score under 0.8): the debris wins.
  * - A scene-layer box needs a score of at least liteMin, and on an oblique shot must sit below farLimit.
  * Boxes are normalised [x0, y0, x1, y1]. Existing regions: [{ bbox, label }].
@@ -152,6 +153,8 @@ export function fuseDetections({ net = [], lite = [], context = [], existing = [
   const piles = existing.filter((r) => LITTERISH.test(r.label ?? ''));
   const netKept = net.filter((d) => {
     const living = /person|vehicle|animal|bird/.test(d.label);
+    // From survey height a person or animal is small; a huge "animal" is a bag or a shadow.
+    if (living && area(d.bbox) > 0.1) return false;
     if (living && d.score < 0.75 && piles.some((p) => insideShare(d.bbox, p.bbox) > 0.5)) return false;
     return !existing.some((r) => insideShare(d.bbox, r.bbox) > 0.8 && !living);
   });

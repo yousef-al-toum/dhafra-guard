@@ -30,7 +30,7 @@ import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
-import { startTracks, TRACKED } from './tracks.js';
+import { startTracks, TRACKED, LIVE } from './tracks.js';
 import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
 
 const ui = {
@@ -311,8 +311,8 @@ function viewOverview(s) {
 // ----- aerial operations (drone feeds, captures, pipeline) -----
 
 const FEEDS = [
-  { id: 'UAV-01', zone: 'zn_mirfa_public_beach', obs: 'obs_001', video: 'assets/media/video/beach-survey-long.mp4', poster: 'assets/media/video/beach-survey.jpg', task: 'Survey line, high-tide band' },
-  { id: 'UAV-02', zone: 'zn_mirfa_public_beach', obs: 'obs_002', video: 'assets/media/video/corniche-orbit-long.mp4', poster: 'assets/media/video/corniche-orbit.jpg', task: 'Orbit, reported hotspot' },
+  { id: 'UAV-01', zone: 'zn_mirfa_public_beach', obs: 'obs_001', video: 'assets/media/video/litter-shore-live.mp4', poster: 'assets/media/video/litter-shore-live.jpg', task: 'Survey line, high-tide band' },
+  { id: 'UAV-02', zone: 'zn_mirfa_public_beach', obs: 'obs_002', video: 'assets/media/video/litter-rocks-live.mp4', poster: 'assets/media/video/litter-rocks-live.jpg', task: 'Orbit, reported hotspot' },
   { id: 'UAV-03', zone: 'zn_mirfa_east_flats', obs: 'obs_003', video: 'assets/media/video/mangrove-pushin-long.mp4', poster: 'assets/media/video/mangrove-pushin.jpg', task: 'Mangrove edge inspection' },
   { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-drift-long.mp4', poster: 'assets/media/video/sheen-drift-long.jpg', task: 'Marine Watch, nearshore' },
 ];
@@ -352,6 +352,7 @@ const AREAS = [
 /** Overlay of reviewed regions that follows the clip (see tracks.js). */
 function trackLayer(s, f) {
   const clip = f.video.split('/').pop().replace('.mp4', '');
+  if (LIVE.has(clip)) return html`<div class="tracks" data-live="${clip}" aria-hidden="true"></div>`;
   if (!TRACKED[clip] || !f.obs) return '';
   const boxes = detectionsOf(s, f.obs).filter((d) => d.reviewStatus !== 'rejected')
     .map((d, i) => ({ track: `T${i + 1}`, label: humanise(d.label.replace(/^possible_/, '')), state: d.reviewStatus === 'unreviewed' ? 'pending' : 'ok', box: detectionBox(s, d) }))

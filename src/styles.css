@@ -576,6 +576,8 @@ dialog.dlg::backdrop { background: rgba(6,20,15,.45); backdrop-filter: blur(3px)
 .tracks { position: absolute; inset: 0; pointer-events: none; }
 .trk { position: absolute; border: 1.5px solid #F2C46B; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); transition: opacity .2s linear; opacity: 0; }
 .trk.pending { border-style: dashed; }
+.trk.live { border: 2px solid #3EE08F; transition: opacity .25s linear; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 12px rgba(62,224,143,.35); }
+.trk.live span { background: #3EE08F; color: #06281A; top: -18px; }
 .trk span { position: absolute; left: -1.5px; top: -17px; white-space: nowrap; font: 700 9.5px/1 ui-monospace, Consolas, monospace; background: #F2C46B; color: #1E1A0C; padding: 3px 5px; border-radius: 3px 3px 3px 0; }
 .trk-time { margin-left: 8px; color: #F2C46B; font-family: ui-monospace, Consolas, monospace; }
 .real-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }

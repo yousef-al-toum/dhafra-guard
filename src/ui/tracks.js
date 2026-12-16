@@ -35,12 +35,64 @@ export function project(box, crop) {
   return [(box[0] - crop.x0) / crop.w, (box[1] - crop.y0) / crop.h, (box[2] - crop.x0) / crop.w, (box[3] - crop.y0) / crop.h];
 }
 
+// Live-detection replays: Smart Vision run on sampled frames of a clip, linked into tracks.
+// data/tracks/<clip>.json = { fps, frames: [{ t, boxes: [{ id, label, score, box:[x0,y0,x1,y1] }] }] }.
+// Boxes are interpolated between samples, so they glide with the footage.
+export const LIVE = new Set(['litter-shore-live', 'litter-pile-live', 'litter-rocks-live']);
+const liveData = new Map();
+function loadLive(clip) {
+  if (!liveData.has(clip)) {
+    liveData.set(clip, null);
+    fetch(`data/tracks/${clip}.json`).then((r) => (r.ok ? r.json() : null)).then((j) => liveData.set(clip, j)).catch(() => {});
+  }
+  return liveData.get(clip);
+}
+/** Boxes at time t: each track interpolated between the samples around t. */
+export function liveAt(data, t) {
+  const fr = data?.frames;
+  if (!fr?.length) return [];
+  const dur = fr[fr.length - 1].t;
+  t = Math.min(Math.max(t, 0), dur);
+  let i = fr.findIndex((f) => f.t > t);
+  if (i < 0) return fr[fr.length - 1].boxes;
+  if (i === 0) return fr[0].boxes;
+  const a = fr[i - 1], b = fr[i], k = (t - a.t) / (b.t - a.t || 1);
+  return a.boxes.flatMap((x) => {
+    const y = b.boxes.find((q) => q.id === x.id);
+    if (!y) return k < 0.5 ? [x] : [];
+    return [{ ...x, score: x.score + (y.score - x.score) * k, box: x.box.map((v, j) => v + (y.box[j] - v) * k) }];
+  }).concat(b.boxes.filter((y) => k >= 0.5 && !a.boxes.some((x) => x.id === y.id)));
+}
+
+function drawLive(layer, video) {
+  const data = loadLive(layer.dataset.live);
+  const boxes = liveAt(data, video.currentTime);
+  const ew = video.clientWidth, eh = video.clientHeight, vw = video.videoWidth || 1920, vh = video.videoHeight || 1080;
+  const k = Math.max(ew / vw, eh / vh), ox = (ew - vw * k) / 2, oy = (eh - vh * k) / 2;
+  const els = layer.children;
+  while (els.length < boxes.length) { const d = document.createElement('div'); d.className = 'trk live'; d.innerHTML = '<span></span>'; layer.appendChild(d); }
+  [...els].forEach((el, i) => {
+    const b = boxes[i];
+    if (!b) { el.style.opacity = '0'; return; }
+    el.style.opacity = '1';
+    el.style.left = `${ox + b.box[0] * vw * k}px`; el.style.top = `${oy + b.box[1] * vh * k}px`;
+    el.style.width = `${(b.box[2] - b.box[0]) * vw * k}px`; el.style.height = `${(b.box[3] - b.box[1]) * vh * k}px`;
+    el.firstChild.textContent = `${b.label} ${Math.round(b.score * 100)}%`;
+  });
+  const stamp = layer.parentElement.parentElement?.querySelector('.trk-time');
+  if (stamp) stamp.textContent = data ? `Smart Vision · ${boxes.length} object${boxes.length === 1 ? '' : 's'}` : '';
+}
+
 let running = false;
 /** Keeps every `.tracks[data-clip]` overlay in step with its sibling video. */
 export function startTracks() {
   if (running) return;
   running = true;
   const frame = () => {
+    for (const layer of document.querySelectorAll('.tracks[data-live]')) {
+      const video = layer.parentElement?.querySelector('video');
+      if (video) drawLive(layer, video);
+    }
     for (const layer of document.querySelectorAll('.tracks[data-clip]')) {
       const video = layer.parentElement?.querySelector('video');
       const seg = TRACKED[layer.dataset.clip];

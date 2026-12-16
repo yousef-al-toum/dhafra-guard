@@ -615,3 +615,9 @@ test('Smart Vision fusion: a "person" on debris the scene layer also sees is the
   assert.deepEqual(out.net.map((d) => d.score), [0.9]);
   assert.equal(out.lite.length, 1);
 });
+
+test('Smart Vision fusion: a giant "animal" from the air is dropped', async () => {
+  const { fuseDetections } = await import('../src/ui/detector.js');
+  const out = fuseDetections({ net: [{ bbox: [0.1, 0.17, 0.36, 0.59], score: 0.67, label: 'animal' }, { bbox: [0.5, 0.5, 0.55, 0.56], score: 0.7, label: 'bird (wildlife)' }] });
+  assert.deepEqual(out.net.map((d) => d.label), ['bird (wildlife)']);
+});

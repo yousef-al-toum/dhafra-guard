@@ -13,8 +13,8 @@ const STILLS = 'assets/media/stills/';
 const VIDEOS = 'assets/media/video/';
 
 export const DEFAULT_FEEDS = [
-  { id: 'UAV-01', place: 'Public beach north', zoneId: 'zn_mirfa_public_beach', family: 'beach-tideline', still: 'beach-tideline-a.jpg', video: 'beach-survey-long.mp4' },
-  { id: 'UAV-02', place: 'Mirfa Corniche west', zoneId: 'zn_mirfa_corniche_west', family: 'corniche', still: 'corniche-a.jpg', video: 'corniche-orbit-long.mp4' },
+  { id: 'UAV-01', place: 'Public beach north', zoneId: 'zn_mirfa_public_beach', family: 'beach-tideline', still: 'beach-tideline-a.jpg', video: 'litter-shore-live.mp4' },
+  { id: 'UAV-02', place: 'Mirfa Corniche west', zoneId: 'zn_mirfa_corniche_west', family: 'corniche', still: 'corniche-a.jpg', video: 'litter-pile-live.mp4' },
   { id: 'UAV-03', place: 'East tidal flats', zoneId: 'zn_mirfa_east_flats', family: 'mangrove-edge', still: 'mangrove-edge-a.jpg', video: 'mangrove-pushin-long.mp4' },
   { id: 'UAV-04', place: 'Marine Watch, nearshore', zoneId: 'zn_mirfa_nearshore', family: 'sheen', still: 'sheen-nadir.jpg', video: 'sheen-drift-long.mp4' },
 ];
@@ -61,7 +61,7 @@ function detClass(d) {
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-import { startTracks, TRACKED } from '../ui/tracks.js';
+import { startTracks, TRACKED, LIVE } from '../ui/tracks.js';
 
 export function createFeeds(host) {
   host.innerHTML = DEFAULT_FEEDS.map(
@@ -171,7 +171,9 @@ export function createFeeds(host) {
         tile.img.src = still;
         tile.video.poster = still;
       }
-      const vid = ev?.asset.video ? ev.asset.video : VIDEOS + tile.feed.video;
+      // A feed with recorded Smart Vision tracks keeps its own clip; others show the evidence clip.
+      const own = LIVE.has(tile.feed.video.replace('.mp4', ''));
+      const vid = ev?.asset.video && !own ? ev.asset.video : VIDEOS + tile.feed.video;
       setVideo(tile, vid);
       tile.root.classList.toggle('has-evidence', Boolean(ev));
       const kase = ev ? caseOfObservation(s, ev.obs.id) : null;
@@ -185,6 +187,8 @@ export function createFeeds(host) {
       const json = JSON.stringify(boxes);
       if (layer.dataset.boxes !== json) { layer.dataset.boxes = json; layer._boxes = null; }
       if (boxes.length) layer.dataset.clip = clip; else delete layer.dataset.clip;
+      // Clips with recorded Smart Vision tracks play them back while the video runs.
+      if (LIVE.has(clip)) layer.dataset.live = clip; else delete layer.dataset.live;
     }
     startTracks();
   }
