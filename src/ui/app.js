@@ -325,8 +325,8 @@ function viewOverview(s) {
 const FEEDS = [
   { id: 'UAV-01', zone: 'zn_mirfa_public_beach', obs: 'obs_001', video: 'assets/media/video/litter-shore-live.mp4', poster: 'assets/media/video/litter-shore-live.jpg', task: 'Survey line, high-tide band' },
   { id: 'UAV-02', zone: 'zn_mirfa_public_beach', obs: 'obs_002', video: 'assets/media/video/litter-rocks-live.mp4', poster: 'assets/media/video/litter-rocks-live.jpg', task: 'Orbit, reported hotspot' },
-  { id: 'UAV-03', zone: 'zn_mirfa_east_flats', obs: 'obs_003', video: 'assets/media/video/mangrove-pushin-long.mp4', poster: 'assets/media/video/mangrove-pushin.jpg', task: 'Mangrove edge inspection' },
-  { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-drift-long.mp4', poster: 'assets/media/video/sheen-drift-long.jpg', task: 'Marine Watch, nearshore' },
+  { id: 'UAV-03', zone: 'zn_mirfa_east_flats', obs: 'obs_003', video: 'assets/media/video/mangrove-nets-live.mp4', poster: 'assets/media/video/mangrove-nets-live.jpg', task: 'Mangrove edge inspection' },
+  { id: 'UAV-04', zone: 'zn_mirfa_nearshore', obs: 'obs_005', video: 'assets/media/video/sheen-film-live.mp4', poster: 'assets/media/video/sheen-film-live.jpg', task: 'Marine Watch, nearshore' },
 ];
 
 function pipelineFor(s, obs) {
@@ -351,14 +351,14 @@ function pipelineFor(s, obs) {
 
 // Wider Al Dhafra patrol areas (region level only for wildlife; see docs/MEDIA_SHOTLIST.md).
 const AREAS = [
-  { img: 'wildlife-dugongs-marawah', clip: 'wildlife-dugongs-long', place: 'Marawah Biosphere Reserve', what: 'Dugong and seagrass survey', note: 'Survey from high altitude; no approach' },
+  { img: 'wildlife-dugongs-marawah', clip: 'dugong-pair-live', place: 'Marawah Biosphere Reserve', what: 'Dugong and seagrass survey', note: 'Survey from high altitude; no approach' },
   { img: null, clip: 'wildlife-turtle-long', place: 'Al Dhafra seagrass beds', what: 'Green turtle foraging', note: 'High nadir; no approach' },
   { img: null, clip: 'wildlife-dolphins-long', place: 'Island channels', what: 'Indian Ocean humpback dolphins', note: 'Lateral drift, keep distance' },
   { img: 'khor-al-bazam-channels', place: 'Khor al Bazam', what: 'Tidal channels and mangroves', note: 'Low-tide mapping pass' },
   { img: 'wildlife-cormorants', clip: 'wildlife-cormorants-long', place: 'Al Dhafra islands', what: 'Socotra cormorants in flight', note: 'Long-lens, away from colonies' },
   { img: 'mugheirah-bay-sunrise', place: 'Al Mugheirah Bay', what: 'Beach and shoreline litter', note: 'Next zone for the clean-coast loop' },
   { img: 'moreeb-dune-rise', place: 'Moreeb Dune, Liwa', what: 'Campsite clean-up', note: 'Same loop, desert campsites' },
-  { img: 'wildlife-oryx-dunes', clip: 'wildlife-oryx-long', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
+  { img: 'wildlife-oryx-dunes', clip: 'oryx-herd-live', place: 'Qasr Al Sarab dunes', what: 'Arabian oryx', note: 'Static high hover, no approach' },
 ];
 
 /** Overlay of reviewed regions that follows the clip (see tracks.js). */
@@ -407,8 +407,8 @@ function viewAerial(s) {
 
     <section class="bento-wrap card">
       <div class="gal-h"><div><h2>Across Al Dhafra</h2><span>Planned patrol areas beyond the Al Mirfa pilot. Wildlife places are named at region level only.</span></div></div>
-      <div class="bento">${AREAS.map((a, i) => html`<figure class="bento-tile ${i === 0 ? 'big' : ''}"><div class="cam">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
-        <span class="bento-chip">Planned</span>
+      <div class="bento">${AREAS.map((a, i) => html`<figure class="bento-tile ${i === 0 ? 'big' : ''}"><div class="cam">${a.clip ? html`<video src="assets/media/video/${a.clip}.mp4" poster="assets/media/video/${a.clip}.jpg" muted autoplay loop playsinline preload="metadata" aria-label="${a.what}, ${a.place}"></video>${LIVE.has(a.clip) ? html`<div class="tracks" data-live="${a.clip}" aria-hidden="true"></div>` : ''}` : html`<img src="assets/media/stills/${a.img}.jpg" alt="${a.what}, ${a.place}" loading="lazy">`}</div>
+        <span class="bento-chip">Planned${LIVE.has(a.clip) ? html`<span class="trk-time"></span>` : ''}</span>
         <figcaption><b>${a.place}</b><span>${a.what}</span><em>${a.note}</em></figcaption></figure>`)}</div>
     </section>
     ${missionsCard(s, currentUser(s))}`;

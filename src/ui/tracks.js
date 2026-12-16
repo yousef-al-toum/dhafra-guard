@@ -36,9 +36,21 @@ export function project(box, crop) {
 }
 
 // Live-detection replays: Smart Vision run on sampled frames of a clip, linked into tracks.
-// data/tracks/<clip>.json = { fps, frames: [{ t, boxes: [{ id, label, score, box:[x0,y0,x1,y1] }] }] }.
-// Boxes are interpolated between samples, so they glide with the footage.
-export const LIVE = new Set(['litter-shore-live', 'litter-pile-live', 'litter-rocks-live']);
+// data/tracks/<clip>.json = { fps, frames: [{ t, boxes: [{ id, label, score, box:[x0,y0,x1,y1] }], regions?: [{ label, area, poly:[[x,y]...] }] }] }.
+// Boxes are interpolated between samples, so they glide with the footage. Regions (a film
+// on the water has no box shape) cross-fade between samples as shaded outlines.
+export const LIVE = new Set(['litter-shore-live', 'litter-pile-live', 'litter-rocks-live', 'sheen-film-live', 'oryx-herd-live', 'dugong-pair-live', 'mangrove-nets-live']);
+const ANIMAL = /animal|oryx|gazelle|dugong|turtle|bird|cow|sheep|horse|dog|elephant|bear|zebra|giraffe/i;
+
+/** The two region samples around t and the blend between them. */
+function regionsAt(data, t) {
+  const fr = data?.frames;
+  if (!fr?.length || !fr.some((f) => f.regions?.length)) return null;
+  let i = fr.findIndex((f) => f.t > t);
+  if (i <= 0) { const f = i === 0 ? fr[0] : fr[fr.length - 1]; return { a: f.regions ?? [], b: [], k: 0 }; }
+  const a = fr[i - 1], b = fr[i];
+  return { a: a.regions ?? [], b: b.regions ?? [], k: (t - a.t) / (b.t - a.t || 1) };
+}
 const liveData = new Map();
 function loadLive(clip) {
   if (!liveData.has(clip)) {
@@ -60,7 +72,7 @@ export function liveAt(data, t) {
   return a.boxes.flatMap((x) => {
     const y = b.boxes.find((q) => q.id === x.id);
     if (!y) return k < 0.5 ? [x] : [];
-    return [{ ...x, score: x.score + (y.score - x.score) * k, box: x.box.map((v, j) => v + (y.box[j] - v) * k) }];
+    return [{ ...x, score: x.score == null || y.score == null ? null : x.score + (y.score - x.score) * k, box: x.box.map((v, j) => v + (y.box[j] - v) * k) }];
   }).concat(b.boxes.filter((y) => k >= 0.5 && !a.boxes.some((x) => x.id === y.id)));
 }
 
@@ -69,18 +81,37 @@ function drawLive(layer, video) {
   const boxes = liveAt(data, video.currentTime);
   const ew = video.clientWidth, eh = video.clientHeight, vw = video.videoWidth || 1920, vh = video.videoHeight || 1080;
   const k = Math.max(ew / vw, eh / vh), ox = (ew - vw * k) / 2, oy = (eh - vh * k) / 2;
-  const els = layer.children;
+  const els = layer.getElementsByClassName('trk');
   while (els.length < boxes.length) { const d = document.createElement('div'); d.className = 'trk live'; d.innerHTML = '<span></span>'; layer.appendChild(d); }
+  const reg = regionsAt(data, video.currentTime);
+  if (reg) {
+    let svg = layer.querySelector('svg.trk-mask');
+    if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'trk-mask'); svg.setAttribute('aria-hidden', 'true'); layer.prepend(svg); }
+    svg.setAttribute('viewBox', `0 0 ${ew} ${eh}`);
+    const pts = (r) => r.poly.map(([x, y]) => `${(ox + x * vw * k).toFixed(1)},${(oy + y * vh * k).toFixed(1)}`).join(' ');
+    svg.innerHTML = [...reg.a.map((r) => [r, 1 - reg.k]), ...reg.b.map((r) => [r, reg.k])]
+      .filter(([, o]) => o > 0.02).map(([r, o]) => `<polygon class="${r.label === 'possible_fishing_net' ? 'net' : 'sheen'}" points="${pts(r)}" style="opacity:${o.toFixed(2)}"/>`).join('');
+  }
   [...els].forEach((el, i) => {
     const b = boxes[i];
     if (!b) { el.style.opacity = '0'; return; }
     el.style.opacity = '1';
     el.style.left = `${ox + b.box[0] * vw * k}px`; el.style.top = `${oy + b.box[1] * vh * k}px`;
     el.style.width = `${(b.box[2] - b.box[0]) * vw * k}px`; el.style.height = `${(b.box[3] - b.box[1]) * vh * k}px`;
-    el.firstChild.textContent = `${b.label} ${Math.round(b.score * 100)}%`;
+    el.firstChild.textContent = b.score == null ? b.label : `${b.label} ${Math.round(b.score * 100)}%`;
   });
   const stamp = layer.parentElement.parentElement?.querySelector('.trk-time');
-  if (stamp) stamp.textContent = data ? `Smart Vision · ${boxes.length} object${boxes.length === 1 ? '' : 's'}` : '';
+  if (!stamp) return;
+  if (!data) { stamp.textContent = ''; return; }
+  if (reg) {
+    const now = reg.k < 0.5 ? reg.a : reg.b;
+    const area = now.reduce((t, r) => t + (r.area ?? 0), 0);
+    const what = now[0]?.label === 'possible_fishing_net' ? 'possible net' : 'possible sheen';
+    stamp.textContent = now.length ? `Smart Vision · ${what} · ${(area * 100).toFixed(1)}% of frame` : 'Smart Vision · scanning';
+    return;
+  }
+  const herd = boxes.filter((b) => ANIMAL.test(b.label)).length;
+  stamp.textContent = herd && herd === boxes.length ? `Smart Vision · herd · ${herd} counted` : `Smart Vision · ${boxes.length} object${boxes.length === 1 ? '' : 's'}`;
 }
 
 let running = false;

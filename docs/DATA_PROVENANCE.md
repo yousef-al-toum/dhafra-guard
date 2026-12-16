@@ -80,3 +80,9 @@ AI image generator, 16:9, 1376x768, credit-free relax mode.
 
 ## Live-track drone clips
 `assets/media/video/litter-shore-live.mp4`, `litter-pile-live.mp4`, `litter-rocks-live.mp4`: AI-generated aerial clips made from the litter imagery v1 scenes, slowed and re-encoded (16 Dec). `data/tracks/*.json` holds the Smart Vision boxes recorded on them at 3 frames a second and linked into tracks; one false track on the surf line was removed by a reviewer.
+
+`sheen-film-live.mp4`, `oryx-herd-live.mp4`, `dugong-pair-live.mp4`, `mangrove-nets-live.mp4`: AI-generated aerial clips from AI-generated start frames, slowed and re-encoded (16 Dec). The general object detector finds no animals or films at this height, so their tracks come from simple scene layers, run on frames at 3 a second and checked by eye:
+- sheen and net: colour (and, for the net, texture) segmentation, saved as outlines (`regions`);
+- oryx and dugong: body segmentation by colour against the background, saved as boxes with no score.
+
+These are uncalibrated demonstrations of what the drone layer shows. Counts and outlines always go to a person.

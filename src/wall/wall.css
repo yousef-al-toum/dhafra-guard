@@ -327,3 +327,6 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 @keyframes aud-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes aud-roll { from { opacity: .2; transform: translateY(.35em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .z-pulse, .aud-feed li, .aud-count b.roll { animation: none; } }
+.trk-mask { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.trk-mask polygon { fill: rgba(232, 92, 160, .28); stroke: #FF8AC4; stroke-width: 1.6; stroke-linejoin: round; transition: opacity .12s linear; }
+.trk-mask polygon.net { fill: rgba(242, 196, 107, .26); stroke: #F2C46B; }
