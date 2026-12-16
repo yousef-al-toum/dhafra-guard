@@ -7,7 +7,7 @@ import { load, getState, subscribe } from '../ui/persist.js';
 import { startAuth } from '../ui/auth.js';
 import { lockupHtml } from '../brand/logo.js';
 import { ACTIVE_TASK_STATUSES } from '../domain/lifecycle.js';
-import { TILE, VEX, SAT, toLocal } from './geo.js';
+import { TILE, VEX, SAT, toLocal, detailedSatCanvas } from './geo.js';
 import { TIDES, setCoast } from './land.js';
 import { OSM_URL, parseOsm, createCoastField, ringDistance } from './coast.js';
 import { buildHeightField } from './heightfield.js';
@@ -210,6 +210,21 @@ async function start() {
   const water = buildWater([terrain.surface.geometry, surroundings.geometry], scene.fog, sunDir);
   water.uniforms.uSat.value = gu.uSat.value;
   water.uniforms.uSatOn.value = satTex ? 1 : 0;
+  // Swap in detailed imagery (about 2 to 4 m per pixel) once its tiles arrive; Sentinel-2 stays if they don't.
+  detailedSatCanvas(software ? 15 : 16).then((c) => {
+    if (!c) return;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    const old = gu.uSat.value;
+    gu.uSat.value = t;
+    gu.uSatOn.value = 1;
+    if (water.uniforms.uSat) water.uniforms.uSat.value = t;
+    if (water.uniforms.uSatOn) water.uniforms.uSatOn.value = 1;
+    if (old && old !== t && old !== satTex) old.dispose?.();
+    document.documentElement.dataset.imagery = 'esri';
+  }).catch(() => {});
   if (hdr) {
     water.uniforms.uEnv.value = hdr;
     water.uniforms.uEnvOn.value = 1;
