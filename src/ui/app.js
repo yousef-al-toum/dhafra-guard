@@ -242,15 +242,15 @@ function viewOverview(s) {
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
-        <h1>Drones patrol the coast. People confirm, clean and verify.</h1>
-        <p>${c.review} detection${c.review === 1 ? '' : 's'} waiting for review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} crew${crewsFree === 1 ? '' : 's'} with capacity.</p>
-        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Review drone detections</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
+        <h1>Drones scan the coast. AI spots it live. Crews clean it up.</h1>
+        <p>${c.review} low-confidence detection${c.review === 1 ? '' : 's'} to check, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} crew${crewsFree === 1 ? '' : 's'} with capacity.</p>
+        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
       <div class="gal-h"><div><h2>From drone detection to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
       <ol class="flow-row">${[
-        ['eye', 'To review', c.review, 'Drone and field detections a person checks', '#/observations', c.review ? 'attn' : ''],
+        ['eye', 'To check', c.review, 'The AI was unsure, so a person looks', '#/observations', c.review ? 'attn' : ''],
         ['check', 'Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
         ['truck', 'In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
         ['shield', 'To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],
@@ -258,7 +258,7 @@ function viewOverview(s) {
       ].map(([ic, l, n, sub, href, cls], i) => html`<li class="${cls}"><a href="${href}"><span class="fi">${raw(FLOW_ICON[ic])}</span><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
     </section>
     <div class="kpis kpis2">
-      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Detections to review</div><div class="value">${c.review}</div><div class="hint">A person reviews before any action</div></div></div>
+      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Unsure detections</div><div class="value">${c.review}</div><div class="hint">Below 0.8 confidence; the rest flows on by itself</div></div></div>
       <div class="card kpi2"><span class="ki crit">${raw(FLOW_ICON.flag)}</span><div><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
         <div class="kbar">${open.map((k) => html`<i class="b-${k.priority.override?.band ?? k.priority.band}"></i>`)}</div></div>
       <div class="card kpi2"><span class="ki gold">${raw(FLOW_ICON.shield)}</span><div><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div></div>
@@ -306,7 +306,7 @@ function pipelineFor(s, obs) {
   const stages = [
     ['Captured', obs.id, true],
     ['Annotated', dets.length ? `${dets.length} region${dets.length === 1 ? '' : 's'}` : 'none yet', dets.length > 0],
-    ['Reviewed', dets.length ? `${reviewed.length}/${dets.length} by a person` : 'waiting', dets.length > 0 && reviewed.length === dets.length],
+    ['Checked', dets.length ? `${reviewed.length}/${dets.length} by AI or a person` : 'waiting', dets.length > 0 && reviewed.length === dets.length],
     ['Case', k ? k.ref : obs.status === 'REJECTED' ? 'rejected' : 'not yet', !!k],
     ['Crew task', t ? TASK_STATUS_LABEL[t.status] : 'not assigned', !!t && t.status === 'completed'],
     ['Verified', k?.status === 'CLOSED' ? 'closed' : 'open', k?.status === 'CLOSED'],
@@ -537,7 +537,7 @@ function viewObservations(s, id) {
   }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
 
   return html`
-    <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">Each marked region is a candidate. A person accepts, relabels or rejects it before anything becomes a case.</div></div></div>
+    <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">The on-board AI confirms what it is sure of by itself. Regions it is unsure of wait here for a person to accept, relabel or reject, and anyone can raise or correct a detection.</div></div></div>
     ${detStats(s)}
     <div class="review">
       ${queue}
@@ -825,7 +825,7 @@ function viewSources(s) {
       <dt>What it does</dt><dd>Learns each photo's background colours (sand, wet sand, water, seaweed), then boxes the objects that stand out by colour and shape, and guesses a label from colour and shape.</dd>
       <dt>Measured</dt><dd>On the 5 scenario stills with marked regions it found 5 of 9 regions, with 3 extra proposals. On the 3 cleaned versions of the same scenes it raised 1 false alarm. Measured 13 Dec 2026.</dd>
       <dt>Limits</dt><dd>Not trained on litter; it finds unusual colours. It misses objects close to sand colour and cannot see oil sheens (a film, not an object). Scores are anomaly strength from 0 to 1, not probabilities.</dd>
-      <dt>Use</dt><dd>Suggests regions for a person to accept, relabel or reject. Nothing becomes a case without that review.</dd></dl></div></div>
+      <dt>Use</dt><dd>A stand-in for the on-board model, running in the browser. Its scores are not calibrated probabilities, so everything it finds goes to a person. A calibrated on-board model confirms detections at 0.8 confidence or more by itself.</dd></dl></div></div>
     <div class="card"><div class="card-h"><h3>Data modes used in Dhafra Guard</h3></div><div class="card-b"><dl class="kv" style="grid-template-columns:170px 1fr">
       ${[['measured', 'Captured or counted in the field through this app.'], ['published', 'Taken from a published public source, with attribution.'], ['replayed', 'Recorded earlier and replayed; not live.'], ['synthetic', 'Made up for the demo scenario. Never real evidence.'], ['forecast', 'A prediction, not a measurement.'], ['proposed', 'An assumption or estimate awaiting verification.'], ['model_output', 'Produced by a model, with model name, version and score.'], ['human_annotation', 'Marked by a person; carries no confidence score.'], ['illustrative_overlay', 'Placed by the demo team on a synthetic scene to show the workflow; not a detection.']]
         .map(([m, d]) => html`<dt>${modeChip(m)}</dt><dd>${d}</dd>`)}

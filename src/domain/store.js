@@ -202,6 +202,18 @@ function guard(user, capability, s) {
   return r.ok ? null : fail('FORBIDDEN', r.reason, { suggestion: r.suggestion });
 }
 
+/** AI-first (CANON 62): once every region on an observation is settled, by the AI or a person, the case
+ * is opened automatically when the acting role may open cases. Duplicates and other refusals leave it to a person. */
+function autoCase(s, obsId, ctx) {
+  const obs = byId(s.observations, obsId);
+  if (!obs || caseOfObservation(s, obsId) || obs.status === 'REJECTED') return null;
+  const dets = detectionsOf(s, obsId);
+  if (!dets.length || dets.some((d) => d.reviewStatus === 'unreviewed')) return null;
+  if (!can(ctx.user, 'CREATE_CASE', s.roles).ok) return null;
+  const r = HANDLERS.CREATE_CASE(s, { observationId: obsId, auto: true }, ctx);
+  return r.ok ? r : null;
+}
+
 const HANDLERS = {
   SET_IDENTITY(s, { userId }, { now }) {
     const u = byId(s.users, userId);
@@ -351,7 +363,8 @@ const HANDLERS = {
     const auto = added.filter((id) => byId(s.detections, id).autoConfirmed).length;
     if (added.length && detectionsOf(s, obs.id).every((d) => d.reviewStatus !== 'unreviewed')) obs.status = 'REVIEWED';
     const event = logEvent(s, now, user.id, 'MODEL_PROPOSALS', obs.id, `${a.model.id} ${a.model.version} found ${added.length} region${added.length === 1 ? '' : 's'} on ${obs.id}: ${auto} confirmed by AI, ${added.length - auto} for a human check.`);
-    return { ok: true, event, data: { added } };
+    const opened = auto ? autoCase(s, obs.id, { now, user }) : null;
+    return { ok: true, event, data: { added, caseId: opened?.data?.caseId ?? null } };
   },
 
   REVIEW_DETECTION(s, a, { now, user }) {

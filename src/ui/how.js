@@ -3,11 +3,11 @@
 import { html, raw } from './dom.js';
 
 const STAGES = [
-  ['Sense', 'Drones on planned missions, phone reports from crews and the public, sensors (weather, water, bins).', '#/aerial'],
-  ['Review', 'A person accepts, relabels or rejects every marked region. The on-device detector only suggests.', '#/observations'],
-  ['Decide', 'A case gets a transparent priority, a due time from the tide window, and options against the due time.', '#/cases'],
-  ['Act', 'The crew navigates on the road network, arrives inside the site geofence, works through a checklist.', 'field.html'],
-  ['Verify', 'Crew phone photo with GPS distance, then a drone re-check from the same angle, then closure.', '#/cases/cas_0007'],
+  ['Detect', 'Drones scan the shore on patrol and the on-board AI detects litter, nets, oil sheen and wildlife live, and raises an alert.', '#/aerial'],
+  ['Check', 'Only when the AI is unsure (confidence below 0.8). Anyone can also raise, correct or add to a detection.', '#/observations'],
+  ['Dispatch', 'Confident detections become cases on their own, with an explained priority, a due time from the tide and a suggested crew.', '#/cases'],
+  ['Clean', 'The people on the ground: the crew navigates to the site, works through a checklist and adds the after photo.', 'field.html'],
+  ['Verify', 'A drone re-flies the site from the same angle and the AI compares before and after. A person signs off only when it is unclear.', '#/cases/cas_0007'],
   ['Learn', 'Analytics on each step, recurring zones, fleet and sensor health feed the next patrol plan.', '#/analytics'],
 ];
 
@@ -15,14 +15,14 @@ function diagram() {
   const W = 1080; const H = 250; const bw = 150; const gap = (W - 40 - bw * 6) / 5;
   const x = (i) => 20 + i * (bw + gap);
   const boxes = STAGES.map(([t], i) => `
-    <g><rect x="${x(i)}" y="60" width="${bw}" height="74" rx="14" class="hw-box ${i === 1 || i === 4 ? 'human' : ''}"/>
+    <g><rect x="${x(i)}" y="60" width="${bw}" height="74" rx="14" class="hw-box ${i === 1 || i === 3 ? 'human' : ''}"/>
     <text x="${x(i) + bw / 2}" y="92" class="hw-t">${i + 1}. ${t}</text>
-    <text x="${x(i) + bw / 2}" y="114" class="hw-s">${['drone, phone, sensor', 'person decides', 'priority, due, options', 'route and geofence', 'photo, then drone', 'measures, patterns'][i]}</text></g>`).join('');
+    <text x="${x(i) + bw / 2}" y="114" class="hw-s">${['drone AI, live alerts', 'only when unsure', 'automatic case and crew', 'crews on the ground', 'drone re-check, AI compare', 'measures, patterns'][i]}</text></g>`).join('');
   const arrows = STAGES.slice(1).map((_, i) => `<line x1="${x(i) + bw + 4}" y1="97" x2="${x(i + 1) - 6}" y2="97" class="hw-a" marker-end="url(#hwArrow)"/>`).join('');
   const loop = `<path d="M ${x(5) + bw / 2} 134 C ${x(5) + bw / 2} 215, ${x(0) + bw / 2} 215, ${x(0) + bw / 2} 140" class="hw-loop" marker-end="url(#hwArrow)"/>
     <text x="${W / 2}" y="232" class="hw-s">Recurring zones and fleet or sensor alerts plan the next patrol</text>`;
-  const human = `<text x="${x(1) + bw / 2}" y="48" class="hw-k">a person here</text><text x="${x(4) + bw / 2}" y="48" class="hw-k">a person here</text>`;
-  return raw(`<svg class="hw" viewBox="0 0 ${W} ${H}" role="img" aria-label="The Dhafra Guard loop: sense, review, decide, act, verify, learn, and back to sensing.">
+  const human = `<text x="${x(1) + bw / 2}" y="48" class="hw-k">people, if needed</text><text x="${x(3) + bw / 2}" y="48" class="hw-k">people</text>`;
+  return raw(`<svg class="hw" viewBox="0 0 ${W} ${H}" role="img" aria-label="The Dhafra Guard loop: detect, check when unsure, dispatch, clean, verify, learn, and back to patrol.">
     <defs><marker id="hwArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="hw-head"/></marker></defs>
     ${human}${boxes}${arrows}${loop}</svg>`);
 }

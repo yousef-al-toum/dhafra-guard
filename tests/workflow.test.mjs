@@ -427,6 +427,15 @@ test('AI-first: a calibrated model confirms confident detections itself; low con
   assert.equal(s.detections.at(-1).reviewStatus, 'unreviewed');
 });
 
+test('AI-first: when the AI confirms every region, the case opens by itself', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  s = run(s, { type: 'CREATE_OBSERVATION', zoneId: 'zn_mirfa_corniche_west', title: 'Bottles on the corniche beach', category: 'litter', consent: true });
+  const obsId = s.observations.at(-1).id;
+  const r = dispatch(s, { type: 'ADD_MODEL_DETECTIONS', observationId: obsId, model: { id: 'onboard', version: 'v1', calibrated: true }, proposals: [{ bbox: [0.2, 0.2, 0.3, 0.3], score: 0.92, label: 'bottles' }] }, { now: at() });
+  assert.ok(r.ok);
+  assert.ok(r.data.caseId, 'case opened automatically');
+});
+
 test('navigation: road routes on OSM data, geofence entry is logged, arriving off site needs a reason', async () => {
   const fs = await import('node:fs');
   const { buildGraph, route, fenceStatus } = await import('../src/domain/route.js');
