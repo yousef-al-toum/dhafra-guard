@@ -25,3 +25,9 @@ The Dhafra Guard name and logo (`assets/brand/kit/`) belong to the project found
 
 ## Media
 Aerial and scene imagery in `assets/media/` is AI-generated for this prototype unless `docs/DATA_PROVENANCE.md` says otherwise; openly licensed photos and clips in `assets/media/open/` are credited in `assets/media/open/README.md`.
+
+## Esri World Imagery and reference layers (loaded live, not stored)
+Satellite imagery, roads and place names in the flight view, digital twin and operations wall are tiles from Esri's World Imagery, World Transportation and World Boundaries and Places services, shown with the credit "Esri, Maxar, Earthstar Geographics" (and HERE for roads) on screen.
+
+## Microsoft Global ML Building Footprints (ODbL)
+`data/geo/al-mirfa-buildings.json` contains building footprints around Al Mirfa derived from Microsoft's Global ML Building Footprints (Open Data Commons Open Database License) and from OpenStreetMap contributors (ODbL). Heights are estimates except where OpenStreetMap tags them.

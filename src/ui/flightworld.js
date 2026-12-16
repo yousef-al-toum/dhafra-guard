@@ -8,7 +8,7 @@ export const FLIGHT_HOME = [53.4535, 24.1233]; // default launch point on the Al
 const SPAN = 5200; // metres of ground shown around home
 const SCALE = 11; // the aircraft is drawn larger than life so it reads from the chase camera
 const TILE = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-export const IMAGERY_CREDIT = 'Imagery: Esri, Maxar, Earthstar Geographics';
+export const IMAGERY_CREDIT = 'Imagery: Esri, Maxar, Earthstar Geographics · Buildings: OpenStreetMap, Microsoft (ODbL), heights estimated';
 
 /** A ground plane of n x n web-mercator tiles at zoom z around home; tiles paint in as they arrive. */
 function tileLayer(THREE, home, z, n, y, order) {
@@ -41,6 +41,46 @@ function tileLayer(THREE, home, z, n, y, order) {
     };
     img.src = TILE(z, x0 + i, y0 + j);
   }
+  return mesh;
+}
+
+/** 3D buildings: open footprints (OpenStreetMap and Microsoft ML footprints, ODbL) extruded to their
+ * tagged or estimated height, merged into one mesh. Placed with the same Web Mercator maths as the tiles. */
+const BUILDINGS_URL = 'data/geo/al-mirfa-buildings.json';
+async function buildingsLayer(THREE, home) {
+  const doc = await fetch(BUILDINGS_URL).then((r) => (r.ok ? r.json() : null));
+  if (!doc?.buildings?.length) return null;
+  const r = (home[1] * Math.PI) / 180, k = 2 ** 17 * 256;
+  const mpp = (156543.03392 * Math.cos(r)) / 2 ** 17;
+  const mx = (lon) => ((lon + 180) / 360) * k;
+  const my = (lat) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * k;
+  const hx = mx(home[0]), hy = my(home[1]);
+  const [b0, b1] = doc.base, u = doc.unit;
+  const pos = [], col = [];
+  const wall = [0.56, 0.5, 0.42], roof = [0.74, 0.71, 0.64]; // linear values: they render lighter on screen
+  for (const rec of doc.buildings) {
+    const h = rec[0];
+    const pts = [];
+    for (let i = 1; i < rec.length; i += 2) pts.push(new THREE.Vector2((mx(b0 + rec[i] * u) - hx) * mpp, (my(b1 + rec[i + 1] * u) - hy) * mpp));
+    if (pts.length < 3) continue;
+    if (Math.hypot(pts[0].x, pts[0].y) > SPAN * 0.75) continue;
+    if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+    const shade = 0.92 + ((rec[1] * 13 + rec[2] * 7) % 9) / 100; // small, stable variation between buildings
+    for (let i = 0; i < pts.length; i += 1) {
+      const a = pts[i], c = pts[(i + 1) % pts.length];
+      const lit = 0.78 + 0.22 * Math.abs(Math.cos(Math.atan2(c.y - a.y, c.x - a.x) - 0.6)); // fake sun on walls
+      pos.push(a.x, 0, a.y, c.x, 0, c.y, c.x, h, c.y, a.x, 0, a.y, c.x, h, c.y, a.x, h, a.y);
+      for (let j = 0; j < 6; j += 1) col.push(wall[0] * lit * shade, wall[1] * lit * shade, wall[2] * lit * shade);
+    }
+    for (const [i, j, l] of THREE.ShapeUtils.triangulateShape(pts, [])) {
+      for (const q of [pts[i], pts[l], pts[j]]) { pos.push(q.x, h, q.y); col.push(roof[0] * shade, roof[1] * shade, roof[2] * shade); }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  mesh.renderOrder = 3;
   return mesh;
 }
 
@@ -119,6 +159,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
 
   const camPos = new THREE.Vector3(), want = new THREE.Vector3(), back = new THREE.Vector3();
   let first = true, gone = false;
+  buildingsLayer(THREE, home).then((m) => { if (m && !gone) scene.add(m); }).catch(() => {});
   const resize = () => {
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;

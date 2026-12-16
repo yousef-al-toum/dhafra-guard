@@ -13,3 +13,5 @@ Each file carries its own `attribution`, `license`, `source`, `bbox` and `retrie
 
 Keep the attribution visible on any map that shows this data, and share changes to the data under ODbL.
 Full source and licence details are in `assets/media/open/MANIFEST.json`.
+
+- `al-mirfa-buildings.json`: building footprints around Al Mirfa for the 3D flight view. OpenStreetMap contributors (ODbL) and Microsoft Global ML Building Footprints (ODbL). Heights are estimated unless tagged in OpenStreetMap.
