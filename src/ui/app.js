@@ -184,7 +184,7 @@ function identityControls(s, user) {
     return html`<span class="dg-signed" title="Signed in as ${a.user.login}, ${s.roles[user?.role]?.label ?? ''}"><span class="dg-signed-pre">Signed in as</span> <b>${user?.name ?? a.user.name}</b><span class="dg-signed-role"> · ${s.roles[user?.role]?.label ?? ''}</span></span>${canReset ? resetBtn : ''}${signOutBtn}`;
   }
   return html`<label class="identity" for="who">Viewing as
-      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}</option>`)}</select></label>
+      <select id="who">${s.users.map((u) => html`<option value="${u.id}" ${raw(u.id === user?.id ? 'selected' : '')}>${s.roles[u.role].label.startsWith(u.name.replace(' (demo)', '')) ? s.roles[u.role].label : `${u.name.replace(' (demo)', '')} · ${s.roles[u.role].label}`}</option>`)}</select></label>
     ${resetBtn}${signOutBtn}`;
 }
 
@@ -757,7 +757,7 @@ function viewCase(s, id) {
   } else if (k.status === 'PRIORITISED') {
     const sugg = crewSuggestions(s, k.id);
     const canAssign = can(user, 'ASSIGN_CREW', s.roles);
-    next = canAssign.ok ? html`<p class="small">Compare the options in <b>Options</b> and assign the recommended crew, or another one.</p>` : html`<p class="small">Crews ranked by availability, then estimated travel from base (estimate, not a routed time).</p>
+    next = canAssign.ok ? html`<p class="small">Compare the crews in <b>Options</b> and assign the recommended one, or another.</p>` : html`<p class="small">Crews ranked by availability, then estimated travel from base (estimate, not a routed time).</p>
       ${sugg.map((o, i) => html`<div class="crew-opt ${o.blocked ? 'blocked' : ''}"><div><b>${o.crew.name}</b>${i === 0 && !o.blocked ? html` <span class="chip plain" style="background:var(--accent-50);color:var(--accent-600)">Suggested</span>` : ''}
         <div class="cap">${o.blocked ?? `${o.free} of ${o.crew.capacity} slots free`} · ~${travelEstimateMin(o.crew.base, zone.centre)} min · ${(o.metres / 1000).toFixed(1)} km</div></div>
         ${o.blocked ? html`<span class="small muted">Unavailable</span>` : canAssign.ok ? html`<button class="btn sm primary" data-action="assign" data-id="${k.id}" data-crew="${o.crew.id}">Assign</button>` : ''}</div>`)}
@@ -791,7 +791,7 @@ function viewCase(s, id) {
     <div class="case-layout">
       <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
-        <div class="card"><div class="card-h"><h3>Next action</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
+        <div class="card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
         ${taskCard}
         ${(k.previous ?? []).length ? html`<div class="card"><div class="card-h"><h3>Earlier closures</h3><span class="meta">${k.previous.length}</span></div><div class="card-b">${k.previous.map((p) => html`<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${humanise(p.outcome ?? 'closed')}</b> ${fmtTime(p.closedAt)} by ${byId(s.users, p.verification?.by)?.name ?? ''}<br><span class="muted">Reopened ${fmtTime(p.reopenedAt)} by ${byId(s.users, p.reopenedBy)?.name}: ${p.reason}</span></div>`)}</div></div>` : ''}
         <div class="card"><div class="card-h"><h3>Case history</h3></div><ul class="timeline">${events.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name}</div></span></li>`)}</ul></div>
@@ -815,7 +815,7 @@ function viewCrews(s) {
           <div class="cap" title="${active.length} of ${cr.capacity} task slots used">${raw(`<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="t"/><circle cx="28" cy="28" r="22" class="v" stroke-dasharray="${(C * used).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/></svg>`)}<b>${active.length}/${cr.capacity}</b><span>slots</span></div></header>
         <div class="crew2-stats"><div><b>${active.length}</b><span>Active</span></div><div><b>${done.length}</b><span>Completed</span></div><div><b>${cr.members?.length ?? 0}</b><span>Members</span></div></div>
         ${live ? html`<div class="crew2-live"><span class="live-dot"></span>Live ${fmtAgo(live.at)}${live.distanceM != null ? ` · ${live.distanceM} m from the task site` : ''}${live.source === 'simulated' ? ' (simulated drive)' : ''}</div>` : ''}
-        ${cr.members?.length ? html`<ul class="crew2-team">${cr.members.map((m) => html`<li><span class="av ${m.userId ? 'app' : ''}" title="${m.userId ? 'Uses the field app' : 'No app account'}">${m.name[0]}</span><div><b>${m.name}</b><em>${m.role}${lead && m.userId === lead.id ? ' · lead' : ''}</em></div><span class="certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></li>`)}</ul>` : ''}
+        ${cr.members?.length ? html`<ul class="crew2-team">${cr.members.map((m) => html`<li><span class="av ${m.userId ? 'app' : ''}" title="${m.userId ? 'Uses the field app' : 'No app account'}">${m.name[0]}</span><div><b>${m.name}</b><em>${m.role}${lead && m.userId === lead.id && !/lead/i.test(m.role) ? ' · lead' : ''}</em></div><span class="certs">${m.certs.map((c) => html`<i>${c}</i>`)}</span></li>`)}</ul>` : ''}
         <div class="crew2-tasks"><span class="lbl">Tasks</span>${active.length ? active.map((t) => { const k = byId(s.cases, t.caseId); return html`<a href="#/cases/${k.id}" class="crew2-task"><b>${k.ref}</b>${statusChip(t.status, TASK_STATUS_LABEL[t.status])}<span>${fmtAgo(t.assignedAt)}</span></a>`; }) : html`<span class="none">No active tasks</span>`}</div>
       </article>`;
     })}</div>`;

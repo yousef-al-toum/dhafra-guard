@@ -33,7 +33,7 @@ const ZONE_STILL = {
   zn_mirfa_corniche_west: 'corniche-a.jpg',
   zn_mirfa_east_flats: 'mangrove-edge-a.jpg',
 };
-const CLASS_LABEL = { AI_GENERATED_AERIAL: 'AI-generated aerial image', AI_GENERATED_ILLUSTRATION: 'AI-generated illustration', TEAM_CAPTURED: 'Photo captured in this app' };
+const CLASS_LABEL = { AI_GENERATED_AERIAL: 'AI-generated aerial image', AI_GENERATED_ILLUSTRATION: 'AI-generated illustration', TEAM_CAPTURED: 'Photo taken in the field' };
 const classLabel = (c) => ASSET_CLASS_LABEL[c] ?? CLASS_LABEL[c] ?? humanise(c);
 const ROLE_LABEL = { FIELD_CREW_LEAD: 'Crew lead', FIELD_WORKER: 'Field worker' };
 
@@ -628,6 +628,9 @@ function reportStatus(s, o) {
   return { tone: 'info', text: 'Received', detail: 'Waiting for a coastal reviewer.' };
 }
 
+// The report this device just sent: only its receipt says thank you.
+let justSent = null;
+
 function viewReceipt(s, id) {
   const o = byId(s.observations, id);
   if (!o) return viewMyReports(s);
@@ -636,8 +639,8 @@ function viewReceipt(s, id) {
   <main class="fx-main">
     <section class="fx-card fx-receipt">
       <span class="fx-receipt-ic">${icon('check')}</span>
-      <h2>Thank you, your report is in</h2>
-      <p>Reference <b class="mono">${o.id.toUpperCase()}</b> · ${fmtTime(o.ingestedAt)}</p>
+      <h2>${justSent === o.id ? 'Thank you, your report is in' : 'Your report'}</h2>
+      <p>Reference <b class="mono">${o.id}</b> · sent ${fmtTime(o.ingestedAt)}</p>
       <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${REPORT_CATEGORIES[o.category]?.label ?? 'Report'}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div><div>${icon('clock')}<dt>Status</dt><dd>${st.text}</dd></div></dl>
       <ol class="fx-rsteps"><li class="on">Received</li><li>Reviewed by the coastal team</li><li>${o.observationType === 'surface_sheen' ? 'Water sampled' : 'Crew cleans the site'}</li><li>Verified</li></ol>
       <a class="fx-btn" href="#/reports">Follow it in My reports</a>
@@ -698,8 +701,8 @@ function viewProfile(s) {
   <main class="fx-main">
     <section class="fx-card fx-me">
       <span class="fx-avatar lg" aria-hidden="true">${initials(user)}</span>
-      <div><h2>${user.name}</h2><p>${ROLE_LABEL[user.role] ?? s.roles[user.role]?.short} · ${crew?.name ?? 'No crew'}</p>
-      <span class="fx-shift sm ${crew?.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew?.onShift ? 'On shift' : 'Off shift'}</span></div>
+      <div><h2>${user.name}</h2><p>${ROLE_LABEL[user.role] ?? s.roles[user.role]?.short}${crew ? ` · ${crew.name}` : ''}</p>
+      ${crew ? html`<span class="fx-shift sm ${crew.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew.onShift ? 'On shift' : 'Off shift'}</span>` : ''}</div>
     </section>
 
     ${crew?.members?.length ? html`<section class="fx-card" aria-labelledby="teamH"><div class="fx-card-head"><h3 id="teamH">${icon('user', 'sm')} My team</h3><span class="fx-meta">${crew.vehicle ?? ''}</span></div>
@@ -931,7 +934,7 @@ async function onSubmit(e) {
   if (busy) return;
   const f = new FormData(e.target);
   const severity = severityFor(f.get('category'), f.get('amount'));
-  const structured = `Severity: ${optLabel(SEVERITY, severity)}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
+  const structured = `Severity: ${optLabel(SEVERITY, severity).split(':')[0]}. Amount: ${optLabel(AMOUNT, f.get('amount'))}.`;
   const freeNote = String(f.get('note') ?? '').trim();
   const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: freeNote ? `${structured} ${freeNote}` : structured, category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
   const ago = Number(f.get('seen') ?? 0);
@@ -954,7 +957,7 @@ async function onSubmit(e) {
     const r = act(action);
     if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
     reportProposals = null;
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; location.hash = `#/receipt/${r.data.observationId}`; }
+    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; location.hash = `#/receipt/${r.data.observationId}`; }
   } catch (err) {
     toast(err.message, { error: true });
   } finally {

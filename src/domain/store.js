@@ -604,7 +604,8 @@ const HANDLERS = {
     }
     task.status = a.to;
     task[`${a.to}At`] = now;
-    let summary = `${kase.ref}: task ${a.to.replace('_', ' ')}.`;
+    const STEP_TEXT = { accepted: 'crew accepted the task', en_route: 'crew on the way', arrived: 'crew arrived on site', in_progress: 'work started', completed: 'work complete' };
+    let summary = `${kase.ref}: ${STEP_TEXT[a.to] ?? a.to.replace('_', ' ')}.`;
     if (a.to === 'accepted' && kase.status === 'ASSIGNED') {
       kase.status = 'IN_PROGRESS';
     }
