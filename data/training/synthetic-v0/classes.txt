@@ -1,0 +1,15 @@
+animal
+bag
+bags
+bottles
+campsite
+construction
+drum
+floats
+mixed_cluster
+net_fragment
+packaging
+seaweed
+surface_sheen
+tar
+tyre

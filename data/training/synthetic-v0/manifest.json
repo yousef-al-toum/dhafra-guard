@@ -1,0 +1,131 @@
+{
+  "name": "Dhafra Guard synthetic training set v0",
+  "format": "YOLO (class cx cy w h, normalised)",
+  "synthetic": true,
+  "note": "All images are AI-generated test imagery (Magnific). Use for pipeline tests and pre-training only; never as field evidence. Real training data: UAVVaste, TACO and our own flights.",
+  "images": 13,
+  "boxes": 27,
+  "classes": [
+    "animal",
+    "bag",
+    "bags",
+    "bottles",
+    "campsite",
+    "construction",
+    "drum",
+    "floats",
+    "mixed_cluster",
+    "net_fragment",
+    "packaging",
+    "seaweed",
+    "surface_sheen",
+    "tar",
+    "tyre"
+  ],
+  "items": [
+    {
+      "image": "assets/media/stills/beach-tideline-a.jpg",
+      "labels": "labels/beach-tideline-a.txt",
+      "width": 1920,
+      "height": 1086,
+      "boxes": 4,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/corniche-b.jpg",
+      "labels": "labels/corniche-b.txt",
+      "width": 1920,
+      "height": 1086,
+      "boxes": 1,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/mangrove-edge-b.jpg",
+      "labels": "labels/mangrove-edge-b.txt",
+      "width": 1920,
+      "height": 1086,
+      "boxes": 2,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/beach-tideline-b.jpg",
+      "labels": "labels/beach-tideline-b.txt",
+      "width": 1920,
+      "height": 1086,
+      "boxes": 1,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/sheen-nadir.jpg",
+      "labels": "labels/sheen-nadir.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 1,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/wildlife-dugongs-marawah.jpg",
+      "labels": "labels/wildlife-dugongs-marawah.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 1,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/wildlife-oryx-dunes.jpg",
+      "labels": "labels/wildlife-oryx-dunes.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 1,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/wildlife-cormorants.jpg",
+      "labels": "labels/wildlife-cormorants.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 2,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/pier-nets.jpg",
+      "labels": "labels/pier-nets.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 2,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/beach-bbq-litter.jpg",
+      "labels": "labels/beach-bbq-litter.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 4,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/sabkha-dumping.jpg",
+      "labels": "labels/sabkha-dumping.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 2,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/mangrove-bags.jpg",
+      "labels": "labels/mangrove-bags.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 4,
+      "assetClass": "AI_GENERATED_AERIAL"
+    },
+    {
+      "image": "assets/media/stills/tar-balls.jpg",
+      "labels": "labels/tar-balls.txt",
+      "width": 1376,
+      "height": 768,
+      "boxes": 2,
+      "assetClass": "AI_GENERATED_AERIAL"
+    }
+  ]
+}
