@@ -32,7 +32,7 @@ Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore 
 **Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded, so the coast gets a history, not just a to-do list.
 
 ## How it works
-<p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: sense, review, decide, act, verify, learn" width="840"></p>
+<p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
 <p align="center"><sub>The loop as it runs in the app. The aerial and field scenes are AI-generated test footage, and the detections and numbers are test data.</sub></p>
 
 | | Step | Who | What happens |
