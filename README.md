@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Drones patrol the coast. People confirm, clean and verify.</b><br>
+  <b>Drones scan the coast. AI spots it live. Crews clean it up.</b><br>
   A drone-first environmental intelligence and response platform for the Al Dhafra coastline.<br>
   Tatweer Hackathon 2026 · Track 1: Environment · Team The Wolves
 </p>
@@ -26,19 +26,19 @@
 Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore every week. The coast is long, remote and home to mangroves, turtles and dugongs. Today a sighting travels by phone call and a photo in a chat group, and most of the shore is only seen when someone happens to drive past. Nobody can say what is open, who is on it, or whether the beach was really cleaned.
 
 ## The idea
-**Drones do the looking. People make the calls.** Scheduled patrols fly survey lanes along the shore and flag what they see. A person confirms every finding before anything moves, a crew cleans it, and a drone flies back to prove the result. Every step is recorded, so the coast gets a history, not just a to-do list.
+**Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded, so the coast gets a history, not just a to-do list.
 
 ## How it works
 <p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: sense, review, decide, act, verify, learn" width="840"></p>
-<p align="center"><sub>The loop as it runs in the app. The aerial and field scenes are AI-generated test footage and the numbers are test data.</sub></p>
+<p align="center"><sub>The loop as it runs in the app. The aerial and field scenes are AI-generated test footage, and the detections and numbers are test data.</sub></p>
 
 | | Step | Who | What happens |
 |---|---|---|---|
-| <img src="docs/readme/icons/sense.svg" width="32" alt=""> | **Sense** | Drone patrols first, then crews, the public and sensors | Survey flights cover the shore lane by lane and send images with candidate regions (litter, nets, oil sheen). Phone reports fill the gaps between flights. |
-| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Review** | Coastal reviewer | Accept, relabel or reject every region. The on-device detector only suggests; nothing moves without a person. |
-| <img src="docs/readme/icons/decide.svg" width="32" alt=""> | **Decide** | Reviewer, then environment controller | Accepted evidence becomes a case with an explained priority and a due time from the tide window. The controller picks a crew from capacity, distance and shift. |
-| <img src="docs/readme/icons/act.svg" width="32" alt=""> | **Act** | Field crew | Accept, travel, arrive inside the site geofence, clean, add the after photo and quantities, on a phone that works offline. |
-| <img src="docs/readme/icons/verify.svg" width="32" alt=""> | **Verify** | Drone re-check, then reviewer | A drone re-flies the site from the same angle. The reviewer compares before and after, then closes the case or sends it back. |
+| <img src="docs/readme/icons/sense.svg" width="32" alt=""> | **Detect** | Drones and their on-board AI | Survey flights cover the shore lane by lane. The AI flags litter, nets, oil sheen and wildlife live, with a confidence for each, and raises an alert. Phone reports and sensors fill the gaps. |
+| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Check** | A coastal reviewer, only when needed | Detections below 0.8 confidence wait for a person to accept, relabel or reject. Anyone on the team can also raise, correct or add to what the AI found. |
+| <img src="docs/readme/icons/decide.svg" width="32" alt=""> | **Dispatch** | Automatic | A confident detection opens a case by itself, with an explained priority, a due time from the tide window and a suggested crew by capacity, distance and shift. The controller can override. |
+| <img src="docs/readme/icons/act.svg" width="32" alt=""> | **Clean** | Field crew | The people on the ground: accept, travel, arrive inside the site geofence, clean, add the after photo and quantities, on a phone that works offline. |
+| <img src="docs/readme/icons/verify.svg" width="32" alt=""> | **Verify** | Drone re-check and AI, then a person if unclear | A drone re-flies the site from the same angle and the AI compares before and after. The case closes, or goes back to the field. |
 | <img src="docs/readme/icons/learn.svg" width="32" alt=""> | **Learn** | Controller and data team | Recurring zones, time per step, fleet and sensor health feed the next patrol plan. |
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
@@ -77,8 +77,8 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 </table>
 
 ## Why it works
-- **Drone first.** Patrols cover the coast on a schedule, so finding a problem does not depend on someone walking past.
-- **A person signs off every step.** Drone detections are proposals. A named role reviews, decides and verifies, and the audit log shows who and when.
+- **Drone first, AI live.** Patrols cover the coast on a schedule and the AI flags problems as the drone flies, so finding a problem does not depend on someone walking past.
+- **Automated, with people where they count.** The AI confirms what it is sure of and opens the case itself. People check only the unsure detections, can correct the AI at any time, and the audit log shows whether the AI or a person made each call.
 - **Explainable priority.** Each case score lists its factors and where each one came from.
 - **Built for the field.** The crew app is an installable PWA that keeps working offline. Reporting takes four taps.
 - **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mini 4 Pro scouts for frequent checks, Mavic 3T and 3M as specialist options, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
@@ -86,7 +86,7 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
 
 ## What is real and what is test data
-This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps, Sentinel-2 satellite imagery and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, and the aerial scenes are AI-generated test imagery, labelled as such in the app. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
+This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The detector that runs in the browser is a simple colour-anomaly stand-in for the on-board model; its scores are not calibrated, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
 Two people outside the team used the working core, and their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
