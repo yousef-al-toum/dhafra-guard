@@ -132,6 +132,10 @@ Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights ov
 
 <p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 
+**Litter imagery v1.** 70 aerial litter scenes for Al Dhafra-style coasts: bottles, bags, cans, nets, tyres, cardboard and foam on sand, scrub, rocks, mangrove and shallow water, plus clean shots as negatives (`data/training/synthetic-litter-v1/`). We cut 64 tiles from four 4×4 contact sheets after checking the grid, left out denser mosaics with uneven tiles, and kept 6 full scenes. Each sheet or scene is one group, so related images never end up on both sides of a train/test split. Boxes are the next step, drawn by a person; accuracy is measured only on real aerial imagery.
+
+<p align="center"><img src="docs/readme/litter-imagery-v1.jpg" alt="Litter imagery v1: a 4 by 4 sheet and a larger mosaic of aerial coastal scenes with bottles, bags, cans, nets and tyres" width="900"></p>
+
 **QA and red team.** `tools/qa-detection.html` runs Smart Vision on all 20 demo images and scores it against the hand-marked regions. The first run caught litter piles read as people, a dugong called "plastic sheet" and beach umbrellas called debris; all three are fixed. Results, fixes and known gaps: [`docs/qa/SMART_VISION_QA.md`](docs/qa/SMART_VISION_QA.md).
 
 ## What is real and what is test data

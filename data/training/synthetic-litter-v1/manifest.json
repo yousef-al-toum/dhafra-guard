@@ -1,0 +1,639 @@
+{
+  "name": "Dhafra Guard synthetic litter imagery v1",
+  "synthetic": true,
+  "note": "AI-generated aerial litter scenes, not survey evidence. Tiles were cut from 4x4 contact sheets and checked for grid irregularities; denser mosaics were left out. Boxes are still to be drawn by a person. Keep each group (one sheet or scene) inside a single data split. Measure accuracy only on real aerial imagery.",
+  "images": 70,
+  "groups": 10,
+  "items": [
+    {
+      "file": "tiles/sheet1_r1c1.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r1c2.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r1c3.jpg",
+      "group": "sheet1",
+      "size": [
+        358,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r1c4.jpg",
+      "group": "sheet1",
+      "size": [
+        349,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r2c1.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        262
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r2c2.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        262
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r2c3.jpg",
+      "group": "sheet1",
+      "size": [
+        358,
+        262
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r2c4.jpg",
+      "group": "sheet1",
+      "size": [
+        349,
+        262
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r3c1.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r3c2.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r3c3.jpg",
+      "group": "sheet1",
+      "size": [
+        358,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r3c4.jpg",
+      "group": "sheet1",
+      "size": [
+        349,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r4c1.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r4c2.jpg",
+      "group": "sheet1",
+      "size": [
+        357,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r4c3.jpg",
+      "group": "sheet1",
+      "size": [
+        358,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet1_r4c4.jpg",
+      "group": "sheet1",
+      "size": [
+        349,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r1c1.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        263
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r1c2.jpg",
+      "group": "sheet2",
+      "size": [
+        357,
+        263
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r1c3.jpg",
+      "group": "sheet2",
+      "size": [
+        356,
+        263
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r1c4.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        263
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r2c1.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r2c2.jpg",
+      "group": "sheet2",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r2c3.jpg",
+      "group": "sheet2",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r2c4.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r3c1.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r3c2.jpg",
+      "group": "sheet2",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r3c3.jpg",
+      "group": "sheet2",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r3c4.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r4c1.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r4c2.jpg",
+      "group": "sheet2",
+      "size": [
+        357,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r4c3.jpg",
+      "group": "sheet2",
+      "size": [
+        356,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet2_r4c4.jpg",
+      "group": "sheet2",
+      "size": [
+        355,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r1c1.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r1c2.jpg",
+      "group": "sheet3",
+      "size": [
+        357,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r1c3.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r1c4.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r2c1.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r2c2.jpg",
+      "group": "sheet3",
+      "size": [
+        357,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r2c3.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r2c4.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        264
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r3c1.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r3c2.jpg",
+      "group": "sheet3",
+      "size": [
+        357,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r3c3.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r3c4.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r4c1.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r4c2.jpg",
+      "group": "sheet3",
+      "size": [
+        357,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r4c3.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet3_r4c4.jpg",
+      "group": "sheet3",
+      "size": [
+        356,
+        267
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r1c1.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r1c2.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r1c3.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r1c4.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r2c1.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r2c2.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r2c3.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r2c4.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        265
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r3c1.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r3c2.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r3c3.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r3c4.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r4c1.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r4c2.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r4c3.jpg",
+      "group": "sheet4",
+      "size": [
+        357,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "tiles/sheet4_r4c4.jpg",
+      "group": "sheet4",
+      "size": [
+        356,
+        266
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene1.jpg",
+      "group": "scene1",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene2.jpg",
+      "group": "scene2",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene3.jpg",
+      "group": "scene3",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene4.jpg",
+      "group": "scene4",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene5.jpg",
+      "group": "scene5",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    },
+    {
+      "file": "images/scene6.jpg",
+      "group": "scene6",
+      "size": [
+        1672,
+        941
+      ],
+      "labels": null
+    }
+  ]
+}
