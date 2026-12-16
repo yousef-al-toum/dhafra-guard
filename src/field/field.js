@@ -662,7 +662,9 @@ const readableRef = (s, o) => caseOfObservation(s, o.id)?.ref ?? `R-${o.id.repla
 function refLine(s, o) {
   const k = caseOfObservation(s, o.id);
   const ref = readableRef(s, o);
-  return html`<p class="fx-ref"><span>${k ? 'Case' : 'Report'}</span><b class="mono">${ref}</b><button type="button" class="fx-copy" data-copy="${ref}" data-copy-done="Reference copied." data-copy-name="Reference" aria-label="Copy reference ${ref}">${icon('copy', 'sm')}</button></p>`;
+  const was = `R-${o.id.replace(/^obs_/, '')}`;
+  return html`<p class="fx-ref"><span>${k ? 'Case' : 'Report'}</span><b class="mono">${ref}</b>${k ? html`<em class="fx-was">was ${was}</em>` : ''}<button type="button" class="fx-copy" data-copy="${ref}" data-copy-done="Reference copied." data-copy-name="Reference" aria-label="Copy reference ${ref}">${icon('copy', 'sm')}</button></p>
+    <p class="fx-ref-note">${k ? 'Your report number still finds this case.' : 'You get a case number once the team opens it.'}</p>`;
 }
 
 /** Where the report is now, like a parcel tracker: each reached step with its time. */
@@ -713,7 +715,7 @@ function viewMyReports(s) {
   const mine = s.observations.filter((o) => o.reportedById === user?.id).slice().reverse();
   return html`${appBar(s, { title: 'My reports', back: '#/profile' })}
   <main class="fx-main">
-    ${mine.length ? html`<ul class="fx-card fx-inbox">${mine.map((o) => { const st = reportStatus(s, o); return html`<li class="tone-${st.tone}"><a href="#/receipt/${o.id}"><span class="fx-inbox-dot"></span><span><b>${o.title}</b><span>${st.text}. ${st.detail}</span><em>${readableRef(s, o)} · ${fmtAgo(o.ingestedAt)}</em></span>${icon('chev', 'sm')}</a></li>`; })}</ul>`
+    ${mine.length ? html`<ul class="fx-card fx-inbox">${mine.map((o) => { const st = reportStatus(s, o); return html`<li class="tone-${st.tone}"><a href="#/receipt/${o.id}"><span class="fx-inbox-dot"></span><span><b>${o.title}</b><span>${st.text}. ${st.detail}</span><em>${readableRef(s, o)}${caseOfObservation(s, o.id) ? ` (was R-${o.id.replace(/^obs_/, '')})` : ''} · ${fmtAgo(o.ingestedAt)}</em></span>${icon('chev', 'sm')}</a></li>`; })}</ul>`
       : html`<section class="fx-card fx-empty">${icon('note')}<b>No reports yet</b><span>Reports you send appear here with their progress.</span><a class="fx-btn ghost" href="#/report">Report an issue</a></section>`}
   </main>`;
 }

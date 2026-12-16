@@ -155,3 +155,5 @@ body.field {
 .fx-err { margin: -4px 0 0; color: var(--c-urgent); font-size: 13px; }
 .fx-consent { background: var(--c-page); border-color: var(--c-hair); }
 .fx-consent input:checked { accent-color: var(--c-teal); }
+.fx-was { font-style: normal; font-size: 13px; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.fx-ref-note { margin: -4px 0 0; font-size: 13px; color: var(--c-ink-3); }

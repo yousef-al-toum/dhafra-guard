@@ -79,6 +79,9 @@ function firstStepLabel(s, obs) {
   return `<span>Drone detection</span><em>${esc(a.feed ?? 'Aerial')} · from above</em>`;
 }
 
+// The number a public reporter sees for a report before it has a case (field app receipt).
+const reportRef = (obsId) => `R-${obsId.replace(/^obs_/, '')}`;
+
 function counts(s) {
   return {
     review: s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).length,
@@ -1176,8 +1179,8 @@ function bindSearch() {
     if (!q) { res.classList.remove('open'); res.innerHTML = ''; return; }
     const s = getState();
     const hits = [
-      ...s.cases.filter((k) => `${k.ref} ${k.id} ${byId(s.zones, k.zoneId).name}`.toLowerCase().includes(q)).map((k) => ({ href: `#/cases/${k.id}`, label: `${k.ref} · ${byId(s.zones, k.zoneId).name} · ${CASE_STATUS_LABEL[k.status]}` })),
-      ...s.observations.filter((o) => `${o.id} ${o.title}`.toLowerCase().includes(q)).map((o) => ({ href: `#/observations/${o.id}`, label: `${o.id} · ${o.title}` })),
+      ...s.cases.filter((k) => `${k.ref} ${k.id} ${k.observationIds.map(reportRef).join(' ')} ${byId(s.zones, k.zoneId).name}`.toLowerCase().includes(q)).map((k) => ({ href: `#/cases/${k.id}`, label: `${k.ref} · ${byId(s.zones, k.zoneId).name} · ${CASE_STATUS_LABEL[k.status]}` })),
+      ...s.observations.filter((o) => `${o.id} ${reportRef(o.id)} ${o.title}`.toLowerCase().includes(q)).map((o) => ({ href: `#/observations/${o.id}`, label: `${o.id} (${reportRef(o.id)}) · ${o.title}` })),
       ...s.zones.filter((z) => z.name.toLowerCase().includes(q)).map((z) => ({ href: '#/map', label: `Zone · ${z.name}` })),
     ].slice(0, 10);
     res.innerHTML = hits.length ? hits.map((h) => `<a href="${esc(h.href)}" role="option">${esc(h.label)}</a>`).join('') : '<div class="empty small">No matches</div>';
