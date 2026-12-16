@@ -99,7 +99,7 @@ The flight console opens with control already granted, so you can fly straight a
 ## Wildlife
 The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats. Dhafra Guard treats them as part of the job, not an afterthought.
 
-<p align="center"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with Socotra cormorants boxed by the AI, waiting for a specialist to confirm the species" width="880"></a></p>
+<p align="center"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with an Arabian oryx herd boxed by the AI, waiting for a specialist to confirm the species" width="880"></a></p>
 
 - **Spotted on patrol.** Survey flights flag animals as well as litter. The AI says "an animal is here"; a marine and wildlife specialist confirms the species, marks it unknown or rejects it. Detection confidence and species confidence are kept separate.
 - **Protected by design.** Sightings are stored at protected-area level only (for example Marawah Marine Biosphere Reserve), so nests, dens and animals cannot be traced from the app. Flights over protected areas need a permit, and the app says which ones.
