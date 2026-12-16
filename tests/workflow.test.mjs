@@ -36,7 +36,8 @@ test('fixture: every reference resolves', () => {
   for (const d of s.detections) {
     assert.ok(byId(s.observations, d.observationId));
     assert.ok(detectionBox(s, d), `box for ${d.id}`);
-    if (d.kind !== 'model_output') assert.equal(d.score, null, `${d.id}: non-model annotations must not carry a score`);
+    if (d.kind === 'human_annotation') assert.equal(d.score, null, `${d.id}: human annotations must not carry a score`);
+    if (d.kind === 'illustrative_overlay') assert.equal(d.modelVersion, 'scenario', `${d.id}: simulated AI regions are labelled as scenario data`);
   }
   for (const c of s.cases) assert.ok(c.priority && Number.isFinite(c.priority.score));
 });
@@ -410,6 +411,20 @@ test('model proposals are stored as model outputs with model name, version and s
   assert.equal(m[0].score, 0.4);
   const r = dispatch(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_001', model: {}, proposals: [] }, { now: at() });
   assert.equal(r.code, 'VALIDATION');
+});
+
+test('AI-first: a calibrated model confirms confident detections itself; low confidence and uncalibrated scores wait for a person', () => {
+  let s = as(fresh(), 'usr_reviewer');
+  s = run(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_002', model: { id: 'onboard', version: 'v1', calibrated: true }, proposals: [
+    { bbox: [0.05, 0.05, 0.12, 0.12], score: 0.93, label: 'bottles' },
+    { bbox: [0.6, 0.6, 0.7, 0.7], score: 0.55, label: 'possible_net' },
+  ] });
+  const m = s.detections.filter((d) => d.modelId === 'onboard');
+  assert.equal(m.find((d) => d.score === 0.93).reviewStatus, 'accepted');
+  assert.equal(m.find((d) => d.score === 0.93).autoConfirmed, true);
+  assert.equal(m.find((d) => d.score === 0.55).reviewStatus, 'unreviewed');
+  s = run(s, { type: 'ADD_MODEL_DETECTIONS', observationId: 'obs_002', model: { id: 'colour-anomaly', version: 'v1' }, proposals: [{ bbox: [0.3, 0.3, 0.36, 0.36], score: 0.97, label: 'possible_object' }] });
+  assert.equal(s.detections.at(-1).reviewStatus, 'unreviewed');
 });
 
 test('navigation: road routes on OSM data, geofence entry is logged, arriving off site needs a reason', async () => {

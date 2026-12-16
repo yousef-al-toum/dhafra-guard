@@ -28,6 +28,8 @@ export const MAX_UPLOAD_BYTES = 900_000;
 export const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const OPEN_CASE_STATUSES = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 const ACCEPTED_REVIEW = ['accepted', 'relabelled'];
+/** AI-first: a calibrated model's detections at or above this confidence are confirmed without a person (CANON 62). */
+export const AUTO_CONFIDENCE = 0.8;
 
 /** What kind of field work an observation leads to. A surface sheen is never cleaned up from an image: it is sampled. */
 export const caseKindOf = (obs) => (obs?.observationType === 'surface_sheen' ? 'sampling' : 'cleanup');
@@ -340,11 +342,15 @@ const HANDLERS = {
         score: Math.round(Math.max(0, Math.min(1, pr.score)) * 100) / 100, modelId: a.model.id, modelVersion: a.model.version,
         reviewStatus: 'unreviewed', reviewerId: null, reviewReason: null, inferredAt: now, inferredBy: user.id,
       });
+      const d = s.detections.at(-1);
+      if (a.model.calibrated === true && d.score >= AUTO_CONFIDENCE) { d.reviewStatus = 'accepted'; d.autoConfirmed = true; d.reviewedAt = now; }
       existing.push(pr.bbox);
       added.push(id);
     }
     if (added.length && obs.status === 'NEW') obs.status = 'IN_REVIEW';
-    const event = logEvent(s, now, user.id, 'MODEL_PROPOSALS', obs.id, `${a.model.id} ${a.model.version} proposed ${added.length} region${added.length === 1 ? '' : 's'} on ${obs.id} for review.`);
+    const auto = added.filter((id) => byId(s.detections, id).autoConfirmed).length;
+    if (added.length && detectionsOf(s, obs.id).every((d) => d.reviewStatus !== 'unreviewed')) obs.status = 'REVIEWED';
+    const event = logEvent(s, now, user.id, 'MODEL_PROPOSALS', obs.id, `${a.model.id} ${a.model.version} found ${added.length} region${added.length === 1 ? '' : 's'} on ${obs.id}: ${auto} confirmed by AI, ${added.length - auto} for a human check.`);
     return { ok: true, event, data: { added } };
   },
 

@@ -17,7 +17,7 @@ export const MODE_LABEL = {
   proposed: 'Proposed',
   model_output: 'Model output',
   human_annotation: 'Human annotation',
-  illustrative_overlay: 'Illustrative',
+  illustrative_overlay: 'Simulated AI',
   missing: 'Missing',
   unknown: 'Unknown',
 };

@@ -172,11 +172,11 @@ export function mountFlight() {
     set('preview', !viewOnly && sim.auth === 'mirror');
     set('release', ctl);
     set('pilot', sim.auth === 'granted');
-    set('takeoff', ctl && sim.phase === 'ground');
+    set('takeoff', ctl && ['ground', 'landing'].includes(sim.phase));
     set('land', ctl && flying());
     set('rth', ctl && flying() && sim.phase !== 'rth');
     set('stop', ctl && flying());
-    set('auto', ctl && !['rth', 'landing', 'auto'].includes(sim.phase) && sim.bat > 35);
+    set('auto', ctl && !['rth', 'auto'].includes(sim.phase) && sim.bat > 35);
     $('#fcArea').disabled = !ctl || sim.phase === 'auto';
     set('photo', ctl); set('record', ctl);
     $('#fcGimIn').disabled = !ctl; $('#fcZoomIn').disabled = !ctl;
@@ -194,12 +194,14 @@ export function mountFlight() {
     $('#fcAuth').dataset.state = sim.auth;
   }
 
+  // Landing is never a trap: any other remote button or a stick movement cancels it and holds altitude.
+  const cancelLanding = () => { if (sim.phase === 'landing') { sim.phase = 'hover'; sim.vs = 0; log('Landing cancelled: holding altitude.'); sync(); } };
   const actions = {
     request() { sim.auth = 'requested'; log('Control requested from the pilot (simulated, not sent).'); sync(); setTimeout(() => { if (sim.auth === 'requested') { sim.auth = 'granted'; log('Pilot approved. Control session open, heartbeat every second.'); sync(); } }, 1600); },
     preview() { sim.auth = 'preview'; log('App preview started (simulated).'); sync(); },
     release() { sim.auth = 'mirror'; if (flying() && sim.phase !== 'rth') { sim.phase = 'hover'; } log('Control released. The aircraft hovers for the pilot.'); sync(); },
     pilot() { sim.auth = 'pilot'; sim.phase = flying() ? 'hover' : sim.phase; log('Pilot took over on the controller. Console commands stop at once.'); sync(); setTimeout(() => { if (sim.auth === 'pilot') { sim.auth = 'mirror'; sync(); } }, 4000); },
-    takeoff() { sim.phase = 'takeoff'; sim.target = 30; log('Take off to 30 m (simulated).'); sync(); },
+    takeoff() { const was = sim.phase; sim.phase = 'takeoff'; sim.target = Math.max(30, Math.ceil(sim.alt)); log(was === 'landing' ? `Landing cancelled: climbing back to ${sim.target} m.` : 'Take off to 30 m (simulated).'); sync(); },
     land() { sim.phase = 'landing'; log('Landing (simulated).'); sync(); },
     rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land (simulated).'); sync(); },
     stop() { sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
@@ -217,8 +219,8 @@ export function mountFlight() {
       log(`Auto survey planned: ${wps.length / 2} lanes over ${w} × ${d} m, ${km.toFixed(1)} km (simulated).`);
       sync();
     },
-    photo() { log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
-    record() { sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
+    photo() { cancelLanding(); log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
+    record() { cancelLanding(); sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
   };
   function flash() { const f = $('.fc-feed'); f.classList.remove('shot'); void f.offsetWidth; f.classList.add('shot'); }
 
@@ -320,6 +322,7 @@ export function mountFlight() {
         }
       }
     }
+    else if (sim.phase === 'landing' && inControl() && (L[0] || L[1] || R[0] || R[1])) { sim.phase = 'flying'; sim.vs = 0; log('Sticks moved: landing cancelled, manual control.'); sync(); }
     else if (sim.phase === 'landing') { sim.vs = sim.alt > 10 ? -3 : -1; if (sim.alt <= 0.05) { sim.phase = 'ground'; sim.alt = 0; sim.vs = 0; log('Landed. Motors stopped.'); sync(); } }
     else if (sim.phase === 'rth') {
       if (sim.alt < 59 && homeDist > 3) sim.vs = 4;
