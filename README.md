@@ -72,13 +72,6 @@ Press **Run Smart Vision** on any detection in the command centre. Two layers ru
 
 Both write boxes, labels and scores to the record a person checks. The detector is not yet trained on aerial litter, so its scores are treated as uncalibrated and its finds go to a person.
 
-### Training data: litter, nets, tar, sheen and wildlife
-Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights over Al Mirfa. `node tools/export-training-set.mjs` exports the demo images and their marked regions in YOLO format: 13 images, 27 boxes, 16 classes, with single animals and groups as separate classes.
-
-<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
-
-**QA and red team.** `tools/qa-detection.html` runs Smart Vision on all 20 demo images and scores it against the hand-marked regions. The first run caught litter piles read as people, a dugong called "plastic sheet" and beach umbrellas called debris; all three are fixed. Results, fixes and known gaps: [`docs/qa/SMART_VISION_QA.md`](docs/qa/SMART_VISION_QA.md).
-
 ## In the command centre
 Click any screenshot to open that page in the live demo.
 
@@ -133,6 +126,13 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mini 4 Pro scouts for frequent checks, Mavic 3T and 3M as specialist options, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
 - **Privacy built in.** Wildlife locations are stored at zone level only, public reports need consent, and there is no real personal data in the repo.
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
+
+## Training data: litter, nets, tar, sheen and wildlife
+Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights over Al Mirfa. `node tools/export-training-set.mjs` exports the demo images and their marked regions in YOLO format: 13 images, 27 boxes, 16 classes, with single animals and groups as separate classes.
+
+<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
+
+**QA and red team.** `tools/qa-detection.html` runs Smart Vision on all 20 demo images and scores it against the hand-marked regions. The first run caught litter piles read as people, a dugong called "plastic sheet" and beach umbrellas called debris; all three are fixed. Results, fixes and known gaps: [`docs/qa/SMART_VISION_QA.md`](docs/qa/SMART_VISION_QA.md).
 
 ## What is real and what is test data
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. Smart Vision runs in the browser with a real pretrained neural detector plus a scene layer; neither is fine-tuned on litter yet and their scores are not calibrated, so everything they find goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
