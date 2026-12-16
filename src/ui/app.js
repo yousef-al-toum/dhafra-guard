@@ -532,7 +532,7 @@ function viewObservations(s, id) {
       <button type="button" data-view="original" aria-pressed="${ui.view === 'original'}">Original</button>
       <button type="button" data-view="overlay" aria-pressed="${ui.view === 'overlay'}">Overlay</button>
       <button type="button" data-view="side" aria-pressed="${ui.view === 'side'}">Side by side</button></span>
-    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="detect" data-id="${obs.id}" style="height:26px" title="Runs ${DETECTOR.id} ${DETECTOR.version} on this device">Find objects</button><button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
+    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="detect" data-id="${obs.id}" style="height:26px" title="Runs Smart Vision on this device: a neural object detector (COCO-SSD) plus the scene layer">Run Smart Vision</button><button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
 
   const annotations = dets.length ? dets.map((d) => {
     const canReview = can(user, 'REVIEW_DETECTION', s.roles);
@@ -978,10 +978,21 @@ async function onAction(btn) {
     btn.disabled = true;
     btn.textContent = 'Scanning…';
     try {
-      const proposals = await proposeRegions(src);
-      const r = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals });
-      if (r.ok) toast(r.data.added.length ? `${r.data.added.length} new region${r.data.added.length === 1 ? '' : 's'} proposed by ${DETECTOR.id} ${DETECTOR.version}. Review each one.` : 'No new regions found beyond the ones already marked.');
-      else reportResult(r);
+      // Smart Vision runs two layers on the device: the neural object detector, then the scene-anomaly layer.
+      btn.textContent = 'Loading neural detector…';
+      let net = [], netErr = null;
+      try { const { detectObjects } = await import('./neural.js'); btn.textContent = 'Detecting objects…'; net = await detectObjects(src); } catch (e) { netErr = e; }
+      const lite = await proposeRegions(src);
+      let added = 0;
+      if (net.length) {
+        const { NEURAL } = await import('./neural.js');
+        const r1 = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: NEURAL.id, version: NEURAL.version }, proposals: net });
+        if (r1.ok) added += r1.data.added.length; else reportResult(r1);
+      }
+      const r = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: lite });
+      if (r.ok) added += r.data.added.length; else reportResult(r);
+      const what = net.length ? `${net.length} object${net.length === 1 ? '' : 's'} from the neural detector (${[...new Set(net.map((d) => d.label))].join(', ')}) and ${lite.length} from the scene layer` : `${lite.length} from the scene layer${netErr ? ' (neural detector offline)' : ', no known objects from the neural detector'}`;
+      toast(added ? `Smart Vision found ${what}. Check each one.` : 'No new regions found beyond the ones already marked.', { ms: 7000 });
     } catch (e) {
       toast(e.message, { error: true });
     }

@@ -26,7 +26,13 @@
 ---
 
 ## The problem
-Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore every week. The coast is long, remote and home to mangroves, turtles and dugongs. Today a sighting travels by phone call and a photo in a chat group, and most of the shore is only seen when someone happens to drive past. Nobody can say what is open, who is on it, or whether the beach was really cleaned.
+The Al Dhafra coast is long, remote and home to mangroves, turtles and dugongs, and litter, lost fishing nets, oil sheen and dumped waste can reach it. Our working hypotheses, which we are testing with the people we interview, not established facts about any agency:
+
+- Sightings may travel informally (calls, photos in chat groups) rather than through one shared record.
+- Remote stretches may be seen only occasionally, so problems can sit unnoticed.
+- It may be hard to see at a glance what is open, who is on it, and whether a site was really cleaned.
+
+Dhafra Guard is built to test these hypotheses: if they hold, a shared, drone-first record should shorten the time from sighting to verified clean-up.
 
 ## The idea
 **Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded, so the coast gets a history, not just a to-do list.
@@ -59,7 +65,11 @@ The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the 
 
 **Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa. Rare cases (nets in mangrove roots, sheen at sunset) will be filled with **synthetic training sheets** generated with Magnific and always marked as synthetic, so they are never mistaken for field evidence.
 
-**In this MVP.** The live demo shows scenario detections labelled "Simulated AI", and runs **Smart Vision Lite** in the browser: it learns each photo's background, proposes regions by colour and shape and suggests a label. It is a preview, not the trained model, and its model card in the app says what it found and missed when we measured it.
+**In this MVP, running for real.** Press **Run Smart Vision** on any detection in the command centre. Two layers run on your own device, and no image leaves it:
+1. **A neural object detector**: COCO-SSD on a MobileNet v2 backbone (TensorFlow.js, Apache 2.0), pretrained on 80 everyday object classes. Bottles, cups, bags, balls, umbrellas, boats, birds, people and vehicles are mapped to coastal labels. On our test stills it finds the people on the corniche (up to 0.76 confidence) and objects on the littered beach.
+2. **Smart Vision Lite**: a scene layer that learns each photo's background (sand, wet sand, water, seaweed) and boxes what stands out by colour and shape, catching debris the pretrained classes don't cover.
+
+Both write their boxes, labels and scores into the same record a person checks. The network is general-purpose and not yet fine-tuned on aerial litter; on littered sand it sometimes mislabels debris, for example as a bird. Its scores are therefore not treated as calibrated, and everything it finds goes to a person. Fine-tuning on the datasets above is the next step. The scenario's own detections are labelled "Simulated AI".
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.
@@ -106,7 +116,7 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
 
 ## What is real and what is test data
-This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The detector that runs in the browser is Smart Vision Lite, the lightweight preview of the on-board detector; it is not yet trained on litter and its scores are not calibrated, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
+This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. Smart Vision runs in the browser with a real pretrained neural detector plus a scene layer; neither is fine-tuned on litter yet and their scores are not calibrated, so everything they find goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
 Two people outside the team used the working core, and their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).

@@ -31,3 +31,6 @@ Satellite imagery, roads and place names in the flight view, digital twin and op
 
 ## Microsoft Global ML Building Footprints (ODbL)
 `data/geo/al-mirfa-buildings.json` contains building footprints around Al Mirfa derived from Microsoft's Global ML Building Footprints (Open Data Commons Open Database License) and from OpenStreetMap contributors (ODbL). Heights are estimates except where OpenStreetMap tags them.
+
+## TensorFlow.js and COCO-SSD (loaded at runtime, not stored)
+The neural layer of Smart Vision loads TensorFlow.js 4.22 and the COCO-SSD 2.2.3 model (MobileNet v2) from the jsDelivr CDN and Google's model storage. Both are Apache License 2.0 (Google LLC). Detection runs on the user's device.
