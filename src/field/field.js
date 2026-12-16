@@ -15,6 +15,7 @@ import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/life
 import { travelEstimateMin } from '../domain/geo.js';
 import { notificationsFor, dueStatus } from '../domain/attention.js';
 import { lockupHtml, markSvg } from '../brand/logo.js';
+import { CAT_ICON } from '../brand/category-icons.js';
 
 const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER', 'PUBLIC_REPORTER'];
 const isPublic = (s) => currentUser(s)?.role === 'PUBLIC_REPORTER';
@@ -424,14 +425,6 @@ function viewTask(s, id) {
 /* ---------- Report ---------- */
 // Report in three quick steps: what (one tap), details (dropdown, amount, photo), where and send.
 // Tester feedback: the single long form with many chips felt cluttered.
-const CAT_ICON = {
-  litter: '<path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7"/><path d="M4.5 7h15"/><path d="M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/>',
-  fishing_gear: '<path d="M4 4l16 16M20 4 4 20M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8.5"/>',
-  hazard: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
-  oil_sheen: '<path d="M12 3.5s6 6.6 6 10.8a6 6 0 0 1-12 0C6 10.1 12 3.5 12 3.5z"/><path d="M9.5 15a2.6 2.6 0 0 0 2.5 2.4"/>',
-  wildlife: '<path d="M4 15c2-4 6-6 10-5l5-3-1.5 5c.5 3-2 6-6.5 6.5L7 19"/><circle cx="15.5" cy="11" r=".6"/>',
-  other: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
-};
 const SUBTYPES = {
   litter: ['Plastic bottles and bags', 'Food packaging', 'Dumped waste pile', 'Other litter'],
   fishing_gear: ['Tangled fishing net', 'Rope and floats', 'Other fishing gear'],
@@ -444,6 +437,12 @@ const SHORT_CAT = { litter: 'Litter', fishing_gear: 'Fishing net', hazard: 'Haza
 const AMOUNT_PICK = [['few', 'A few items'], ['1-3', '1 to 3 bags'], ['10+', 'A lot']];
 let reportStep = 1;
 let reportLocated = false;
+// Zone from a poster QR code (field.html?at=<zone>): the report already knows where it is.
+const scanZoneId = new URLSearchParams(location.search).get('at');
+// On demo day the code on the big screen adds stage=1.
+const onStage = new URLSearchParams(location.search).get('stage') === '1';
+const scanZone = (s) => (scanZoneId ? byId(s.zones, scanZoneId) : null);
+if (scanZoneId && !location.hash) history.replaceState(null, '', `${location.pathname}${location.search}#/report`);
 const subOptions = (cat) => (SUBTYPES[cat] ?? SUBTYPES.other).map((t) => `<option value="${t}">${t}</option>`).join('');
 function viewReport(s) {
   const step = reportStep;
@@ -465,9 +464,9 @@ function viewReport(s) {
         <button type="button" class="fx-btn" data-step="3">Next</button>
       </section>
       <section data-panel="3" ${raw(step === 3 ? '' : 'hidden')}>
-        <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">Finding your location…</b><span id="locateSub">The nearest zone is picked for you.</span></span></div>
-        <input type="hidden" name="useGps" value="on">
-        <details class="fx-more"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}">${z.name}</option>`)}</select></label></details>
+        <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">${scanZone(s) ? `At ${scanZone(s).name}` : 'Finding your location…'}</b><span id="locateSub">${scanZone(s) ? 'From the code you scanned. Change it below if you moved.' : 'The nearest zone is picked for you.'}</span></span></div>
+        <input type="hidden" name="useGps" value="${scanZone(s) ? '' : 'on'}">
+        <details class="fx-more"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
         <details class="fx-more"><summary>Add a note (optional)</summary><label class="fx-sr-label">Note<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label></details>
         <label class="fx-check fx-consent"><input type="checkbox" name="consent" required><span><b>The coastal team may use this photo and location</b><span>Only for this report. Avoid faces and car plates.</span></span></label>
         <button class="fx-btn" type="submit">Send report</button>
@@ -492,7 +491,7 @@ function goReportStep(n) {
 }
 async function locateForReport() {
   const msg = $('#locateMsg'), sub = $('#locateSub');
-  if (!msg) return;
+  if (!msg || scanZone(getState())) return;
   msg.textContent = 'Finding your location…';
   const pos = await getPosition();
   if (!$('#locateMsg')) return;
@@ -630,6 +629,7 @@ function reportStatus(s, o) {
 
 // The report this device just sent: only its receipt says thank you.
 let justSent = null;
+const LAST_SENT_KEY = 'dhafra-guard.last-report';
 
 function viewReceipt(s, id) {
   const o = byId(s.observations, id);
@@ -640,6 +640,7 @@ function viewReceipt(s, id) {
     <section class="fx-card fx-receipt">
       <span class="fx-receipt-ic">${icon('check')}</span>
       <h2>${justSent === o.id ? 'Thank you, your report is in' : 'Your report'}</h2>
+      ${justSent === o.id && onStage ? html`<p class="fx-stage">Look up: it is on the big screen.</p>` : ''}
       <p>Reference <b class="mono">${o.id}</b> · sent ${fmtTime(o.ingestedAt)}</p>
       <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${REPORT_CATEGORIES[o.category]?.label ?? 'Report'}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div><div>${icon('clock')}<dt>Status</dt><dd>${st.text}</dd></div></dl>
       <ol class="fx-rsteps"><li class="on">Received</li><li>Reviewed by the coastal team</li><li>${o.observationType === 'surface_sheen' ? 'Water sampled' : 'Crew cleans the site'}</li><li>Verified</li></ol>
@@ -942,6 +943,9 @@ async function onSubmit(e) {
   if (ago > 0) action.eventTime = new Date(Date.now() - ago * 60e3).toISOString();
   if (action.title.trim().length < 4) { toast('Pick what you saw.', { error: true }); goReportStep(2); return; }
   if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }
+  // One public report per device every 30 seconds, so the wall counter stays honest.
+  const lastSent = Number(localStorage.getItem(LAST_SENT_KEY)) || 0;
+  if (isPublic(getState()) && Date.now() - lastSent < 30e3) { toast(`Thanks. You can send another report in ${Math.ceil((30e3 - (Date.now() - lastSent)) / 1000)} s.`, { error: true }); return; }
   busy = true;
   try {
     const file = f.get('photo');
@@ -957,7 +961,7 @@ async function onSubmit(e) {
     const r = act(action);
     if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
     reportProposals = null;
-    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; location.hash = `#/receipt/${r.data.observationId}`; }
+    if (reportResult(r, `Report ${r.data?.observationId} sent to the review queue.`)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; localStorage.setItem(LAST_SENT_KEY, String(Date.now())); location.hash = `#/receipt/${r.data.observationId}`; }
   } catch (err) {
     toast(err.message, { error: true });
   } finally {

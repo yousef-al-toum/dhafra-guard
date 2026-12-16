@@ -71,6 +71,13 @@ export async function startAuth(app) {
   }
   if (info.mode === 'secure') return gate(app, 'signin');
   if (display) return done();
+  // A poster QR code (field.html?at=<zone>) opens the public report straight away: no sign-in.
+  const at = new URLSearchParams(location.search).get('at');
+  if (app === 'field' && at && fixture.zones.some((z) => z.id === at)) {
+    sessionStorage.setItem(ID_KEY, 'usr_public');
+    sessionStorage.setItem(ENTERED_KEY, '1');
+    return done();
+  }
   if (sessionStorage.getItem(ENTERED_KEY) || sessionStorage.getItem(ID_KEY)) return done();
   return gate(app, 'signin');
 }

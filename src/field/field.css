@@ -602,3 +602,4 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .fx-fold[open] > summary { margin-bottom: 12px; }
 .fx-steps li:not(.on) { color: var(--muted, #6b746f); }
 .fx-steps li:not(.on) i { background: var(--dg-sand-200); color: var(--dg-green-800); }
+.fx-stage { margin: 0; padding: 8px 14px; border-radius: 999px; background: #E6F1F5; color: #00506C; font-weight: 600; }

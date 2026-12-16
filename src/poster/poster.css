@@ -1,0 +1,84 @@
+/* Beach poster: A4 portrait, or two A5 faces on A4 landscape for a table tent.
+   Graphite on warm off-white, teal for numerals and icons, sand gold only as a rule. */
+:root {
+  --pp-ink: #22282A;
+  --pp-ink-2: #4A5356;
+  --pp-paper: #FBFAF6;
+  --pp-teal: #006588;
+  --pp-teal-tint: #E6F0F3;
+  --pp-gold: #B99A50;
+}
+* { box-sizing: border-box; }
+body.poster-page { margin: 0; background: #E9ECEC; color: var(--pp-ink); font-family: var(--font-ui); }
+
+.pp-controls {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  padding: 10px 20px; background: #fff; border-bottom: 1px solid #D5DBDC; font-size: 13px; color: var(--pp-ink-2);
+}
+.pp-controls label { display: flex; align-items: center; gap: 6px; }
+.pp-controls select, .pp-controls input[type=url] { height: 32px; border: 1px solid #C9D0D2; border-radius: 8px; padding: 0 8px; font: inherit; color: var(--pp-ink); background: #fff; }
+.pp-controls input[type=url] { width: min(420px, 60vw); }
+.pp-print { margin-left: auto; height: 34px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--pp-teal); color: #fff; font: 600 13px/1 var(--font-ui); cursor: pointer; }
+.pp-print:focus-visible, .pp-controls :focus-visible { outline: 3px solid #7FB8CC; outline-offset: 2px; }
+
+.pp-sheet { display: flex; justify-content: center; gap: 0; padding: 28px 0 60px; }
+.pp-face {
+  background: var(--pp-paper); box-shadow: 0 8px 30px rgba(20, 30, 34, .14);
+  display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden;
+}
+.pp-a4 { width: 210mm; height: 297mm; padding: 14mm 16mm 12mm; }
+.pp-a5 { width: 148.5mm; height: 210mm; padding: 10mm 11mm 9mm; }
+.pp-a5 + .pp-a5 { border-left: 1px dashed #B9C1C3; }
+
+.pp-top { align-self: stretch; display: flex; align-items: center; justify-content: space-between; padding-bottom: 6mm; border-bottom: .6mm solid var(--pp-gold); }
+.pp-top .dg-lockup-mark { display: none; }
+.pp-zone-tag { font: 600 12pt/1.2 var(--font-ui); color: var(--pp-ink-2); }
+
+.pp-head { margin: 11mm 0 0; font: 700 34pt/1.08 var(--font-display); letter-spacing: -.01em; max-width: 165mm; }
+.pp-head span { color: var(--pp-teal); }
+.pp-sub { margin: 5mm 0 0; font: 400 13pt/1.4 var(--font-ui); color: var(--pp-ink-2); max-width: 150mm; }
+
+.pp-cats { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 10mm 0 0; padding: 0; width: 100%; }
+.pp-cats li { display: grid; justify-items: center; gap: 2.5mm; font: 600 11pt/1.2 var(--font-ui); }
+.pp-cat-ic { display: grid; place-items: center; width: 22mm; height: 22mm; border-radius: 6mm; background: var(--pp-teal-tint); color: var(--pp-teal); }
+.pp-cat-ic svg { width: 12mm; height: 12mm; }
+
+.pp-qr-block { margin: 9mm 0 0; display: grid; justify-items: center; gap: 2mm; }
+.pp-qr { width: 84mm; height: 84mm; background: #fff; padding: 0; border-radius: 3mm; box-shadow: 0 0 0 .4mm #DCE2E3; }
+.pp-qr svg { display: block; width: 100%; height: 100%; }
+.pp-qr-zone { margin: 2mm 0 0; font: 400 12pt/1.3 var(--font-ui); }
+.pp-qr-url { margin: 0; font: 400 9pt/1.3 var(--font-mono); color: var(--pp-ink-2); word-break: break-all; max-width: 120mm; }
+
+.pp-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin: 11mm 0 0; padding: 0; width: 100%; text-align: left; }
+.pp-steps li { display: grid; grid-template-columns: auto 1fr; column-gap: 3mm; align-items: baseline; }
+.pp-steps i { grid-row: span 2; font: 700 26pt/1 var(--font-display); font-style: normal; color: var(--pp-teal); font-variant-numeric: tabular-nums; }
+.pp-steps b { font: 600 12pt/1.25 var(--font-ui); }
+.pp-steps span { font: 400 10pt/1.35 var(--font-ui); color: var(--pp-ink-2); }
+
+.pp-trust { margin: auto 0 0; padding-top: 6mm; font: 600 11pt/1.3 var(--font-ui); color: var(--pp-ink); }
+
+/* A5 faces: smaller type, steps stacked */
+.pp-a5 .pp-head { margin-top: 7mm; font-size: 23pt; }
+.pp-a5 .pp-sub { font-size: 10pt; margin-top: 3mm; }
+.pp-a5 .pp-cats { margin-top: 6mm; gap: 2mm; }
+.pp-a5 .pp-cats li { font-size: 8.5pt; }
+.pp-a5 .pp-cat-ic { width: 15mm; height: 15mm; border-radius: 4mm; }
+.pp-a5 .pp-cat-ic svg { width: 8.5mm; height: 8.5mm; }
+.pp-a5 .pp-qr { width: 52mm; height: 52mm; }
+.pp-a5 .pp-qr-block { margin-top: 6mm; }
+.pp-a5 .pp-steps { grid-template-columns: 1fr; gap: 3mm; margin-top: 6mm; }
+.pp-a5 .pp-steps i { font-size: 18pt; }
+.pp-back .pp-cats { display: none; }
+.pp-back .pp-qr-block { margin-top: 10mm; }
+.pp-back .pp-steps { margin-top: 9mm; }
+
+@media print {
+  body.poster-page { background: none; }
+  .pp-controls { display: none; }
+  .pp-sheet { padding: 0; }
+  .pp-face { box-shadow: none; }
+  @page { margin: 0; }
+}
+@page { size: A4 portrait; }
+@page tent { size: A4 landscape; }
+body[data-format="a5"] .pp-sheet { page: tent; }

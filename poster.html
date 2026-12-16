@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/icons/favicon-32.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Dhafra Guard beach poster: scan to report litter, a lost net, an oil sheen or an injured animal. Prototype.">
+  <title>Beach poster · Dhafra Guard</title>
+  <link rel="stylesheet" href="src/brand/tokens.css">
+  <link rel="stylesheet" href="src/brand/brand.css">
+  <link rel="stylesheet" href="src/poster/poster.css">
+</head>
+<body class="poster-page">
+  <form class="pp-controls" id="controls" aria-label="Poster settings">
+    <label>Zone <select name="zone" id="zone"></select></label>
+    <label>Format <select name="format" id="format"><option value="a4">A4 poster</option><option value="a5">A5 table tent</option></select></label>
+    <label>Link to <input name="base" id="base" type="url" spellcheck="false"></label>
+    <label class="pp-check"><input type="checkbox" name="stage" id="stage"> Demo-day code</label>
+    <button type="button" class="pp-print" id="print">Print</button>
+  </form>
+  <main id="sheet" class="pp-sheet" aria-live="polite"></main>
+  <script type="module" src="src/poster/poster.js"></script>
+</body>
+</html>
