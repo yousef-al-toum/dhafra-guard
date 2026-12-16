@@ -1,0 +1,214 @@
+{
+ "name": "synthetic-water-v1",
+ "synthetic": true,
+ "view": "aerial nadir, 60 to 120 m",
+ "classes": [
+  "algal_bloom",
+  "discharge",
+  "discoloured_water",
+  "dumping",
+  "fish_kill",
+  "floating_debris",
+  "foam",
+  "negative",
+  "oil_sheen",
+  "oil_slick",
+  "tar",
+  "turbid_plume"
+ ],
+ "note": "AI-generated aerial images for training and testing. Never field evidence. Image-level labels only; boxes or masks to follow.",
+ "images": [
+  {
+   "file": "tiles/oil_r0c0_rainbow_sheen.jpg",
+   "class": "oil_sheen",
+   "scene": "rainbow sheen",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r0c1_sheen_streaks.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen streaks",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r0c2_thick_slick.jpg",
+   "class": "oil_slick",
+   "scene": "thick slick",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r0c3_slick_at_beach.jpg",
+   "class": "oil_slick",
+   "scene": "slick at beach",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r1c0_tar_balls_tideline.jpg",
+   "class": "tar",
+   "scene": "tar balls tideline",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r1c1_oiled_mangrove_roots.jpg",
+   "class": "oil_slick",
+   "scene": "oiled mangrove roots",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r1c2_sheen_around_boat.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen around boat",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r1c3_sheen_in_ship_wake.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen in ship wake",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r2c0_boom_around_slick.jpg",
+   "class": "oil_slick",
+   "scene": "boom around slick",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r2c1_sheen_by_jetty.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen by jetty",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r2c2_emulsified_mousse.jpg",
+   "class": "oil_slick",
+   "scene": "emulsified mousse",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r2c3_sheen_in_tidal_channel.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen in tidal channel",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r3c0_sun_glint_low_sun.jpg",
+   "class": "negative",
+   "scene": "sun glint low sun",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r3c1_clean_water_glint.jpg",
+   "class": "negative",
+   "scene": "clean water glint",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r3c2_algae_foam_lines.jpg",
+   "class": "negative",
+   "scene": "algae foam lines",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/oil_r3c3_sheen_by_reef.jpg",
+   "class": "oil_sheen",
+   "scene": "sheen by reef",
+   "sheet": "oil"
+  },
+  {
+   "file": "tiles/water_r0c0_algal_bloom.jpg",
+   "class": "algal_bloom",
+   "scene": "algal bloom",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r0c1_algae_mat_lagoon.jpg",
+   "class": "algal_bloom",
+   "scene": "algae mat lagoon",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r0c2_dredging_plume.jpg",
+   "class": "turbid_plume",
+   "scene": "dredging plume",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r0c3_outfall_plume.jpg",
+   "class": "discharge",
+   "scene": "outfall plume",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r1c0_brine_plume.jpg",
+   "class": "discharge",
+   "scene": "brine plume",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r1c1_foam_lines.jpg",
+   "class": "foam",
+   "scene": "foam lines",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r1c2_debris_raft.jpg",
+   "class": "floating_debris",
+   "scene": "debris raft",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r1c3_dead_fish_tideline.jpg",
+   "class": "fish_kill",
+   "scene": "dead fish tideline",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r2c0_drain_staining.jpg",
+   "class": "discharge",
+   "scene": "drain staining",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r2c1_construction_dumping.jpg",
+   "class": "dumping",
+   "scene": "construction dumping",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r2c2_tyre_drum_dump.jpg",
+   "class": "dumping",
+   "scene": "tyre drum dump",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r2c3_stagnant_creek.jpg",
+   "class": "discoloured_water",
+   "scene": "stagnant creek",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r3c0_runoff_plume.jpg",
+   "class": "turbid_plume",
+   "scene": "runoff plume",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r3c1_silted_seagrass.jpg",
+   "class": "turbid_plume",
+   "scene": "silted seagrass",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r3c2_healthy_seagrass.jpg",
+   "class": "negative",
+   "scene": "healthy seagrass",
+   "sheet": "water"
+  },
+  {
+   "file": "tiles/water_r3c3_seaweed_wrack.jpg",
+   "class": "negative",
+   "scene": "seaweed wrack",
+   "sheet": "water"
+  }
+ ]
+}

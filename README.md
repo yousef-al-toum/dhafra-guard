@@ -6,15 +6,15 @@
 </p>
 
 <p align="center">
-  <b>Drones scan the coast. AI spots it live. Crews clean it up.</b><br>
-  A drone-first environmental intelligence and response platform for the Al Dhafra coastline.<br>
+  <b>Drones scan the coast. AI spots it live. The right team responds.</b><br>
+  A drone-first environmental guard for the Al Dhafra coast: litter and lost nets, oil sheen and water quality, wildlife and habitats.<br>
   Tatweer Hackathon 2026 · Track 1: Environment · Team The Wolves
 </p>
 
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-37%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-38%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -22,6 +22,11 @@
 
 <p align="center"><img src="docs/readme/devices.jpg" alt="Dhafra Guard on three screens: the operations wall, the command centre on a tablet and the field app on a phone" width="900"></p>
 <p align="center"><sub>One live system on every screen: the operations wall for the control room, the command centre for reviewers and controllers, the field app for crews and the public. Screens show the demo scenario.</sub></p>
+
+## What it guards
+| <img src="docs/readme/icons/sense.svg" width="28" alt=""><br>**Clean coast** | <img src="docs/readme/icons/verify.svg" width="28" alt=""><br>**Marine Watch** | <img src="docs/readme/icons/review.svg" width="28" alt=""><br>**Wildlife** | <img src="docs/readme/icons/learn.svg" width="28" alt=""><br>**Coast sensing** |
+|---|---|---|---|
+| Litter, lost nets, tar and dumping, found from the air. A crew cleans it and a drone proves it. | Oil sheen and water pollution. A drift forecast shows where a slick lands; a sampling team goes, not a clean-up crew. | Dugongs, turtles, oryx herds and seabirds, counted on patrol. Locations stay private. | Water quality, tide, weather and smart-bin sensors feed every decision. A farms pilot plans palm irrigation. |
 
 ---
 
@@ -86,10 +91,24 @@ Click any screenshot to open that page in the live demo.
 
 The flight console opens with control already granted, so you can fly straight away. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
 
-## Wildlife
-The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats.
+## Wildlife and Marine Watch
+The same patrols guard the animals and the water, not only the sand.
 
-<p align="center"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with an Arabian oryx herd boxed by the AI, waiting for a specialist to confirm the species" width="880"></a></p>
+<table>
+<tr>
+<td align="center" width="50%"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with an Arabian oryx herd boxed by the AI, waiting for a specialist to confirm the species"></a><br><b>Wildlife.</b> An oryx herd, boxed and counted. A specialist confirms the species.</td>
+<td align="center" width="50%"><a href="https://abood.media/tatweer/demo/#/observations/obs_005"><img src="docs/screenshots/sheen.jpg" alt="Detections page: a candidate oil sheen on nearshore water, boxed by the AI and waiting for a reviewer"></a><br><b>Marine Watch.</b> A candidate oil sheen off Al Mirfa. One tap sends a sampling team.</td>
+</tr>
+</table>
+
+**Marine Watch**
+- **Sheen is a candidate, never a verdict.** An image cannot prove oil, so the app keeps it as a candidate and opens a water sampling case, with lookalikes (algae, glint, wake) one tap away.
+- **Where will it land?** A drift forecast from live wind and tide shows the slick's path hour by hour and warns before it reaches the shore.
+- **Water sensors close the loop.** Water quality and tide readings sit beside each case.
+
+**Wildlife**
+
+The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats.
 
 - **Spotted on patrol.** Survey flights flag animals as well as litter. The AI says "an animal is here"; a marine and wildlife specialist confirms the species, marks it unknown or rejects it. Detection confidence and species confidence are kept separate.
 - **Private locations.** Sightings are stored at protected-area level only (for example Marawah Marine Biosphere Reserve), so nests, dens and animals cannot be traced from the app. Flights over protected areas need a permit, and the app says which ones.
@@ -128,6 +147,10 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 16 classes, from bottles to oryx herds, in YOLO format (`data/training/`). Next: UAVVaste, TACO and our own flights over Al Mirfa.
 
 <p align="center"><img src="docs/readme/litter-imagery-v1.jpg" alt="Aerial litter scenes: bottles, bags, cans, nets and tyres on sand, rocks, mangrove and shallow water" width="900"></p>
+
+Water too: oil sheen, slicks, tar, algal blooms, discharge plumes, foam and dumping, with lookalikes the AI must learn to ignore (`data/training/synthetic-water-v1/`).
+
+<p align="center"><img src="docs/readme/water-imagery-v1.jpg" alt="Aerial water pollution scenes: oil sheen, slicks, tar balls and booms on the left; algal blooms, discharge plumes, foam, debris and dumping on the right" width="900"></p>
 
 ## What is real and what is test data
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. Smart Vision runs in the browser with a real pretrained neural detector plus a scene layer; neither is fine-tuned on litter yet and their scores are not calibrated, so everything they find goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.

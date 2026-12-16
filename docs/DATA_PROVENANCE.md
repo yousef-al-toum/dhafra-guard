@@ -74,3 +74,9 @@ AI image generator, 16:9, 1376x768, credit-free relax mode.
 
 ## Litter imagery v1 (training)
 `data/training/synthetic-litter-v1/`: 64 tiles cut from four AI-generated 4×4 contact sheets and 6 AI-generated scenes, supplied by the team (16 Dec). Not survey evidence. Showcase image: `docs/readme/litter-imagery-v1.jpg`.
+
+## Water imagery v1 (training)
+`data/training/synthetic-water-v1/`: 32 tiles cut from two AI-generated 4×4 contact sheets (16 Dec): oil sheen, slicks and tar; algal blooms, plumes, foam, debris and dumping; plus lookalike negatives. Image-level labels only. Not survey evidence. Showcase image: `docs/readme/water-imagery-v1.jpg`.
+
+## Live-track drone clips
+`assets/media/video/litter-shore-live.mp4`, `litter-pile-live.mp4`, `litter-rocks-live.mp4`: AI-generated aerial clips made from the litter imagery v1 scenes, slowed and re-encoded (16 Dec). `data/tracks/*.json` holds the Smart Vision boxes recorded on them at 3 frames a second and linked into tracks; one false track on the surf line was removed by a reviewer.
