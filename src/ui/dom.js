@@ -52,6 +52,11 @@ export function fmtAgo(iso, nowMs = Date.now()) {
   return `${Math.round(h / 24)} d ago`;
 }
 
+// Readable names for data keys (annotation labels), registered by components.js.
+const NAMES = new Map();
+export const setNames = (pairs) => { for (const [k, v] of pairs) NAMES.set(k, v); };
+
 export function humanise(key) {
-  return String(key ?? '').replace(/_/g, ' ');
+  const k = String(key ?? '');
+  return NAMES.get(k) ?? k.replace(/_/g, ' ');
 }

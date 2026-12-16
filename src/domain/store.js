@@ -92,12 +92,19 @@ export function crewSuggestions(s, caseId) {
     .sort((a, b) => (a.blocked ? 1 : 0) - (b.blocked ? 1 : 0) || a.metres - b.metres);
 }
 
+// Reporter's "How much?" as a stand-in extent for reports with no photo (a fraction of a survey frame).
+const REPORT_EXTENT = { unsure: 0.01, few: 0.005, '1-3': 0.015, '3-10': 0.035, '10+': 0.06 };
+
 function priorityInputFor(s, kase, now) {
   const obsList = kase.observationIds.map((id) => byId(s.observations, id)).filter(Boolean);
   const accepted = s.detections
     .filter((d) => kase.observationIds.includes(d.observationId) && ACCEPTED_REVIEW.includes(d.reviewStatus))
     .map((d) => {
       const b = detectionBox(s, d);
+      if (d.kind === 'report_confirmation') {
+        const o = byId(s.observations, d.observationId);
+        return { ...d, areaFraction: REPORT_EXTENT[o?.amount] ?? 0.01, reporterAmount: o?.amount ?? 'unsure' };
+      }
       return { ...d, areaFraction: b ? Math.max(0, (b[2] - b[0]) * (b[3] - b[1])) : 0 };
     });
   const modes = obsList.map((o) => o.sourceMode);
@@ -258,7 +265,7 @@ const HANDLERS = {
     }
     let assetId = null;
     let sourceMode = 'reported'; // a person's report without a photo: real, but unverified
-    let sourceId = 'src_demo_report';
+    let sourceId = 'src_field_report';
     if (a.upload) {
       const v = validateUpload(a.upload);
       if (v) return v;
@@ -297,6 +304,7 @@ const HANDLERS = {
       reportedBy: `${user.name}`,
       reportedById: user.id,
       consent: staff ? null : { at: now, text: 'Photo and location may be used by the coastal team for this report.' },
+      amount: ['unsure', 'few', '1-3', '3-10', '10+'].includes(a.amount) ? a.amount : null,
       qualityFlags: [assetId ? 'user_photo' : 'no_photo', precision === 'zone_centre' ? 'location_zone_only' : 'location_reported'],
       status: 'NEW',
       notes: (a.note ?? '').trim(),
@@ -312,6 +320,20 @@ const HANDLERS = {
     if (!obs) return fail('NOT_FOUND', 'Observation not found.');
     if (caseOfObservation(s, obs.id)) return fail('STATE', 'This observation is already part of a case.');
     if (obs.status === 'REJECTED') return fail('STATE', 'This observation was rejected.');
+    if (a.wholeReport) {
+      // A report with no photo: the reviewer confirms the report itself. No box, no made-up area.
+      if (obs.evidenceAssetId) return fail('STATE', 'This report has a photo. Draw a box on it instead.');
+      if (detectionsOf(s, obs.id).length) return fail('STATE', 'This report is already confirmed.');
+      const rid = nextId(s, 'detection', 'det_new_', 3);
+      s.detections.push({
+        id: rid, observationId: obs.id, bbox: null, kind: 'report_confirmation', label: (typeof a.label === 'string' && a.label.trim()) || 'possible_litter', score: null,
+        modelId: null, modelVersion: null, reviewStatus: 'accepted', reviewerId: user.id, reviewReason: 'Report confirmed without a photo.',
+        annotatedBy: user.id, annotatedAt: now,
+      });
+      obs.status = 'REVIEWED';
+      const ev = logEvent(s, now, user.id, 'REPORT_CONFIRMED', obs.id, `Confirmed report ${obs.id} without a photo; extent comes from the reporter's estimate.`);
+      return { ok: true, event: ev, data: { detectionId: rid } };
+    }
     const b = a.bbox;
     const okBox = Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && b[2] - b[0] >= 0.01 && b[3] - b[1] >= 0.01;
     if (!okBox) return fail('VALIDATION', 'Draw a box at least 1% of the image wide and tall.');

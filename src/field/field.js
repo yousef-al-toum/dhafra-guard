@@ -76,6 +76,9 @@ const P = {
 const icon = (name, cls = '') => raw(`<svg class="fx-ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] ?? ''}</svg>`);
 
 /* ---------- helpers ---------- */
+
+// The scenario after-photo exists only for seeded scenes; a new report has none.
+const hasDemoAfter = (s, obs) => { const b = obs && byId(s.assets, obs.evidenceAssetId); return Boolean(b && (b.phoneAfterSrc || b.afterSrc || b.scene)); };
 function route() {
   const [, view = 'home', id = null] = (location.hash || '#/home').split('/');
   return { view: view || 'home', id };
@@ -254,7 +257,7 @@ function nextUp(s, t) {
   return html`<a class="fx-next" href="#/task/${t.id}">
     <span class="fx-next-img"><img src="${m.src}" alt="" loading="lazy"></span>
     <span class="fx-next-txt"><span class="fx-kicker">Next up · ${k.ref}</span><b>${zone.name}</b>
-      <span class="fx-progress" aria-label="Step ${step + 1} of ${TASK_STATUSES.length}"><i style="width:${Math.round((step / (TASK_STATUSES.length - 1)) * 100)}%"></i></span>
+      <span class="fx-progress" aria-label="Step ${Math.min(step + 1, STEPS_FIELD.length)} of ${STEPS_FIELD.length}"><i style="width:${Math.round((step / (TASK_STATUSES.length - 1)) * 100)}%"></i></span>
       <span class="fx-meta">${TASK_STATUS_LABEL[t.status]}${eta ? ` · about ${eta} min away` : ''}</span></span>
     ${icon('chev', 'fx-next-chev')}</a>`;
 }
@@ -364,7 +367,7 @@ function viewTask(s, id) {
       <ul>${flags.map((f) => html`<li>${icon(f.ic)}<div><b>${f.t}</b><span>${f.d}</span></div></li>`)}</ul></section>` : ''}
 
     <details class="fx-card fx-fold">
-      <summary class="fx-card-head"><h3>Progress and times</h3><span class="fx-step-count">Step ${idx + 1} of ${TASK_STATUSES.length}</span></summary>
+      <summary class="fx-card-head"><h3>Progress and times</h3><span class="fx-step-count">${t.status === 'completed' ? 'Done' : `Step ${Math.min(idx + 1, STEPS_FIELD.length)} of ${STEPS_FIELD.length}`}</span></summary>
       <ol class="fx-timeline">${TASK_STATUSES.map((st, i) => {
         const state = i < idx ? 'done' : i === idx ? (st === 'completed' ? 'done' : 'now') : 'todo';
         const at = stamp(st);
@@ -389,7 +392,7 @@ function viewTask(s, id) {
       </div>
       ${canEvidence ? html`<label class="fx-btn ghost" for="photo">${icon('camera')} Take or attach after photo</label>
         <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-task="${t.id}">
-        ${t.kind === 'sampling' ? '' : html`<button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the scenario phone photo</button>`}` : ''}
+        ${t.kind === 'sampling' || !hasDemoAfter(s, obs) ? '' : html`<button type="button" class="fx-link" data-demo-after="${t.id}">No camera? Use the scenario phone photo</button>`}` : ''}
     </section>
 
     ${t.kind === 'sampling' ? html`<section class="fx-card fx-samples" aria-labelledby="smH">
@@ -859,7 +862,7 @@ async function onClick(e) {
   const qty = t.closest('[data-qty]');
   if (qty) {
     const v = await formDialog({ title: 'Quantity removed', fields: [
-      { name: 'bags', label: 'Bags filled', type: 'number', value: '0', int: true, required: true, minValue: 0, maxValue: 500 },
+      { name: 'bags', label: 'Bags filled', type: 'number', value: '', int: true, required: true, minValue: 1, maxValue: 500 },
       { name: 'method', label: 'How do you know?', type: 'select', value: 'counted', options: [{ value: 'counted', label: 'Counted the bags' }, { value: 'weighed', label: 'Weighed (enter kg)' }, { value: 'estimated', label: 'Estimate only' }] },
       { name: 'weightKg', label: 'Weight in kg (only if weighed)', type: 'number', step: '0.1', value: '', minValue: 0, maxValue: 5000 }], submitLabel: 'Save quantity',
       check: (v) => (v.method === 'weighed' && String(v.weightKg).trim() === '' ? { weightKg: 'Enter the weighed amount, or choose another method.' } : null) });
@@ -932,6 +935,7 @@ async function onSubmit(e) {
   const freeNote = String(f.get('note') ?? '').trim();
   const action = { type: 'CREATE_OBSERVATION', title: String(f.get('title') ?? ''), zoneId: f.get('zoneId'), note: freeNote ? `${structured} ${freeNote}` : structured, category: f.get('category') ?? 'litter', consent: f.get('consent') === 'on' };
   const ago = Number(f.get('seen') ?? 0);
+  action.amount = String(f.get('amount') ?? '');
   if (ago > 0) action.eventTime = new Date(Date.now() - ago * 60e3).toISOString();
   if (action.title.trim().length < 4) { toast('Pick what you saw.', { error: true }); goReportStep(2); return; }
   if (!action.consent) { toast('Please tick the box so the coastal team may use this report.', { error: true }); return; }

@@ -68,6 +68,17 @@ const go = (hash) => { if (location.hash !== hash) location.hash = hash; else re
 
 // ---------------- shell ----------------
 
+// Audit entries newest first, by time (seed and live entries are not stored in time order).
+const newestFirst = (list) => list.map((e, i) => [e, i]).sort((a, b) => (Date.parse(b[0].at) - Date.parse(a[0].at)) || b[1] - a[1]).map(([e]) => e);
+
+// First evidence step: a drone frame, a phone photo or a report with no photo.
+function firstStepLabel(s, obs) {
+  const a = byId(s.assets, obs.evidenceAssetId);
+  if (!a) return '<span>Field report</span><em>No photo · confirmed by a reviewer</em>';
+  if (a.kind === 'upload') return '<span>Field photo</span><em>Phone · ground level</em>';
+  return `<span>Drone detection</span><em>${esc(a.feed ?? 'Aerial')} · from above</em>`;
+}
+
 function counts(s) {
   return {
     review: s.observations.filter((o) => ['NEW', 'IN_REVIEW', 'REVIEWED'].includes(o.status) && !caseOfObservation(s, o.id)).length,
@@ -214,7 +225,7 @@ function ringSvg(v) {
 /** Which capability each console button needs. Dispatch enforces it too; this only stops a
  * read-only or field role from opening a form it can never submit. */
 const ACTION_CAP = {
-  'new-observation': 'CREATE_OBSERVATION', detect: 'CREATE_OBSERVATION', 'toggle-draw': 'REVIEW_DETECTION',
+  'new-observation': 'CREATE_OBSERVATION', detect: 'CREATE_OBSERVATION', 'toggle-draw': 'REVIEW_DETECTION', 'confirm-report': 'REVIEW_DETECTION',
   'link-dup': 'LINK_DUPLICATE', 'create-case': 'CREATE_CASE', 'reject-obs': 'REJECT_OBSERVATION',
   'confirm-priority': 'CONFIRM_PRIORITY', 'override-priority': 'CONFIRM_PRIORITY', assign: 'ASSIGN_CREW',
   'cancel-case': 'CANCEL_CASE', hold: 'HOLD_CASE', resume: 'HOLD_CASE', 'reopen-case': 'REOPEN_CASE', recheck: 'REQUEST_DRONE_RECHECK',
@@ -246,7 +257,8 @@ function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
   const high = open.filter((k) => (k.priority.override?.band ?? k.priority.band) === 'HIGH').length;
-  const crewsFree = s.crews.filter((cr) => cr.onShift && activeTasksOfCrew(s, cr.id).length < cr.capacity).length;
+  const cleanCrews = s.crews.filter((cr) => !(cr.skills ?? []).includes('water_sampling'));
+  const crewsFree = cleanCrews.filter((cr) => cr.onShift && activeTasksOfCrew(s, cr.id).length < cr.capacity).length;
   const closed = s.cases.filter((k) => k.status === 'CLOSED');
   const attention = [
     ...s.cases.filter((k) => k.status === 'AWAITING_VERIFICATION').map((k) => ({ k, what: 'Verify field work and close', href: `#/cases/${k.id}`, rank: 0 })),
@@ -254,7 +266,7 @@ function viewOverview(s) {
     ...s.cases.filter((k) => k.status === 'CONFIRMED').map((k) => ({ k, what: 'Confirm priority', href: `#/cases/${k.id}`, rank: 2 })),
     ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
   ].sort((a, b) => a.rank - b.rank);
-  const recent = [...s.activity].reverse().slice(0, 7);
+  const recent = newestFirst(s.activity).slice(0, 7);
   const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img class="th" src="${a.src}" alt="" loading="lazy" decoding="async">` : html`<span class="th"></span>`; };
   return html`
     <section class="hero">
@@ -262,14 +274,14 @@ function viewOverview(s) {
       <div class="hero-in">
         <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
         <h1>Drones scan the coast. AI spots it live. Crews clean it up.</h1>
-        <p>${c.review} low-confidence detection${c.review === 1 ? '' : 's'} to check, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} crew${crewsFree === 1 ? '' : 's'} with capacity.</p>
+        <p>${c.review} capture${c.review === 1 ? '' : 's'} to review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} clean-up crew${crewsFree === 1 ? '' : 's'} free.</p>
         <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
       <div class="gal-h"><div><h2>From drone detection to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
       <ol class="flow-row">${[
-        ['eye', 'To check', c.review, 'The AI was unsure, so a person looks', '#/observations', c.review ? 'attn' : ''],
+        ['eye', 'To check', c.review, 'AI unsure or a public report, so a person looks', '#/observations', c.review ? 'attn' : ''],
         ['check', 'Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
         ['truck', 'In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
         ['shield', 'To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],
@@ -277,12 +289,12 @@ function viewOverview(s) {
       ].map(([ic, l, n, sub, href, cls], i) => html`<li class="${cls}"><a href="${href}"><span class="fi">${raw(FLOW_ICON[ic])}</span><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
     </section>
     <div class="kpis kpis2">
-      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Unsure detections</div><div class="value">${c.review}</div><div class="hint">Below 0.8 confidence; the rest flows on by itself</div></div></div>
+      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Captures to review</div><div class="value">${c.review}</div><div class="hint">AI below 0.8 confidence, and public reports; the rest flows on by itself</div></div></div>
       <div class="card kpi2"><span class="ki crit">${raw(FLOW_ICON.flag)}</span><div><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
         <div class="kbar">${open.map((k) => html`<i class="b-${k.priority.override?.band ?? k.priority.band}"></i>`)}</div></div>
       <div class="card kpi2"><span class="ki gold">${raw(FLOW_ICON.shield)}</span><div><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div></div>
-      <div class="card kpi2"><span class="ki green">${raw(FLOW_ICON.truck)}</span><div><div class="label">Crews with capacity</div><div class="value">${crewsFree}<small> / ${s.crews.length}</small></div><div class="hint">${closed.length} case${closed.length === 1 ? '' : 's'} verified closed</div></div>
-        ${raw(ringSvg(s.crews.length ? crewsFree / s.crews.length : 0))}</div>
+      <div class="card kpi2"><span class="ki green">${raw(FLOW_ICON.truck)}</span><div><div class="label">Clean-up crews free</div><div class="value">${crewsFree}<small> / ${cleanCrews.length}</small></div><div class="hint">On shift with room for a task</div></div>
+        ${raw(ringSvg(cleanCrews.length ? crewsFree / cleanCrews.length : 0))}</div>
     </div>
     <div class="dash">
       <div class="stack">
@@ -525,7 +537,7 @@ function viewObservations(s, id) {
   let caseReason = null;
   if (kase) caseReason = `Already part of ${kase.ref}.`;
   else if (obs.status === 'REJECTED') caseReason = 'This observation was rejected.';
-  else if (!dets.length) caseReason = 'Draw at least one annotation first.';
+  else if (!dets.length) caseReason = obs.evidenceAssetId ? 'Draw at least one annotation first.' : 'Confirm the report first.';
   else if (unreviewed) caseReason = `Review ${unreviewed} remaining annotation${unreviewed === 1 ? '' : 's'} first.`;
   else if (!accepted) caseReason = sheenObs ? 'No region was kept as a candidate. Reject the observation instead.' : 'No annotation was accepted. Reject the observation instead.';
 
@@ -538,7 +550,7 @@ function viewObservations(s, id) {
   const annotations = dets.length ? dets.map((d) => {
     const canReview = can(user, 'REVIEW_DETECTION', s.roles);
     const cur = (st) => raw(d.reviewStatus === st ? 'disabled aria-pressed="true" title="Current decision"' : '');
-    const kindLabel = d.kind === 'human_annotation' ? 'human_annotation' : d.kind === 'illustrative_overlay' ? 'illustrative_overlay' : 'model_output';
+    const kindLabel = d.kind === 'human_annotation' || d.kind === 'report_confirmation' ? 'human_annotation' : d.kind === 'illustrative_overlay' ? 'illustrative_overlay' : 'model_output';
     return html`<div class="ann ${d.id === ui.focusDet ? 'is-focus' : ''}" data-det-row="${d.id}">
       <div class="ann-h"><b>${humanise(d.label)}</b>${statusChip(d.reviewStatus === 'unreviewed' ? 'unreviewed' : d.reviewStatus === 'rejected' ? 'rejected' : 'accepted-review', humanise(d.reviewStatus))}${modeChip(kindLabel)}</div>
       <div class="small muted" style="margin-top:4px">${d.score === null ? 'Score: none (not a model output)' : d.kind === 'illustrative_overlay' ? `AI confidence ${d.score} (scenario) · ${d.autoConfirmed ? 'confirmed by AI' : 'below 0.8, so a person checks it'}` : `${d.autoConfirmed ? 'Confidence' : 'Anomaly score'} ${d.score} · ${d.modelId} ${d.modelVersion}${d.autoConfirmed ? ' · confirmed by AI' : ' · not a probability, so a person checks it'}`}${d.previousLabel ? ` · was "${humanise(d.previousLabel)}"` : ''}${d.reviewReason ? ` · "${d.reviewReason}"` : ''}${d.reviewerId ? ` · ${byId(s.users, d.reviewerId)?.name}` : ''}</div>
@@ -554,7 +566,9 @@ function viewObservations(s, id) {
           <button class="btn sm danger" data-review="reject" data-id="${d.id}" ${cur('rejected')}>Reject</button></div>`)
         : html`<div class="why">${canReview.reason} ${canReview.suggestion}</div>`) : ''}
     </div>`;
-  }) : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
+  }) : !obs.evidenceAssetId ? html`<div class="empty"><strong>Report with no photo.</strong>${locked ? '' : html`There is nothing to draw on. If the report is credible, confirm it; its size comes from the reporter's own estimate.
+      ${can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm primary" data-action="confirm-report" data-id="${obs.id}">Confirm report</button></div>` : ''}`}</div>`
+    : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
 
   return html`
     <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">The on-board AI confirms what it is sure of by itself. Regions it is unsure of wait here for a person to accept, relabel or reject, and anyone can raise or correct a detection.</div></div></div>
@@ -565,7 +579,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
-        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' }))}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
         ${sheenObs ? driftCard(obs) : ''}
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
@@ -683,7 +697,7 @@ function viewCase(s, id) {
   const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
   const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then crew on the ground, then drone again</span></div><div class="card-b">
     <ol class="chain">
-      <li class="chain-step done"><div class="chain-h"><b>1</b><span>Drone detection</span><em>${byId(s.assets, primaryObs.evidenceAssetId)?.feed ?? 'Aerial'} · from above</em></div>
+      <li class="chain-step done"><div class="chain-h"><b>1</b>${raw(firstStepLabel(s, primaryObs))}</div>
         <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}</figure>
         <div class="chain-how"><a href="#/observations/${primaryObs.id}">${primaryObs.id}</a> · reviewed regions shown</div></li>
       <li class="chain-step ${phone ? 'done' : ''}"><div class="chain-h"><b>2</b><span>Crew photo after clean-up</span><em>Phone · ground level</em></div>
@@ -768,7 +782,7 @@ function viewCase(s, id) {
     next = html`<div class="note warn">On hold: ${k.holdReason}</div><div class="btn-row" style="margin-top:8px">${actionButton(s, user, 'HOLD_CASE', { label: 'Resume', action: 'resume', extra: `data-id="${k.id}"` })}</div>`;
   }
 
-  const events = s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)).slice().reverse();
+  const events = newestFirst(s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)));
   return html`
     <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
       <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
@@ -856,7 +870,7 @@ function viewSources(s) {
 
 function viewActivity(s) {
   const types = [...new Set(s.activity.map((e) => e.type))];
-  const rows = s.activity.filter((e) => ui.activityFilter === 'all' || e.type === ui.activityFilter).slice().reverse();
+  const rows = newestFirst(s.activity.filter((e) => ui.activityFilter === 'all' || e.type === ui.activityFilter));
   return html`<div class="page-head"><div><h1>Audit log</h1><div class="sub">Every material change is appended here with who and when. Entries are never edited.</div></div>
     <div class="actions"><button class="btn" data-action="export">Export JSON</button></div></div>
     <div class="card"><div class="filters"><label class="small" for="atype">Type</label>
@@ -1002,6 +1016,11 @@ async function onAction(btn) {
       // If nothing re-rendered the page (an error, or nothing new), give the button back.
       if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Run Smart Vision'; }
     }
+  } else if (a === 'confirm-report') {
+    const o = byId(s.observations, id);
+    const label = { oil_sheen: 'possible_surface_sheen', fishing_gear: 'possible_fishing_net', hazard: 'possible_hazard', wildlife: 'injured_animal' }[o?.category] ?? 'possible_litter';
+    const r = act({ type: 'ADD_ANNOTATION', observationId: id, wholeReport: true, label });
+    if (reportResult(r, 'Report confirmed. You can create the case now.')) render();
   } else if (a === 'toggle-draw') {
     ui.drawing = !ui.drawing;
     render();

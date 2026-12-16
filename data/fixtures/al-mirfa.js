@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 22;
+export const FIXTURE_VERSION = 23;
 
 export const fixture = {
   meta: {
@@ -100,6 +100,14 @@ export const fixture = {
       provider: 'OpenStreetMap contributors',
       licence: 'ODbL 1.0 (data); tiles under OSMF tile usage policy',
       note: 'Basemap context only, loaded online. Offline: schematic fallback.',
+    },
+    {
+      id: 'src_field_report',
+      name: 'Field app reports',
+      mode: 'reported',
+      provider: 'Public reporter or field user of this app',
+      licence: 'Shared by the reporter with consent',
+      note: 'A report sent from the field app without a photo: real, but unverified until a reviewer confirms it.',
     },
     {
       id: 'src_field_upload',

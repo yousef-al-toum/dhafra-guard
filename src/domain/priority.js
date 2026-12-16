@@ -31,6 +31,7 @@ const EVIDENCE_QUALITY_BY_MODE = {
   proposed: 0.3,
 };
 
+const AMOUNT_TEXT = { unsure: 'not sure', few: 'a few items', '1-3': '1 to 3 bags', '3-10': '3 to 10 bags', '10+': 'more than 10 bags' };
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
 const DAY_MS = 86400000;
 
@@ -72,7 +73,9 @@ export function computePriority(input) {
     {
       key: 'extent',
       label: 'Estimated extent',
-      input: `${count} accepted annotation${count === 1 ? '' : 's'}, ${(areaFraction * 100).toFixed(1)}% of image`,
+      input: acceptedDetections.some((d) => d.kind === 'report_confirmation')
+        ? `Reporter's estimate: ${AMOUNT_TEXT[acceptedDetections.find((d) => d.kind === 'report_confirmation').reporterAmount] ?? 'not sure'}`
+        : `${count} accepted annotation${count === 1 ? '' : 's'}, ${(areaFraction * 100).toFixed(1)}% of image`,
       value: extentValue,
       mode: 'human_annotation',
       note: 'Estimated from reviewed boxes, not a measured quantity.',

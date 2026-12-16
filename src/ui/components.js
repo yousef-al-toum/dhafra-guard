@@ -1,6 +1,6 @@
 // Shared UI pieces used by the desktop command centre and the field app.
 
-import { html, raw, esc, humanise } from './dom.js';
+import { html, raw, esc, humanise, setNames } from './dom.js';
 import { dueStatus } from '../domain/attention.js';
 import { renderScene } from './scene.js';
 import { byId, detectionBox } from '../domain/store.js';
@@ -301,6 +301,7 @@ export const ANNOTATION_LABELS = [
   { group: 'Natural (not litter)', value: 'dead_wildlife', label: 'Dead animal (report to EAD)' },
   { group: 'Other', value: '__custom', label: 'Other: type a label' },
 ];
+setNames(ANNOTATION_LABELS.map((l) => [l.value, l.label]));
 
 /** Dropdown plus a custom box shown only for "Other". Pair with resolveLabel(). */
 export function labelFields(current, label = 'What is it?') {

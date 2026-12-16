@@ -621,3 +621,20 @@ test('Smart Vision fusion: a giant "animal" from the air is dropped', async () =
   const out = fuseDetections({ net: [{ bbox: [0.1, 0.17, 0.36, 0.59], score: 0.67, label: 'animal' }, { bbox: [0.5, 0.5, 0.55, 0.56], score: 0.7, label: 'bird (wildlife)' }] });
   assert.deepEqual(out.net.map((d) => d.label), ['bird (wildlife)']);
 });
+
+test('a report with no photo is confirmed without a made-up box; priority uses the reporter estimate', () => {
+  let s = as(fresh(), 'usr_public');
+  let r = dispatch(s, { type: 'CREATE_OBSERVATION', title: 'Lots of bags by the path', zoneId: 'zn_mirfa_public_beach', amount: '10+', consent: true }, { now: at() });
+  assert.ok(r.ok, r.error);
+  const obsId = r.data.observationId;
+  s = as(r.state, 'usr_reviewer');
+  r = dispatch(s, { type: 'ADD_ANNOTATION', observationId: obsId, wholeReport: true }, { now: at() });
+  assert.ok(r.ok, r.error);
+  const det = byId(r.state.detections, r.data.detectionId);
+  assert.equal(det.bbox, null);
+  assert.equal(det.reviewStatus, 'accepted');
+  r = dispatch(r.state, { type: 'CREATE_CASE', observationId: obsId }, { now: at() });
+  assert.ok(r.ok, r.error);
+  const extent = byId(r.state.cases, r.data.caseId).priority.factors.find((f) => f.key === 'extent');
+  assert.match(extent.input, /more than 10 bags/);
+});
