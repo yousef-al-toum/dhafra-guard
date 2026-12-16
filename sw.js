@@ -9,12 +9,14 @@
 // - Fonts, icons, images: cache first.
 // App state lives in localStorage and syncs with scripts/serve.py when it is reachable.
 
-const VERSION = 'dg-field-v7';
+const VERSION = 'dg-field-v8';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',
   'src/field/field.js',
   'src/field/field.css',
+  'src/field/field-calm.css',
+  'src/brand/category-icons.js',
   'src/brand/tokens.css',
   'src/brand/brand.css',
   'src/brand/logo.js',

@@ -363,9 +363,9 @@ export function bindCopy() {
     if (!b) return;
     try {
       await navigator.clipboard.writeText(b.dataset.copy);
-      toast('Coordinates copied.');
+      toast(b.dataset.copyDone ?? 'Coordinates copied.');
     } catch {
-      toast(`Coordinates: ${b.dataset.copy}`);
+      toast(`${b.dataset.copyName ?? 'Coordinates'}: ${b.dataset.copy}`);
     }
   });
 }

@@ -9,7 +9,7 @@ import { createMap } from '../ui/map.js';
 import { proposeRegions, DETECTOR } from '../ui/detector.js';
 import { mountNav } from './nav.js';
 import { startAuth, getAuth, signOut, lockedUserId } from '../ui/auth.js';
-import { byId, currentUser, caseOfObservation, REPORT_CATEGORIES } from '../domain/store.js';
+import { byId, currentUser, caseOfObservation, taskOfCase, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
@@ -58,6 +58,7 @@ const P = {
   pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17v.1"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
   camera: '<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.3"/>',
   download: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>',
   offline: '<path d="M3 3l18 18"/><path d="M8.5 8.8A9.8 9.8 0 0 0 4 11.5"/><path d="M20 11.5a9.8 9.8 0 0 0-6.6-2.9"/><path d="M7.5 15a6 6 0 0 1 6.7-1"/><path d="M12 19.2v.1"/>',
@@ -627,6 +628,33 @@ function reportStatus(s, o) {
   return { tone: 'info', text: 'Received', detail: 'Waiting for a coastal reviewer.' };
 }
 
+/** A reference that can be read aloud: the case number once there is one. */
+function refLine(s, o) {
+  const k = caseOfObservation(s, o.id);
+  const ref = k?.ref ?? o.id;
+  return html`<p class="fx-ref"><span>${k ? 'Case' : 'Reference'}</span><b class="mono">${ref}</b><button type="button" class="fx-copy" data-copy="${ref}" data-copy-done="Reference copied." data-copy-name="Reference" aria-label="Copy reference ${ref}">${icon('copy', 'sm')}</button></p>`;
+}
+
+/** Where the report is now, like a parcel tracker: each reached step with its time. */
+function reportTimeline(s, o) {
+  const k = caseOfObservation(s, o.id);
+  const t = k ? taskOfCase(s, k.id) : null;
+  const sampling = o.observationType === 'surface_sheen';
+  const checkedAt = s.activity.filter((e) => e.entity === o.id && e.type !== 'OBSERVATION_CREATED').map((e) => e.at).sort()[0] ?? k?.createdAt ?? null;
+  const steps = o.status === 'REJECTED'
+    ? [['Received', o.ingestedAt], ['Closed without action', checkedAt, o.rejectReason ?? 'The reviewer found nothing to act on.']]
+    : [
+      ['Received', o.ingestedAt],
+      ['Checked by the coastal team', checkedAt],
+      [t ? `Routed to ${byId(s.crews, t.crewId)?.name ?? 'a crew'}` : 'Routed to a crew', t?.assignedAt],
+      [sampling ? 'Water sampled on site' : 'Crew on site', t?.arrivedAt],
+      [sampling ? 'Lab result recorded' : 'Verified clean', k?.status === 'CLOSED' ? k.closedAt : null],
+    ];
+  const reached = steps.filter(([, at]) => at).length;
+  return html`<ol class="fx-track" aria-label="Progress of this report">${steps.map(([label, at, note], i) => html`<li class="${at ? 'done' : ''} ${i === reached - 1 ? 'now' : ''}">
+    <i aria-hidden="true"></i><span><b>${label}</b>${at ? html`<time>${fmtTime(at)}</time>` : html`<em>Not yet</em>`}${note ? html`<small>${note}</small>` : ''}</span></li>`)}</ol>`;
+}
+
 // The report this device just sent: only its receipt says thank you.
 let justSent = null;
 const LAST_SENT_KEY = 'dhafra-guard.last-report';
@@ -635,15 +663,17 @@ function viewReceipt(s, id) {
   const o = byId(s.observations, id);
   if (!o) return viewMyReports(s);
   const st = reportStatus(s, o);
-  return html`${appBar(s, { title: 'Sent', back: '#/home' })}
+  return html`${appBar(s, { title: justSent === o.id ? 'Sent' : 'Report', back: '#/home' })}
   <main class="fx-main">
     <section class="fx-card fx-receipt">
       <span class="fx-receipt-ic">${icon('check')}</span>
       <h2>${justSent === o.id ? 'Thank you, your report is in' : 'Your report'}</h2>
       ${justSent === o.id && onStage ? html`<p class="fx-stage">Look up: it is on the big screen.</p>` : ''}
-      <p>Reference <b class="mono">${o.id}</b> · sent ${fmtTime(o.ingestedAt)}</p>
+      ${refLine(s, o)}
+      ${justSent === o.id && !navigator.onLine ? html`<p class="fx-offline">Saved on this phone. It will send when you are back in signal.</p>` : ''}
       <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${REPORT_CATEGORIES[o.category]?.label ?? 'Report'}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div><div>${icon('clock')}<dt>Status</dt><dd>${st.text}</dd></div></dl>
-      <ol class="fx-rsteps"><li class="on">Received</li><li>Reviewed by the coastal team</li><li>${o.observationType === 'surface_sheen' ? 'Water sampled' : 'Crew cleans the site'}</li><li>Verified</li></ol>
+      ${reportTimeline(s, o)}
+      ${isPublic(s) ? html`<div class="fx-privacy"><b>Shared with the coastal team</b><span>What you saw, where${byId(s.assets, o.evidenceAssetId) ? ', and your photo' : ''}.</span><b>Not shared</b><span>Your name or contacts.</span></div>` : ''}
       <a class="fx-btn" href="#/reports">Follow it in My reports</a>
     </section>
   </main>`;
