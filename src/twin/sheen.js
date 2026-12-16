@@ -132,7 +132,8 @@ export function createSheen({ labels, onPick }) {
     el.dataset.obs = obsId;
     hit.userData.id = obsId;
     group.position.set(e, level + 0.6, -n);
-    anchor.set(e, level + 70, -n - WID * 1.4);
+    // Below the slick, on the camera side, so it never covers the drone orbiting above.
+    anchor.set(e, level + 6, -n + WID * 1.9);
     if (!item) item = labels.add({ el, anchor, layer: 'marine' });
     group.visible = true;
   }

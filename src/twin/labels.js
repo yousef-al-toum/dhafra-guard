@@ -3,7 +3,8 @@
 
 import * as THREE from 'three';
 
-const PRIORITY = { cases: 0, marine: 1, drone: 2, zones: 3, crews: 4, observations: 5 };
+// Drones win: their tag is the way into the live feed, so nothing may cover it.
+const PRIORITY = { drone: 0, cases: 1, marine: 2, zones: 3, crews: 4, observations: 5 };
 
 export function createLabels(layerEl) {
   const items = new Set();

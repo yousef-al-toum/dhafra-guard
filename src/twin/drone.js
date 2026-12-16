@@ -231,8 +231,9 @@ export function createDrone({ field, labels, spec, onPick }) {
     ring.material.opacity = reducedMotion ? 0.75 : 0.62 + 0.18 * (0.5 + 0.5 * Math.sin(pulseT * 2.4));
     disc.position.set(p.x, ground + 2.2, p.z);
     disc.scale.setScalar(r);
-    labelAnchor.copy(body.position).add(new THREE.Vector3(0, 34, 0));
-    if (camera) body.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(p) / 1600, 0.6, 3));
+    const k = camera ? THREE.MathUtils.clamp(camera.position.distanceTo(p) / 1100, 0.8, 4.5) : 1;
+    body.scale.setScalar(k);
+    labelAnchor.copy(body.position).add(new THREE.Vector3(0, 18 + 16 * k, 0));
     // Progress along the plan, from the real position on the path.
     if (spec.pattern === 'orbit') progress = `Orbit ${(path[i].loop ?? 0) + 1} of ${lanes}`;
     else progress = `Lane ${Math.min(lanes, Math.floor((i - 1) / 2) + 1)} of ${lanes}`;
