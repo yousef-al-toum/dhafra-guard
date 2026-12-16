@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-36%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-37%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -72,10 +72,12 @@ Press **Run Smart Vision** on any detection in the command centre. Two layers ru
 
 Both write boxes, labels and scores to the record a person checks. The detector is not yet trained on aerial litter, so its scores are treated as uncalibrated and its finds go to a person.
 
-### Training data
+### Training data: litter, nets, tar, sheen and wildlife
 Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights over Al Mirfa. `node tools/export-training-set.mjs` exports the demo images and their marked regions in YOLO format: 13 images, 27 boxes, 16 classes, with single animals and groups as separate classes.
 
 <p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
+
+**QA and red team.** `tools/qa-detection.html` runs Smart Vision on all 20 demo images and scores it against the hand-marked regions. The first run caught litter piles read as people, a dugong called "plastic sheet" and beach umbrellas called debris; all three are fixed. Results, fixes and known gaps: [`docs/qa/SMART_VISION_QA.md`](docs/qa/SMART_VISION_QA.md).
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.

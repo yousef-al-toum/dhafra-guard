@@ -16,8 +16,9 @@ export const NEURAL = {
 // COCO class -> what it means on the coast. Classes not listed are ignored.
 const COAST = {
   bottle: 'plastic bottle', cup: 'cup or can', 'wine glass': 'glass', bowl: 'container', handbag: 'plastic bag',
-  backpack: 'bag', suitcase: 'large debris', umbrella: 'umbrella debris', 'sports ball': 'ball or float',
-  frisbee: 'plastic lid', kite: 'plastic sheet', chair: 'furniture debris', bench: 'furniture debris',
+  backpack: 'bag', suitcase: 'large debris', 'sports ball': 'ball or float',
+  // Not mapped (QA, 16 Dec): umbrella, bench and chair are fixed beach furniture; kite and frisbee were a
+  // dugong and a seagrass patch seen from above. They still count as context that explains a scene box.
   'cell phone': 'small debris', book: 'paper debris', vase: 'container', 'teddy bear': 'toy debris',
   tie: 'rope or strap', skateboard: 'board debris', surfboard: 'board debris', boat: 'boat', bird: 'bird (wildlife)',
   dog: 'animal', cat: 'animal', horse: 'animal', person: 'person', car: 'vehicle', truck: 'vehicle',
@@ -52,7 +53,7 @@ const imageOf = (source) => (typeof source !== 'string' ? Promise.resolve(source
 /** Detect objects. Resolves [{ bbox:[x0,y0,x1,y1] normalised, score, label, cocoClass }]. */
 // People, vehicles and animals need more evidence than litter-like classes: a wrong "person" on a
 // rubbish pile is worse than a missed one.
-const MIN_BY_CLASS = { person: 0.6, car: 0.5, truck: 0.5, boat: 0.5, bird: 0.45, dog: 0.5, cat: 0.5, horse: 0.5 };
+const MIN_BY_CLASS = { person: 0.6, car: 0.5, truck: 0.5, boat: 0.5, bird: 0.6, dog: 0.5, cat: 0.5, horse: 0.5 };
 export async function detectObjects(source, { minScore = 0.3, max = 12, withContext = false } = {}) {
   const [model, img] = await Promise.all([loadNeural(), imageOf(source)]);
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;

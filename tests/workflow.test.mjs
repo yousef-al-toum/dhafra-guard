@@ -604,3 +604,14 @@ test('Smart Vision fusion: no "person" inside a litter pile, no scene boxes on e
   assert.deepEqual(out.net.map((d) => d.bbox[0]), [0.6]);
   assert.deepEqual(out.lite.map((d) => d.bbox[0]), [0.8]);
 });
+
+test('Smart Vision fusion: a "person" on debris the scene layer also sees is the debris', async () => {
+  const { fuseDetections } = await import('../src/ui/detector.js');
+  const out = fuseDetections({
+    net: [{ bbox: [0.4, 0.4, 0.45, 0.5], score: 0.74, label: 'person' }, { bbox: [0.1, 0.1, 0.12, 0.15], score: 0.9, label: 'person' }],
+    lite: [{ bbox: [0.39, 0.41, 0.47, 0.52], score: 0.5, label: 'possible_litter' }],
+    context: [{ bbox: [0.4, 0.4, 0.45, 0.5], score: 0.74, cocoClass: 'person' }],
+  });
+  assert.deepEqual(out.net.map((d) => d.score), [0.9]);
+  assert.equal(out.lite.length, 1);
+});

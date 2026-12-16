@@ -997,6 +997,9 @@ async function onAction(btn) {
       toast(added ? `Smart Vision found ${what}. Check each one.` : 'No new regions found beyond the ones already marked.', { ms: 7000 });
     } catch (e) {
       toast(e.message, { error: true });
+    } finally {
+      // If nothing re-rendered the page (an error, or nothing new), give the button back.
+      if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Run Smart Vision'; }
     }
   } else if (a === 'toggle-draw') {
     ui.drawing = !ui.drawing;

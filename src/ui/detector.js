@@ -144,6 +144,7 @@ const LITTERISH = /litter|debris|bag|bottle|net|tar|drum|tyre|sheen|packaging|cl
  * - A person or vehicle box that sits inside a marked litter pile is a misread of the pile (unless very sure).
  * - A scene-layer box is dropped when the network already explains it (a car, bench, umbrella, person...)
  *   or when it falls inside a region that is already marked.
+ * - A person box on debris the scene layer also sees is dropped (score under 0.8): the debris wins.
  * - A scene-layer box needs a score of at least liteMin, and on an oblique shot must sit below farLimit.
  * Boxes are normalised [x0, y0, x1, y1]. Existing regions: [{ bbox, label }].
  */
@@ -154,10 +155,14 @@ export function fuseDetections({ net = [], lite = [], context = [], existing = [
     if (living && d.score < 0.75 && piles.some((p) => insideShare(d.bbox, p.bbox) > 0.5)) return false;
     return !existing.some((r) => insideShare(d.bbox, r.bbox) > 0.8 && !living);
   });
-  const explainers = [...netKept.map((d) => d.bbox), ...context.filter((c) => c.score >= 0.25).map((c) => c.bbox)];
+  // From the air a heap of litter often reads as a "person". When the colour layer sees debris in the same
+  // place, the debris wins, unless the network is very sure.
+  const onDebris = (d) => d.label === 'person' && d.score < 0.8 && lite.some((l) => l.score >= liteMin && LITTERISH.test(l.label) && (insideShare(l.bbox, d.bbox) > 0.3 || insideShare(d.bbox, l.bbox) > 0.3));
+  const netFinal = netKept.filter((d) => !onDebris(d));
+  const explainers = [...netFinal.map((d) => d.bbox), ...context.filter((c) => c.score >= 0.25 && !(c.cocoClass === 'person' && c.score < 0.8)).map((c) => c.bbox)];
   // On an oblique shot the far field (upper part of the frame) is too small and busy for the colour layer.
   const liteKept = lite.filter((d) => d.score >= liteMin && (d.bbox[1] + d.bbox[3]) / 2 >= farLimit &&
     !explainers.some((b) => insideShare(d.bbox, b) > 0.5 || insideShare(b, d.bbox) > 0.6) &&
     !existing.some((r) => insideShare(d.bbox, r.bbox) > 0.5));
-  return { net: netKept, lite: liteKept };
+  return { net: netFinal, lite: liteKept };
 }
