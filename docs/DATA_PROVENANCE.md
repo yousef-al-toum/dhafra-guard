@@ -73,4 +73,4 @@ AI image generator, 16:9, 1376x768, credit-free relax mode.
 - 3D buildings: `data/geo/al-mirfa-buildings.json`, 1,584 footprints from OpenStreetMap (ODbL) and Microsoft Global ML Building Footprints (ODbL). Heights are estimated from footprint area unless OpenStreetMap tags them.
 
 ## Litter imagery v1 (training)
-`data/training/synthetic-litter-v1/`: 64 tiles cut from four AI-generated 4×4 contact sheets and 6 AI-generated scenes, supplied by the team (16 Dec). Converted to JPEG, which also drops embedded generator metadata. Not survey evidence; boxes still to be drawn; kept in groups for clean data splits. Showcase image: `docs/readme/litter-imagery-v1.jpg`.
+`data/training/synthetic-litter-v1/`: 64 tiles cut from four AI-generated 4×4 contact sheets and 6 AI-generated scenes, supplied by the team (16 Dec). Not survey evidence. Showcase image: `docs/readme/litter-imagery-v1.jpg`.

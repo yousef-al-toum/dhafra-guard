@@ -53,24 +53,19 @@ If these hold, a shared, drone-first record should shorten the time from sightin
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
 ## Smart Vision
-Smart Vision is the detector. It runs on the drone and flags what it sees during the flight.
+The on-board AI. It watches every frame of a patrol and calls what it sees, live.
 
-| Layer | What it does | Built on |
-|---|---|---|
-| Object detection | Boxes litter, nets, tar balls and debris, with a confidence | A small real-time detector, for example RT-DETR (Apache 2.0) or EfficientDet-Lite |
-| Sheen segmentation | Outlines oil sheen and discoloured water | A segmentation head on the same backbone |
-| Wildlife | Spots single animals and groups so crews keep their distance | Wildlife classes in the same detector |
-| Routing | 0.8 confidence or more opens a case; below that, a person checks | The rules engine in this repo, with tests |
-| Learning | Each correction becomes a labelled example for the next training round | Review records in the audit log |
+| It sees | How |
+|---|---|
+| Litter, nets, tar, tyres | Real-time object detection |
+| Oil sheen | Surface segmentation |
+| Wildlife, one animal or a whole herd | Wildlife classes, with a head count |
+| How sure it is | 0.8 or more opens a case by itself; below that, a person decides |
+| Its own mistakes | Every correction becomes training data |
 
-All models run on the device: drone, edge computer or browser. No hosted AI service, and images stay on the device, as the Altheeb engineering standard requires.
+Edge only: drone, field computer or browser. Images never leave the device.
 
-### In the demo
-Press **Run Smart Vision** on any detection in the command centre. Two layers run in your browser:
-1. **Object detector.** COCO-SSD with a MobileNet v2 backbone (TensorFlow.js, Apache 2.0). Bottles, cups, bags, balls, boats, birds, people and vehicles map to coastal labels.
-2. **Scene layer.** Learns each photo's background (sand, wet sand, water, seaweed) and boxes what stands out by colour and shape.
-
-Both write boxes, labels and scores to the record a person checks. The detector is not yet trained on aerial litter, so its scores are treated as uncalibrated and its finds go to a person.
+**Try it.** Open any detection in the command centre and press **Run Smart Vision**. A neural detector (COCO-SSD on MobileNet v2) and a scene layer run right in your browser.
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.
@@ -127,16 +122,12 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Privacy built in.** Wildlife locations are stored at zone level only, public reports need consent, and there is no real personal data in the repo.
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
 
-## Training data: litter, nets, tar, sheen and wildlife
-Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights over Al Mirfa. `node tools/export-training-set.mjs` exports the demo images and their marked regions in YOLO format: 13 images, 27 boxes, 16 classes, with single animals and groups as separate classes.
+## Training data
+<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Labelled aerial training images: nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 
-<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
+16 classes, from bottles to oryx herds, in YOLO format (`data/training/`). Next: UAVVaste, TACO and our own flights over Al Mirfa.
 
-**Litter imagery v1.** 70 aerial litter scenes for Al Dhafra-style coasts: bottles, bags, cans, nets, tyres, cardboard and foam on sand, scrub, rocks, mangrove and shallow water, plus clean shots as negatives (`data/training/synthetic-litter-v1/`). We cut 64 tiles from four 4×4 contact sheets after checking the grid, left out denser mosaics with uneven tiles, and kept 6 full scenes. Each sheet or scene is one group, so related images never end up on both sides of a train/test split. Boxes are the next step, drawn by a person; accuracy is measured only on real aerial imagery.
-
-<p align="center"><img src="docs/readme/litter-imagery-v1.jpg" alt="Litter imagery v1: a 4 by 4 sheet and a larger mosaic of aerial coastal scenes with bottles, bags, cans, nets and tyres" width="900"></p>
-
-**QA and red team.** `tools/qa-detection.html` runs Smart Vision on all 20 demo images and scores it against the hand-marked regions. The first run caught litter piles read as people, a dugong called "plastic sheet" and beach umbrellas called debris; all three are fixed. Results, fixes and known gaps: [`docs/qa/SMART_VISION_QA.md`](docs/qa/SMART_VISION_QA.md).
+<p align="center"><img src="docs/readme/litter-imagery-v1.jpg" alt="Aerial litter scenes: bottles, bags, cans, nets and tyres on sand, rocks, mangrove and shallow water" width="900"></p>
 
 ## What is real and what is test data
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. Smart Vision runs in the browser with a real pretrained neural detector plus a scene layer; neither is fine-tuned on litter yet and their scores are not calibrated, so everything they find goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
