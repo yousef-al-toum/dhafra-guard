@@ -8,7 +8,7 @@ import { html, raw, esc } from './dom.js';
 import { can } from '../domain/permissions.js';
 import { healthOf } from '../domain/fleet.js';
 import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
-import { createFlightWorld } from './flightworld.js';
+import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js';
 
 const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
@@ -277,7 +277,18 @@ export function mountFlight() {
     sync();
   }
 
+  // Desktop and laptop: size the 3D view so the view and the remote fit the window together.
+  const fit = () => {
+    const feed = $('.fc-feed'), rc = $('.fc-rc');
+    if (!feed || !rc || innerWidth <= 1100) { root.style.removeProperty('--fc-h'); return; }
+    const top = feed.getBoundingClientRect().top + scrollY;
+    const h = Math.round(Math.min(720, Math.max(260, innerHeight - top - rc.offsetHeight - 24)));
+    root.style.setProperty('--fc-h', `${h}px`);
+  };
+  fit();
+  addEventListener('resize', fit);
   let world = null;
+  const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => console.warn('3D flight view unavailable', err));
   let last = performance.now(), raf = 0, stopped = false, pipT = 1;
   const fmt = (n, d = 1) => n.toFixed(d);
@@ -370,14 +381,17 @@ export function mountFlight() {
     $('#fcTrail').setAttribute('points', sim.trail.map(([e, n]) => `${(e * k).toFixed(1)},${(-n * k).toFixed(1)}`).join(' '));
     for (const pad of root.querySelectorAll('[data-stick]')) {
       const [x, y] = pad.dataset.stick === 'left' ? L : R;
-      pad._knob.style.transform = `translate(${(x * 38).toFixed(1)}px, ${(-y * 38).toFixed(1)}px)`;
+      const travel = Math.max(20, (pad.clientWidth - pad._knob.offsetWidth) / 2 - 4); // follows the stick size at each breakpoint
+      pad._knob.style.transform = `translate(${(x * travel).toFixed(1)}px, ${(-y * travel).toFixed(1)}px)`;
     }
     world?.update(sim, dt, { pitch: R[1], roll: R[0] });
+    mini.update(sim, dt);
     raf = requestAnimationFrame(step);
   }
   function stop() {
     stopped = true;
     world?.dispose();
+    removeEventListener('resize', fit);
     cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keyup', onKey);

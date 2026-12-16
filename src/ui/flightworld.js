@@ -104,7 +104,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
   flat(new THREE.RingGeometry(fenceM - 4, fenceM + 4, 160), '#ff6b5a', 0.6, 0.85); // geofence
   flat(new THREE.CircleGeometry(5, 40), '#155A43', 0.3); // home pad
   flat(new THREE.RingGeometry(5, 6.2, 40), '#ffffff', 0.35);
-  const shadow = flat(new THREE.CircleGeometry(0.2 * SCALE, 28), '#000000', 0.45, 0.35);
+  const shadow = flat(new THREE.CircleGeometry(0.12 * SCALE, 28), '#000000', 0.45, 0.35);
 
   const drone = await models.loadDrone(THREE, type);
   drone.scale.setScalar(SCALE);
@@ -142,7 +142,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
       drone.rotateZ(-tilt.roll * 0.22);
       models.spinProps(drone, dt, sim.phase === 'ground' ? 0 : 70);
       shadow.position.set(x, 0.45, z);
-      shadow.material.opacity = Math.max(0.08, 0.35 - sim.alt / 260);
+      shadow.material.opacity = Math.max(0.06, 0.22 - sim.alt / 300);
       if (sim.phase !== 'ground' && (!lastPt || Math.hypot(x - lastPt[0], z - lastPt[2], y - lastPt[1]) > 2.5) && n < MAX) {
         pts.set([x, y, z], n * 3);
         n += 1;
@@ -165,5 +165,66 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
       renderer.domElement.remove();
       credit.remove();
     },
+  };
+}
+
+/** Street minimap (OpenStreetMap) for the flight console: north up, aircraft centred, with home and trail. */
+export function createMiniMap(el, home = FLIGHT_HOME) {
+  const W = 360, H = 280, z = 16, k = 2 ** z, r = (home[1] * Math.PI) / 180;
+  const hx = ((home[0] + 180) / 360) * k * 256, hy = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * k * 256;
+  const mpp = (156543.03392 * Math.cos(r)) / k;
+  const cv = document.createElement('canvas');
+  cv.className = 'fc-mini';
+  cv.width = W;
+  cv.height = H;
+  cv.setAttribute('role', 'img');
+  cv.setAttribute('aria-label', 'Street map around the aircraft');
+  el.appendChild(cv);
+  const g = cv.getContext('2d');
+  const tiles = new Map();
+  const tile = (x, y) => {
+    const key = `${x}/${y}`;
+    if (!tiles.has(key)) { const img = new Image(); img.src = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`; tiles.set(key, img); }
+    return tiles.get(key);
+  };
+  let t = 1;
+  return {
+    update(sim, dt) {
+      t += dt;
+      if (t < 0.2) return;
+      t = 0;
+      const gx = hx + sim.e / mpp, gy = hy - sim.n / mpp, left = gx - W / 2, top = gy - H / 2;
+      g.fillStyle = '#f2efe9';
+      g.fillRect(0, 0, W, H);
+      for (let x = Math.floor(left / 256); x <= Math.floor((left + W) / 256); x += 1) {
+        for (let y = Math.floor(top / 256); y <= Math.floor((top + H) / 256); y += 1) {
+          const img = tile(x, y);
+          if (img.complete && img.naturalWidth) g.drawImage(img, x * 256 - left, y * 256 - top);
+        }
+      }
+      const P = ([e, n]) => [hx + e / mpp - left, hy - n / mpp - top];
+      if (sim.trail?.length > 1) {
+        g.beginPath();
+        sim.trail.forEach((p, i) => { const [x, y] = P(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+        g.strokeStyle = '#E0A100';
+        g.lineWidth = 3;
+        g.stroke();
+      }
+      const [px, py] = P([0, 0]);
+      g.fillStyle = '#155A43';
+      g.beginPath(); g.arc(px, py, 8, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', px, py + 0.5);
+      g.save();
+      g.translate(W / 2, H / 2);
+      g.rotate((sim.yaw * Math.PI) / 180);
+      g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath();
+      g.fillStyle = '#006588'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.fill(); g.stroke();
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(W - 128, H - 18, 128, 18);
+      g.fillStyle = '#333'; g.font = '500 11px sans-serif'; g.textAlign = 'right'; g.fillText('© OpenStreetMap', W - 6, H - 9);
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(6, 6, 20, 20);
+      g.fillStyle = '#155A43'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText('N', 16, 16.5);
+    },
+    dispose() { cv.remove(); },
   };
 }
