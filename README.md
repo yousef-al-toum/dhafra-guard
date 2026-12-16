@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/brand/kit/horizontal-transparent.png" alt="Dhafra Guard" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-on-dark.png">
+    <img src="assets/brand/kit/horizontal-transparent.png" alt="Dhafra Guard" width="420">
+  </picture>
 </p>
 
 <p align="center">
@@ -44,19 +47,21 @@ Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
 ## In the command centre
+Click any screenshot to open that page in the live demo.
+
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/overview.jpg" alt="Command centre overview"><br><b>Command centre.</b> Where every detection and case sits right now, from "to review" to "verified clean".</td>
-<td width="50%"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"><br><b>Aerial operations.</b> Drone patrols on Sentinel-2 imagery, alerts and replayed drone feeds side by side.</td>
+<td width="50%"><a href="https://abood.media/tatweer/demo/#/overview"><img src="docs/screenshots/overview.jpg" alt="Command centre overview"></a><br><b>Command centre.</b> Where every detection and case sits right now, from "to review" to "verified clean".</td>
+<td width="50%"><a href="https://abood.media/tatweer/demo/#/aerial"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"></a><br><b>Aerial operations.</b> Drone patrols on Sentinel-2 imagery, alerts and replayed drone feeds side by side.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"><br><b>Drone fleet.</b> The planned hybrid fleet (DJI Mavic 3E, 3T, 3M and Mini 4 Pro) with batteries, service and health, in 3D.</td>
-<td><img src="docs/screenshots/twin.jpg" alt="Coastal twin following a drone"><br><b>Coastal twin.</b> Al Mirfa in 3D. Click a drone to follow it along its patrol, with modelled tide levels, open cases and crews.</td>
+<td><a href="https://abood.media/tatweer/demo/#/fleet"><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"></a><br><b>Drone fleet.</b> The planned hybrid fleet (DJI Mavic 3E, 3T, 3M and Mini 4 Pro) with batteries, service and health, in 3D.</td>
+<td><a href="https://abood.media/tatweer/demo/twin.html"><img src="docs/screenshots/twin.jpg" alt="Coastal twin following a drone"></a><br><b>Coastal twin.</b> Al Mirfa in 3D. Click a drone to follow it along its patrol, with modelled tide levels, open cases and crews.</td>
 </tr>
 </table>
 
 ## Fly a patrol
-<p align="center"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over satellite imagery of Al Mirfa, camera view inset, simulated remote controller below" width="880"></p>
+<p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-01/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over satellite imagery of Al Mirfa, camera view inset, simulated remote controller below" width="880"></a></p>
 
 The flight console opens with control already granted, so you can fly straight away. The aircraft flies in 3D over Sentinel-2 imagery of the Al Mirfa shore, and the camera view sits in the corner. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
 
@@ -65,12 +70,12 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/field/home.jpg" width="240" alt="Field app home for a crew"><br><b>Home.</b> One card: your next task and one button to continue it.</td>
+<td align="center" width="33%"><a href="https://abood.media/tatweer/demo/field.html#/home"><img src="docs/screenshots/field/home.jpg" width="240" alt="Field app home for a crew"></a><br><b>Home.</b> One card: your next task and one button to continue it.</td>
 <td align="center" width="33%"><img src="docs/screenshots/field/task.jpg" width="240" alt="Task screen"><br><b>Task.</b> Five steps from accept to done, the due time and the way to the site.</td>
 <td align="center" width="33%"><img src="docs/screenshots/field/receipt.jpg" width="240" alt="Report receipt"><br><b>Receipt.</b> A reference number and the steps the report goes through next.</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/field/report-what.jpg" width="240" alt="Report step 1: pick what you saw"><br><b>Report, step 1.</b> Tap what you saw.</td>
+<td align="center"><a href="https://abood.media/tatweer/demo/field.html#/report"><img src="docs/screenshots/field/report-what.jpg" width="240" alt="Report step 1: pick what you saw"></a><br><b>Report, step 1.</b> Tap what you saw.</td>
 <td align="center"><img src="docs/screenshots/field/report-details.jpg" width="240" alt="Report step 2: which one and how much"><br><b>Step 2.</b> Pick which one and how much. A photo is optional.</td>
 <td align="center"><img src="docs/screenshots/field/report-where.jpg" width="240" alt="Report step 3: location found automatically"><br><b>Step 3.</b> The location fills itself in. Agree and send.</td>
 </tr>

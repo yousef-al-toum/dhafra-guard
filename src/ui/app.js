@@ -103,15 +103,18 @@ const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="n
 const NAV_KEY = 'dhafra-guard.nav-collapsed';
 const navCollapsed = () => { try { return localStorage.getItem(NAV_KEY) === '1'; } catch { return false; } };
 document.documentElement.classList.toggle('nav-collapsed', navCollapsed());
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('[data-nav-toggle]')) return;
+function toggleNav() {
   const next = !navCollapsed();
   try { localStorage.setItem(NAV_KEY, next ? '1' : '0'); } catch { /* private mode: still toggles for this page */ }
   document.documentElement.classList.toggle('nav-collapsed', next);
-  const b = e.target.closest('[data-nav-toggle]');
-  const label = next ? 'Expand the menu' : 'Collapse the menu';
-  b.setAttribute('aria-label', label); b.title = label; b.setAttribute('aria-expanded', String(!next));
+  const b = document.querySelector('[data-nav-toggle]');
+  if (b) { b.title = `${next ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )`; b.setAttribute('aria-expanded', String(!next)); }
   window.dispatchEvent(new Event('resize'));
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-nav-toggle]')) toggleNav(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]') || document.getElementById('fc')) return;
+  toggleNav();
 });
 
 function renderShell(s) {
@@ -122,7 +125,6 @@ function renderShell(s) {
   const ext = (href, ic, label) => html`<a class="nav-item" href="${href}" target="_blank" rel="noopener">${icon(ic)}<span class="label">${label}</span><span class="ext" aria-hidden="true">↗</span></a>`;
   mount($('#nav'), html`
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
-    <button type="button" class="nav-toggle" data-nav-toggle aria-label="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}" aria-expanded="${navCollapsed() ? 'false' : 'true'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}">${raw('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="m15 10-2 2 2 2"/></svg>')}</button>
     <div class="nav-section">Monitor</div>
     ${item('overview', 'Overview')}
     ${item('aerial', 'Aerial operations')}
@@ -144,6 +146,7 @@ function renderShell(s) {
     ${item('how', 'How it works')}
     ${item('sources', 'Sources')}
     ${item('activity', 'Audit log')}
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="${navCollapsed() ? 'false' : 'true'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )">${raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>')}<span class="label">Collapse menu</span></button>
     <div class="nav-foot">Environment Agency style workflow for Al Dhafra coasts. Tatweer Edition 2 prototype.</div>`);
 
   mount($('#top'), html`
