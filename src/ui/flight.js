@@ -50,7 +50,7 @@ export function viewFlight(s, user, uavId) {
       <a class="fc-back" href="#/fleet/${a.id}">‹ Fleet</a>
       <div><h1>Flight console <span>${a.id} · ${t.name}</span></h1>
         <p>${link.label} · ${cloud ? 'remote control with the pilot’s approval' : 'mirrors the pilot’s phone app'}</p></div>
-      <span class="fc-sim">Simulation. No commands reach an aircraft.</span>
+      <span class="fc-sim" title="Simulated flight: no commands reach a real aircraft">Simulation</span>
     </div>
     ${viewOnly ? html`<p class="fc-note warn">${viewOnly}</p>` : ''}
     <div class="fc-grid">

@@ -9,8 +9,8 @@ import { html, raw, esc, fmtAgo } from './dom.js';
 import { byId, caseOfObservation, detectionsOf } from '../domain/store.js';
 
 const TILE = 256;
-const TILE_URL = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`;
-const MIN_Z = 12, MAX_Z = 16;
+const TILE_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const MIN_Z = 12, MAX_Z = 18;
 const DOCK = [53.4830, 24.0975];
 const MAP_SPEED = 45;   // metres per second the drones move on the map (about 5x real time)
 const FLY_SPEED = 8.6;  // metres per second shown on the flight display
@@ -116,7 +116,7 @@ function queueItems(s) {
 function noteFor(q) {
   if (q.k?.status === 'CLOSED') return `Closed as ${q.k.ref}. Kept for the record.`;
   if (q.k) return `${q.k.ref} is open (${q.k.status.replace(/_/g, ' ').toLowerCase()}). ${q.dets.length} region${q.dets.length === 1 ? '' : 's'} on the capture.`;
-  if (q.pending) return `${q.pending} of ${q.dets.length} marked region${q.dets.length === 1 ? '' : 's'} still need a reviewer.`;
+  if (q.pending) return `${q.pending} of ${q.dets.length} marked region${q.dets.length === 1 ? '' : 's'} need${q.pending === 1 ? 's' : ''} a person to check: the AI was unsure.`;
   return `${q.dets.length} region${q.dets.length === 1 ? '' : 's'} reviewed. Ready to open a case.`;
 }
 
@@ -147,9 +147,9 @@ export function viewDeck(s, feeds) {
   return html`<div class="deck" id="deck">
     <aside class="dk-queue" aria-label="Alerts">
       <div class="dk-qh"><b>${raw(ic('bell'))} Alerts</b><span>${items.length}</span></div>
-      <div class="dk-tabs" role="tablist">${[['all', 'All', items.length], ['review', 'To review', count('review')], ['case', 'In a case', count('case')], ['closed', 'Closed', count('closed')]].map(([k, l, n]) => html`<button role="tab" data-dk-filter="${k}" aria-selected="${deck.filter === k}">${l} <i>${n}</i></button>`)}</div>
+      <div class="dk-tabs" role="tablist">${[['all', 'All', items.length], ['review', 'To check', count('review')], ['case', 'In a case', count('case')], ['closed', 'Closed', count('closed')]].map(([k, l, n]) => html`<button role="tab" data-dk-filter="${k}" aria-selected="${deck.filter === k}">${l} <i>${n}</i></button>`)}</div>
       <div class="dk-cards">${shown.map((q) => html`<article class="dk-card ${q.tone} ${deck.focus === q.o.id ? 'on' : ''}" data-dk-focus="${q.o.id}">
-        <div class="dk-card-top">${asset(q.o)?.src ? html`<img src="${asset(q.o).src}" alt="" loading="lazy">` : ''}<div><b>${q.o.title}</b><span class="dk-flag ${q.tone}">${q.k ? q.k.ref : q.pending ? 'Needs review' : 'Reviewed'}</span><small>${fmtAgo(q.o.ingestedAt)} · ${q.o.id}</small></div></div>
+        <div class="dk-card-top">${asset(q.o)?.src ? html`<img src="${asset(q.o).src}" alt="" loading="lazy">` : ''}<div><b>${q.o.title}</b><span class="dk-flag ${q.tone}">${q.k ? q.k.ref : q.pending ? 'AI unsure' : 'Reviewed'}</span><small>${fmtAgo(q.o.ingestedAt)} · ${q.o.id}</small></div></div>
         <dl><dt>${raw(ic('pin', 13))} Location</dt><dd>${byId(s.zones, q.o.zoneId)?.name ?? 'Al Mirfa coast'}</dd><dt>${raw(ic('tag', 13))} Cause</dt><dd>${causeOf(s, q.o)}</dd></dl>
         <p class="dk-note">${raw(ic('spark', 13))}<span>${noteFor(q)}</span></p>
         <div class="dk-card-act">${q.k ? html`<a class="btn sm" href="#/cases/${q.k.id}">Open ${q.k.ref}</a>` : html`<a class="btn sm primary" href="#/observations/${q.o.id}">Review capture</a>`}<button class="btn sm ghost" data-dk-focus="${q.o.id}" data-dk-zoom="1">Show on map</button></div>
@@ -163,7 +163,7 @@ export function viewDeck(s, feeds) {
       <div class="dk-devs">${feeds.map((f) => html`<button class="dk-dev" data-dk-live="${f.id}"><b>${f.id}</b><span class="dk-dev-mode" data-mode-for="${f.id}">On patrol</span><span class="dk-gps" data-gps-for="${f.id}">--</span><span class="dk-dev-bat" data-bat-for="${f.id}">${raw(ic('battery', 13))} ${battery(f.id)}%</span></button>`)}</div>
       <div class="dk-zoom"><button data-dk-z="1" aria-label="Zoom in">+</button><button data-dk-z="-1" aria-label="Zoom out">−</button><button data-dk-fit aria-label="Show all">${raw(ic('expand', 15))}</button></div>
       <div class="dk-legend"><span><i class="lg-route"></i>Patrol route</span><span><i class="lg-cone"></i>Camera view</span><span><i class="lg-inc"></i>Incident area</span><span><i class="lg-rev"></i>To review</span></div>
-      <div class="dk-attr">Imagery: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0) · Drone motion shown at about 5x</div>
+      <div class="dk-attr">Imagery: Esri, Maxar, Earthstar Geographics · Drone motion shown at about 5x</div>
     </div>
 
     <aside class="dk-feeds" aria-label="Drone feeds">

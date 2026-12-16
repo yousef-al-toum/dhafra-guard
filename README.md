@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-33%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-35%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -61,9 +61,9 @@ Click any screenshot to open that page in the live demo.
 </table>
 
 ## Fly a patrol
-<p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-01/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over satellite imagery of Al Mirfa, camera view inset, simulated remote controller below" width="880"></a></p>
+<p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-03/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over detailed satellite imagery and 3D buildings of Al Mirfa, street minimap, camera view inset, simulated remote controller below" width="880"></a></p>
 
-The flight console opens with control already granted, so you can fly straight away. The aircraft flies in 3D over Sentinel-2 imagery of the Al Mirfa shore, and the camera view sits in the corner. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
+The flight console opens with control already granted, so you can fly straight away. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
 
 ## In the field
 A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
@@ -72,12 +72,12 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 <tr>
 <td align="center" width="33%"><a href="https://abood.media/tatweer/demo/field.html#/home"><img src="docs/screenshots/field/home.jpg" width="240" alt="Field app home for a crew"></a><br><b>Home.</b> One card: your next task and one button to continue it.</td>
 <td align="center" width="33%"><img src="docs/screenshots/field/task.jpg" width="240" alt="Task screen"><br><b>Task.</b> Five steps from accept to done, the due time and the way to the site.</td>
-<td align="center" width="33%"><img src="docs/screenshots/field/receipt.jpg" width="240" alt="Report receipt"><br><b>Receipt.</b> A reference number and the steps the report goes through next.</td>
+<td align="center" width="33%"><img src="docs/screenshots/field/proof.jpg" width="240" alt="Cleanup proof: after photo with distance from the site"><br><b>Proof of clean-up.</b> The crew adds an after photo on site. The app records how far from the site it was taken and the GPS accuracy, so the clean-up can be checked.</td>
 </tr>
 <tr>
 <td align="center"><a href="https://abood.media/tatweer/demo/field.html#/report"><img src="docs/screenshots/field/report-what.jpg" width="240" alt="Report step 1: pick what you saw"></a><br><b>Report, step 1.</b> Tap what you saw.</td>
 <td align="center"><img src="docs/screenshots/field/report-details.jpg" width="240" alt="Report step 2: which one and how much"><br><b>Step 2.</b> Pick which one and how much. A photo is optional.</td>
-<td align="center"><img src="docs/screenshots/field/report-where.jpg" width="240" alt="Report step 3: location found automatically"><br><b>Step 3.</b> The location fills itself in. Agree and send.</td>
+<td align="center"><img src="docs/screenshots/field/report-where.jpg" width="240" alt="Report step 3: location found automatically"><br><b>Step 3.</b> The location fills itself in. Agree and send, and a receipt with a reference number follows.</td>
 </tr>
 </table>
 
@@ -170,7 +170,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 33 tests: workflow rules, every role's permissions, validation, limits
+node --test                                          # 35 tests: workflow rules, every role's permissions, validation, limits
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
