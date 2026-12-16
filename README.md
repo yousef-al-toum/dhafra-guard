@@ -96,6 +96,19 @@ Click any screenshot to open that page in the live demo.
 
 The flight console opens with control already granted, so you can fly straight away. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
 
+## Wildlife
+The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats. Dhafra Guard treats them as part of the job, not an afterthought.
+
+<p align="center"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with Socotra cormorants boxed by the AI, waiting for a specialist to confirm the species" width="880"></a></p>
+
+- **Spotted on patrol.** Survey flights flag animals as well as litter. The AI says "an animal is here"; a marine and wildlife specialist confirms the species, marks it unknown or rejects it. Detection confidence and species confidence are kept separate.
+- **Protected by design.** Sightings are stored at protected-area level only (for example Marawah Marine Biosphere Reserve), so nests, dens and animals cannot be traced from the app. Flights over protected areas need a permit, and the app says which ones.
+- **Clean-ups that put animals first.** Zones carry a habitat sensitivity, so litter near turtle nesting beaches or mangroves rises in priority, and lost nets (a known entanglement risk) are flagged as their own class.
+- **No case for a healthy animal.** A sighting is recorded for the season tally; only an injured or dead animal reported from the field goes to the wildlife team.
+- **A species register** of 9 local species, with the season tally of confirmed sightings.
+
+The wildlife frames in the demo are AI-generated test footage, labelled as such.
+
 ## In the field
 A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
 
