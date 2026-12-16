@@ -99,6 +99,21 @@ const ICON = {
 const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
+// Collapsible menu: remembered on this device.
+const NAV_KEY = 'dhafra-guard.nav-collapsed';
+const navCollapsed = () => { try { return localStorage.getItem(NAV_KEY) === '1'; } catch { return false; } };
+document.documentElement.classList.toggle('nav-collapsed', navCollapsed());
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-nav-toggle]')) return;
+  const next = !navCollapsed();
+  try { localStorage.setItem(NAV_KEY, next ? '1' : '0'); } catch { /* private mode: still toggles for this page */ }
+  document.documentElement.classList.toggle('nav-collapsed', next);
+  const b = e.target.closest('[data-nav-toggle]');
+  const label = next ? 'Expand the menu' : 'Collapse the menu';
+  b.setAttribute('aria-label', label); b.title = label; b.setAttribute('aria-expanded', String(!next));
+  window.dispatchEvent(new Event('resize'));
+});
+
 function renderShell(s) {
   const r = route();
   const c = counts(s);
@@ -107,9 +122,11 @@ function renderShell(s) {
   const ext = (href, ic, label) => html`<a class="nav-item" href="${href}" target="_blank" rel="noopener">${icon(ic)}<span class="label">${label}</span><span class="ext" aria-hidden="true">↗</span></a>`;
   mount($('#nav'), html`
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
+    <button type="button" class="nav-toggle" data-nav-toggle aria-label="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}" aria-expanded="${navCollapsed() ? 'false' : 'true'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}">${raw('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="m15 10-2 2 2 2"/></svg>')}</button>
     <div class="nav-section">Monitor</div>
     ${item('overview', 'Overview')}
     ${item('aerial', 'Aerial operations')}
+    ${item('twin', 'Digital twin')}
     ${item('observations', 'Detections', c.review, c.review > 0)}
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('fleet', 'Drone fleet', s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0, false)}
@@ -120,7 +137,6 @@ function renderShell(s) {
     <div class="nav-section">Act</div>
     ${item('cases', 'Cases', c.open, false)}
     ${item('crews', 'Crews')}
-    ${item('twin', 'Digital twin')}
     <div class="nav-section">Screens</div>
     ${ext('wall.html', 'wall', 'Operations wall')}
     ${ext('field.html', 'field', 'Field app')}

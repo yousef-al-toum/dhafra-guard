@@ -47,6 +47,19 @@ h1, h2, h3 { font-family: var(--font-display); color: var(--ink); }
 .nav-item .count { margin-left: auto; background: rgba(15,68,51,.07); color: var(--ink-2); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 8px; font-variant-numeric: tabular-nums; }
 .nav-item .count.attn { background: var(--dg-amber-500); color: #3a2300; }
 .nav-item .ext { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+.nav { position: relative; }
+.nav-toggle { position: absolute; top: 14px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.nav-toggle:hover { color: var(--ink); background: #fff; }
+.nav-toggle:focus-visible { outline: 2px solid var(--dg-navy-800); outline-offset: 2px; }
+html.nav-collapsed { --nav-w: 76px; }
+html.nav-collapsed .brand .dg-lockup-full { display: none; }
+html.nav-collapsed .brand .dg-lockup-mark { display: block !important; width: 40px; height: auto; }
+html.nav-collapsed .dg-lockup-text, html.nav-collapsed .nav-section, html.nav-collapsed .nav-item .label, html.nav-collapsed .nav-item .ext, html.nav-collapsed .nav-foot { display: none; }
+html.nav-collapsed .nav a.nav-item { justify-content: center; position: relative; }
+html.nav-collapsed .nav-item .count { position: absolute; top: 2px; right: 6px; padding: 0 5px; font-size: 9.5px; }
+html.nav-collapsed .nav-toggle { position: static; margin: 0 auto 10px; transform: scaleX(-1); }
+html.nav-collapsed .brand { padding: 4px 8px 12px; justify-content: center; }
+@media (max-width: 1024px) { .nav-toggle { display: none; } }
 .nav-foot { margin-top: auto; padding: 14px 10px 2px; font-size: 11px; color: var(--ink-3); border-top: 1px solid var(--line); line-height: 1.5; }
 
 .topbar { display: flex; align-items: center; gap: 14px; padding: 0 24px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
