@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 21;
+export const FIXTURE_VERSION = 22;
 
 export const fixture = {
   meta: {
@@ -553,7 +553,7 @@ export const fixture = {
       eventTime: '2026-12-13T06:10:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'candidate_dugong', speciesId: 'sp_dugong', count: 1 }],
       notes: 'Single animal grazing at the edge of a seagrass bed. Survey altitude kept high; no approach.' },
     { id: 'sgt_002', title: 'Candidate Arabian oryx herd resting', areaId: 'pa_qasr_al_sarab', missionId: 'msn_011', evidenceAssetId: 'ast_sgt002', sourceId: 'src_aerial_ai', sourceMode: 'synthetic',
-      eventTime: '2026-12-13T05:40:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'candidate_arabian_oryx', speciesId: 'sp_arabian_oryx', count: 5 }],
+      eventTime: '2026-12-13T06:40:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'candidate_arabian_oryx', speciesId: 'sp_arabian_oryx', count: 5 }],
       notes: 'Five animals resting near the gravel edge. Count is from one frame; check for animals hidden in shade.' },
     { id: 'sgt_003', title: 'Bird flock in flight over open water', areaId: 'pa_marawah', missionId: 'msn_010', evidenceAssetId: 'ast_sgt003', sourceId: 'src_aerial_ai', sourceMode: 'synthetic',
       eventTime: '2026-12-13T06:25:00+04:00', status: 'NEW', candidates: [{ id: 'c1', regionRef: 'r1', label: 'bird_flock', speciesId: 'sp_socotra_cormorant', count: 22 }, { id: 'c2', regionRef: 'r2', label: 'bird_flock', speciesId: 'sp_socotra_cormorant', count: 14 }],
