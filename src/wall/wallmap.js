@@ -221,6 +221,17 @@ export function createWallMap(container) {
       model = { ...model, ...next };
       render();
     },
+    /** One soft ring where a new report lands (audience mode). Redrawn overlays drop it. */
+    pulse(coord) {
+      if (!view) return;
+      const p = px(coord);
+      const ns = 'http://www.w3.org/2000/svg';
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', 10);
+      c.setAttribute('class', 'z-pulse');
+      svg.appendChild(c);
+      setTimeout(() => c.remove(), 2600);
+    },
     destroy() {
       ro.disconnect();
       container.innerHTML = '';

@@ -11,6 +11,7 @@ import { lockupHtml } from '../brand/logo.js';
 import { esc } from '../ui/dom.js';
 import { createWallMap } from './wallmap.js';
 import { createFeeds } from './feeds.js';
+import { createAudience } from './audience.js';
 import { bindMediaFallback } from '../ui/components.js';
 import { dueStatus } from '../domain/attention.js';
 
@@ -307,6 +308,7 @@ function wireFullscreen() {
 // ---------------- boot ----------------
 
 let feeds = null;
+let audience = null;
 
 function renderAll(s) {
   const focusId = computeFocus(s);
@@ -317,6 +319,7 @@ function renderAll(s) {
   renderFocus(s, focusId);
   renderMap(s, focusId);
   feeds.update(s);
+  audience.update(s);
 }
 
 function advanceFocus() {
@@ -334,6 +337,7 @@ async function boot() {
   bindMediaFallback();
   wallMap = createWallMap($('#map'));
   feeds = createFeeds($('#feeds'));
+  audience = createAudience({ host: $('.map-panel'), map: wallMap, getState });
   wireFullscreen();
   tickClock();
   setInterval(tickClock, 1000);

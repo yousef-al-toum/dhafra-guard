@@ -300,3 +300,30 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .trk { position: absolute; border: 1.5px solid #F2C46B; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); opacity: 0; transition: opacity .2s linear; }
 .trk.pending { border-style: dashed; }
 .trk span { position: absolute; left: -1.5px; top: -16px; white-space: nowrap; font: 700 .6rem/1 ui-monospace, Consolas, monospace; background: #F2C46B; color: #1E1A0C; padding: 2px 4px; border-radius: 3px 3px 3px 0; }
+
+/* ---------- audience mode (wall.html?audience=1, or press A) ---------- */
+.aud {
+  position: absolute; z-index: 5; right: 1.25rem; bottom: 1.25rem; display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center;
+  width: min(34rem, 46%); box-sizing: border-box; padding: 1.1rem; border-radius: 1rem;
+  background: rgba(8, 22, 26, .9); border: 1px solid var(--wall-line); box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.aud[hidden] { display: none; }
+.aud-qr { width: 12.5rem; aspect-ratio: 1; background: #fff; border-radius: .6rem; overflow: hidden; }
+.aud-qr svg { display: block; width: 100%; height: 100%; }
+.aud-cta { margin: 0; font: 600 1.5rem/1.2 var(--font-display); color: var(--ink); }
+.aud-sub { margin: .3rem 0 0; font-size: 1.05rem; color: var(--ink-2); }
+.aud-count { display: flex; align-items: baseline; gap: .5rem; margin: .9rem 0 0; }
+.aud-count b { font: 600 2.6rem/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); }
+.aud-count b.roll { animation: aud-roll .45s ease-out; }
+.aud-count span { color: var(--ink-3); font-size: .95rem; }
+.aud-feed { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.aud-feed li { display: flex; gap: .6rem; align-items: center; animation: aud-in .5s ease-out; }
+.aud-feed b { display: block; font: 600 .95rem/1.2 var(--font-ui); color: var(--ink); }
+.aud-feed em { font-style: normal; font-size: .82rem; color: var(--ink-3); }
+.aud-ic { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .55rem; background: rgba(63, 167, 181, .16); color: #7FCFDB; }
+.aud-ic svg { width: 1.15rem; height: 1.15rem; }
+.z-pulse { fill: none; stroke: #7FCFDB; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: z-pulse 2.4s ease-out forwards; }
+@keyframes z-pulse { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(6); } }
+@keyframes aud-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes aud-roll { from { opacity: .2; transform: translateY(.35em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .z-pulse, .aud-feed li, .aud-count b.roll { animation: none; } }
