@@ -31,7 +31,7 @@ import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
 import { startTracks, TRACKED } from './tracks.js';
-import { proposeRegions, DETECTOR } from './detector.js';
+import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
 
 const ui = {
   caseFilter: 'open',
@@ -980,9 +980,11 @@ async function onAction(btn) {
     try {
       // Smart Vision runs two layers on the device: the neural object detector, then the scene-anomaly layer.
       btn.textContent = 'Loading neural detector…';
-      let net = [], netErr = null;
-      try { const { detectObjects } = await import('./neural.js'); btn.textContent = 'Detecting objects…'; net = await detectObjects(src); } catch (e) { netErr = e; }
-      const lite = await proposeRegions(src);
+      let net = [], context = [], netErr = null, liteFused = [];
+      try { const { detectObjects } = await import('./neural.js'); btn.textContent = 'Detecting objects…'; ({ detections: net, context } = await detectObjects(src, { withContext: true })); } catch (e) { netErr = e; }
+      const existing = detectionsOf(s, id).map((d) => ({ bbox: detectionBox(s, d), label: d.label ?? '' })).filter((d) => d.bbox);
+      ({ net, lite: liteFused } = fuseDetections({ net, lite: await proposeRegions(src), context, existing, farLimit: /oblique/i.test(asset.caption ?? '') ? 0.42 : 0 }));
+      const lite = liteFused;
       let added = 0;
       if (net.length) {
         const { NEURAL } = await import('./neural.js');

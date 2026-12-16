@@ -50,12 +50,16 @@ const imageOf = (source) => (typeof source !== 'string' ? Promise.resolve(source
 }));
 
 /** Detect objects. Resolves [{ bbox:[x0,y0,x1,y1] normalised, score, label, cocoClass }]. */
-export async function detectObjects(source, { minScore = 0.3, max = 12 } = {}) {
+// People, vehicles and animals need more evidence than litter-like classes: a wrong "person" on a
+// rubbish pile is worse than a missed one.
+const MIN_BY_CLASS = { person: 0.6, car: 0.5, truck: 0.5, boat: 0.5, bird: 0.45, dog: 0.5, cat: 0.5, horse: 0.5 };
+export async function detectObjects(source, { minScore = 0.3, max = 12, withContext = false } = {}) {
   const [model, img] = await Promise.all([loadNeural(), imageOf(source)]);
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-  const raw = await model.detect(img, 40, minScore);
-  return raw
-    .filter((d) => COAST[d.class])
+  const raw = await model.detect(img, 60, 0.2);
+  const norm = (d) => { const [x, y, w, h] = d.bbox; return [x / W, y / H, (x + w) / W, (y + h) / H]; };
+  const keep = raw
+    .filter((d) => COAST[d.class] && d.score >= Math.max(minScore, MIN_BY_CLASS[d.class] ?? 0))
     .slice(0, max)
     .map((d) => {
       const [x, y, w, h] = d.bbox;
@@ -66,4 +70,8 @@ export async function detectObjects(source, { minScore = 0.3, max = 12 } = {}) {
         cocoClass: d.class,
       };
     });
+  if (!withContext) return keep;
+  // Context: anything the network recognises at all (cars, benches, plants, umbrellas...), even weakly.
+  // Used only to explain away scene-layer boxes, never shown as detections.
+  return { detections: keep, context: raw.map((d) => ({ bbox: norm(d), cocoClass: d.class, score: d.score })) };
 }

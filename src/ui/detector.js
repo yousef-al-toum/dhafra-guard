@@ -132,3 +132,32 @@ function loadImage(src) {
     im.src = src;
   });
 }
+
+const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+const inter = (a, b) => area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+/** Share of box a that lies inside box b. */
+export const insideShare = (a, b) => (area(a) ? inter(a, b) / area(a) : 0);
+const LITTERISH = /litter|debris|bag|bottle|net|tar|drum|tyre|sheen|packaging|cluster|object|container|cup|float|lid|sheet/i;
+
+/**
+ * Fuse the two Smart Vision layers with what is already marked on the photo.
+ * - A person or vehicle box that sits inside a marked litter pile is a misread of the pile (unless very sure).
+ * - A scene-layer box is dropped when the network already explains it (a car, bench, umbrella, person...)
+ *   or when it falls inside a region that is already marked.
+ * - A scene-layer box needs a score of at least liteMin, and on an oblique shot must sit below farLimit.
+ * Boxes are normalised [x0, y0, x1, y1]. Existing regions: [{ bbox, label }].
+ */
+export function fuseDetections({ net = [], lite = [], context = [], existing = [], farLimit = 0, liteMin = 0.4 }) {
+  const piles = existing.filter((r) => LITTERISH.test(r.label ?? ''));
+  const netKept = net.filter((d) => {
+    const living = /person|vehicle|animal|bird/.test(d.label);
+    if (living && d.score < 0.75 && piles.some((p) => insideShare(d.bbox, p.bbox) > 0.5)) return false;
+    return !existing.some((r) => insideShare(d.bbox, r.bbox) > 0.8 && !living);
+  });
+  const explainers = [...netKept.map((d) => d.bbox), ...context.filter((c) => c.score >= 0.25).map((c) => c.bbox)];
+  // On an oblique shot the far field (upper part of the frame) is too small and busy for the colour layer.
+  const liteKept = lite.filter((d) => d.score >= liteMin && (d.bbox[1] + d.bbox[3]) / 2 >= farLimit &&
+    !explainers.some((b) => insideShare(d.bbox, b) > 0.5 || insideShare(b, d.bbox) > 0.6) &&
+    !existing.some((r) => insideShare(d.bbox, r.bbox) > 0.5));
+  return { net: netKept, lite: liteKept };
+}

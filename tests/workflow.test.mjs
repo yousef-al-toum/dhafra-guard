@@ -590,3 +590,17 @@ test('server audit table: every audit entry type maps to the capability its hand
   }
   assert.ok(seen >= 27);
 });
+
+test('Smart Vision fusion: no "person" inside a litter pile, no scene boxes on explained objects', async () => {
+  const { fuseDetections } = await import('../src/ui/detector.js');
+  const pile = { bbox: [0.2, 0.5, 0.5, 0.9], label: 'possible_litter_cluster' };
+  const out = fuseDetections({
+    net: [{ bbox: [0.25, 0.55, 0.3, 0.7], score: 0.45, label: 'person' }, { bbox: [0.6, 0.2, 0.62, 0.3], score: 0.76, label: 'person' }],
+    lite: [{ bbox: [0.3, 0.6, 0.4, 0.7], score: 0.6, label: 'possible_litter' }, { bbox: [0.1, 0.1, 0.15, 0.15], score: 0.6, label: 'possible_litter' },
+      { bbox: [0.7, 0.7, 0.75, 0.75], score: 0.3, label: 'possible_litter' }, { bbox: [0.8, 0.6, 0.85, 0.7], score: 0.5, label: 'possible_litter' }],
+    context: [{ bbox: [0.09, 0.09, 0.16, 0.16], score: 0.3, cocoClass: 'car' }],
+    existing: [pile],
+  });
+  assert.deepEqual(out.net.map((d) => d.bbox[0]), [0.6]);
+  assert.deepEqual(out.lite.map((d) => d.bbox[0]), [0.8]);
+});
