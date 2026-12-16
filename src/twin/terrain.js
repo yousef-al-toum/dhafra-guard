@@ -54,6 +54,7 @@ export function groundUniforms() {
   return {
     uTide: { value: 0 },
     uSat: { value: null },
+    uEsri: { value: 0 },
     uSatOn: { value: 0 },
     uDetailOn: { value: 0 },
     uBeach: { value: null },
@@ -92,6 +93,7 @@ varying float vShore;
 varying vec3 vWPos;
 uniform float uTide;
 uniform sampler2D uSat;
+uniform float uEsri;
 uniform float uSatOn;
 uniform float uDetailOn;
 uniform sampler2D uBeach;
@@ -118,7 +120,7 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`)
   float inside = smoothstep(0.0, 0.06, min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y)));
   vec3 sat = texture2D(uSat, clamp(su, 0.0, 1.0)).rgb;
   // The mosaic is bright and hazy: pull the levels down and add a little colour.
-  sat = pow(sat, vec3(1.7)) * 0.74;
+  sat = mix(pow(sat, vec3(1.7)) * 0.74, pow(sat, vec3(1.15)) * 0.92, uEsri);
   sat = mix(vec3(gLum(sat)), sat, 1.05);
   // On land, imagery pixels that show water (thin breakwaters, 10 m pixels) fall back to sand.
   float waterish = smoothstep(0.0, 0.04, sat.b - sat.r) * (1.0 - smoothstep(0.12, 0.3, gLum(sat)));

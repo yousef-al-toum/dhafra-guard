@@ -42,6 +42,7 @@ uniform vec3 uMid;
 uniform vec3 uDeep;
 uniform vec3 uSky;
 uniform sampler2D uSat;
+uniform float uEsri;
 uniform float uSatOn;
 uniform sampler2D uEnv;
 uniform float uEnvOn;
@@ -135,7 +136,8 @@ void main() {
   float inside = smoothstep(0.0, 0.09, min(min(su.x, 1.0 - su.x), min(su.y, 1.0 - su.y))) * uSatOn;
   vec3 sat = texture2D(uSat, clamp(su + g * 0.0015, 0.0, 1.0)).rgb;
   sat = pow(sat, vec3(1.1)) * 1.05;
-  sat = mix(sat, mix(uShallow, uMid, smoothstep(0.0, 3.0, depthM)), 0.3);
+  // Detailed imagery has darker, busier water: lean more on the modelled tint so the edge of the imagery never shows.
+  sat = mix(sat, mix(uShallow, uMid, smoothstep(0.0, 3.0, depthM)), 0.3 + 0.45 * uEsri);
   // Where the tide has covered dry ground the imagery shows sand: tint it as shallow water.
   float wasLand = smoothstep(-10.0, 30.0, vShore);
   vec3 seen = mix(sat, mix(sat * vec3(0.72, 0.9, 0.92), uShallow, 0.35), wasLand);
@@ -192,6 +194,7 @@ export function buildWater(sources, fog, sunDir) {
     uDeep: { value: new THREE.Color('#277C84') },
     uSky: { value: new THREE.Color('#BFD9E0') },
     uSat: { value: null },
+    uEsri: { value: 0 },
     uSatOn: { value: 0 },
     uEnv: { value: null },
     uEnvOn: { value: 0 },

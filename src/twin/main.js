@@ -222,6 +222,8 @@ async function start() {
     gu.uSatOn.value = 1;
     if (water.uniforms.uSat) water.uniforms.uSat.value = t;
     if (water.uniforms.uSatOn) water.uniforms.uSatOn.value = 1;
+    gu.uEsri.value = 1;
+    water.uniforms.uEsri.value = 1;
     if (old && old !== t && old !== satTex) old.dispose?.();
     document.documentElement.dataset.imagery = 'esri';
   }).catch(() => {});
