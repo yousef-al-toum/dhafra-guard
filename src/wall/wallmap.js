@@ -1,10 +1,13 @@
 // Operations wall map: a fixed, fit-to-content view of the Al Mirfa zones.
-// Online it draws OpenStreetMap tiles (darkened in CSS) under an SVG overlay.
+// Online it draws satellite imagery with roads and place names (Esri) under an SVG overlay.
 // If tiles cannot load, it keeps a plain grid and says so in one quiet line;
 // marker positions stay correct because both layers use Web Mercator.
 
 const TILE = 256;
-const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+const TILE_URL = (z, x, y) => `${ESRI}/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const ROADS_URL = (z, x, y) => `${ESRI}/Reference/World_Transportation/MapServer/tile/${z}/${y}/${x}`;
+const PLACES_URL = (z, x, y) => `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Web Mercator pixel position at zoom 0 (multiply by 2^z for other zooms). */
@@ -25,7 +28,7 @@ export function createWallMap(container) {
     <div class="wmap-tint" aria-hidden="true"></div>
     <svg class="wmap-overlay" role="img" aria-label="Map of Al Mirfa zones, open cases, crew bases and observations"></svg>
     <div class="wmap-status" role="status"></div>
-    <div class="wmap-attrib">Map data © OpenStreetMap contributors · Positions are scenario-approximate</div>`;
+    <div class="wmap-attrib">Imagery and roads: Esri, Maxar, Earthstar Geographics, HERE · Positions are scenario-approximate</div>`;
   const tileHost = container.querySelector('.wmap-tile-layer');
   const svg = container.querySelector('.wmap-overlay');
   const statusEl = container.querySelector('.wmap-status');
@@ -87,7 +90,8 @@ export function createWallMap(container) {
       for (let ty = Math.floor(y0 / TILE); ty <= Math.floor(y1 / TILE); ty++) {
         if (ty < 0 || ty >= n) continue;
         const wx = ((tx % n) + n) % n;
-        out += `<img alt="" draggable="false" src="${TILE_URL(tz, wx, ty)}" style="left:${Math.round(tx * TILE - x0)}px;top:${Math.round(ty * TILE - y0)}px">`;
+        const pos = `left:${Math.round(tx * TILE - x0)}px;top:${Math.round(ty * TILE - y0)}px`;
+        out += `<img alt="" draggable="false" src="${TILE_URL(tz, wx, ty)}" style="${pos}"><img alt="" draggable="false" class="ref" data-ref src="${ROADS_URL(tz, wx, ty)}" style="${pos}"><img alt="" draggable="false" class="ref" data-ref src="${PLACES_URL(tz, wx, ty)}" style="${pos}">`;
       }
     }
     tileHost.style.transform = `scale(${scale})`;

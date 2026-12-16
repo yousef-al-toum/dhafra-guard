@@ -104,7 +104,7 @@ function renderKpis(s) {
   const onHold = open.filter((k) => k.status === 'ON_HOLD').length;
 
   const tiles = [
-    { key: 'obs', label: 'Observations awaiting review', value: awaiting.length, sub: reviewedNoCase.length ? `${reviewedNoCase.length} reviewed, no case yet` : 'Patrol and public reports', spark: hourlySeries(s, ['OBSERVATION_CREATED']) },
+    { key: 'obs', label: 'Unsure detections to check', value: awaiting.length, sub: reviewedNoCase.length ? `${reviewedNoCase.length} reviewed, no case yet` : 'The AI handles the confident ones', spark: hourlySeries(s, ['OBSERVATION_CREATED']) },
     { key: 'open', label: 'Open cases', value: open.length, sub: onHold ? `${onHold} on hold` : 'Confirmed to verification', spark: hourlySeries(s, ['CASE_CREATED']) },
     { key: 'high', label: 'High priority', value: high.length, sub: high.length ? high.map((k) => k.ref).slice(0, 3).join(' · ') : 'None open', tone: high.length ? 'crit' : '' },
     { key: 'crews', label: 'Crews on shift', value: `${onShift.length}<small>/${s.crews.length}</small>`, raw: true, sub: `${withCapacity.length} with free capacity` },

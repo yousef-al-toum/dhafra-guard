@@ -131,16 +131,17 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .wmap-tile-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .wmap-tile-layer img {
   position: absolute; width: 256px; height: 256px; opacity: 0; transition: opacity .6s var(--ease);
-  /* Turn the standard light tiles into a quiet navy basemap. */
-  filter: grayscale(1) invert(1) contrast(1.2) brightness(.95);
+  /* Satellite imagery, lightly lifted so markers and labels stay readable on a wall screen. */
+  filter: saturate(1.1) contrast(1.05) brightness(1.08);
 }
+.wmap-tile-layer img.ref { filter: none; }
 .wmap-tile-layer img.is-in { opacity: 1; }
-.wmap-tint { position: absolute; inset: 0; pointer-events: none; background: rgba(21, 90, 67, .55); mix-blend-mode: multiply; }
+.wmap-tint { position: absolute; inset: 0; pointer-events: none; background: none; }
 .wmap-tint::after { content: ''; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 55% 50%, transparent 45%, rgba(6, 20, 15, .7) 100%); }
+  background: radial-gradient(ellipse at 55% 50%, transparent 60%, rgba(6, 20, 15, .35) 100%); }
 .wmap-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wmap-status { position: absolute; left: 1.25rem; bottom: .6rem; font-size: .8rem; color: var(--ink-3); }
-.wmap-attrib { position: absolute; right: .9rem; bottom: .55rem; font-size: .68rem; color: rgba(188, 213, 200, .55); }
+.wmap-attrib { position: absolute; right: .9rem; bottom: .55rem; font-size: .68rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
 
 .z-halo { fill: rgba(63, 167, 181, .07); stroke: rgba(63, 167, 181, .45); stroke-width: 1; stroke-dasharray: 4 5; }
 .z-label { fill: var(--ink-2); font: 500 .9rem var(--font-ui); text-anchor: middle; letter-spacing: .02em; paint-order: stroke; stroke: rgba(6, 20, 15, .85); stroke-width: 4px; }

@@ -108,7 +108,7 @@ function toggleNav() {
   try { localStorage.setItem(NAV_KEY, next ? '1' : '0'); } catch { /* private mode: still toggles for this page */ }
   document.documentElement.classList.toggle('nav-collapsed', next);
   const b = document.querySelector('[data-nav-toggle]');
-  if (b) { b.title = `${next ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )`; b.setAttribute('aria-expanded', String(!next)); }
+  if (b) { const l = next ? 'Expand the menu' : 'Collapse the menu'; b.title = `${l} (shortcut: [ )`; b.setAttribute('aria-label', l); b.setAttribute('aria-expanded', String(!next)); }
   window.dispatchEvent(new Event('resize'));
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-nav-toggle]')) toggleNav(); });
@@ -146,10 +146,10 @@ function renderShell(s) {
     ${item('how', 'How it works')}
     ${item('sources', 'Sources')}
     ${item('activity', 'Audit log')}
-    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="${navCollapsed() ? 'false' : 'true'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )">${raw('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>')}<span class="label">Collapse menu</span></button>
     <div class="nav-foot">Environment Agency style workflow for Al Dhafra coasts. Tatweer Edition 2 prototype.</div>`);
 
   mount($('#top'), html`
+    <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="${navCollapsed() ? 'false' : 'true'}" aria-label="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )">${raw('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="chev" d="m16 10-2 2 2 2"/></svg>')}</button>
     <div class="crumbs">Al Mirfa coastline <span class="muted">/</span> <b>${VIEW_TITLE[r.view] ?? 'Overview'}</b></div>
     <div class="search">${raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>')}
       <input id="q" type="search" placeholder="Search cases, detections, zones" autocomplete="off" aria-label="Search">
