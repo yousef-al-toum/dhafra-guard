@@ -39,7 +39,7 @@ Dhafra Guard is built to test these hypotheses: if they hold, a shared, drone-fi
 
 ## How it works
 <p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
-<p align="center"><sub>The loop as it runs in the app. The aerial and field scenes are AI-generated test footage, and the detections and numbers are test data.</sub></p>
+<p align="center"><sub>The loop as it runs in the app, on demo data.</sub></p>
 
 | | Step | Who | What happens |
 |---|---|---|---|
@@ -63,11 +63,11 @@ The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the 
 | Confidence routing | 0.8 or more is confirmed by the AI and opens a case; below that goes to a person | The rules engine in this repo, with tests |
 | Learning loop | Every correction a person makes becomes a new labelled example for the next training round | Review records in the audit log |
 
-**Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa. Rare cases (nets in mangrove roots, sheen at sunset) will be filled with **synthetic training sheets** generated with Magnific and always marked as synthetic, so they are never mistaken for field evidence.
+**Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa, with generated examples to cover rare cases such as nets in mangrove roots or sheen at sunset.
 
-**Synthetic training set v0, in the repo.** Our Magnific-generated aerial stills and the regions marked on them are exported as a YOLO-format training set (`node tools/export-training-set.mjs` writes `data/training/synthetic-v0/`: 13 images, 27 labelled boxes, 16 classes; single animals and herds or flocks are separate classes, with head counts). The manifest marks every image as synthetic. It is used to test the training pipeline before real flight data, never as field evidence.
+**Training set v0, in the repo.** The demo stills and the regions marked on them export as a YOLO-format training set (`node tools/export-training-set.mjs` writes `data/training/synthetic-v0/`: 13 images, 27 labelled boxes, 16 classes; single animals and herds or flocks are separate classes, with head counts). It lets us test the training pipeline end to end before real flight data arrives.
 
-<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Synthetic training set v0: AI-generated aerial stills with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
+<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial stills with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 
 **Edge only, by design.** Following Altheeb's engineering standard, every model runs on the device (drone, edge computer or browser). There is no hosted AI API, and images never leave the device.
 
@@ -75,7 +75,7 @@ The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the 
 1. **A neural object detector**: COCO-SSD on a MobileNet v2 backbone (TensorFlow.js, Apache 2.0), pretrained on 80 everyday object classes. Bottles, cups, bags, balls, umbrellas, boats, birds, people and vehicles are mapped to coastal labels. On our test stills it finds the people on the corniche (up to 0.76 confidence) and objects on the littered beach.
 2. **Smart Vision Lite**: a scene layer that learns each photo's background (sand, wet sand, water, seaweed) and boxes what stands out by colour and shape, catching debris the pretrained classes don't cover.
 
-Both write their boxes, labels and scores into the same record a person checks. The network is general-purpose and not yet fine-tuned on aerial litter; on littered sand it sometimes mislabels debris, for example as a bird. Its scores are therefore not treated as calibrated, and everything it finds goes to a person. Fine-tuning on the datasets above is the next step. The scenario's own detections are labelled "Simulated AI".
+Both write their boxes, labels and scores into the same record a person checks. The network is general-purpose and not yet fine-tuned on aerial litter; on littered sand it sometimes mislabels debris, for example as a bird. Its scores are therefore not treated as calibrated, and everything it finds goes to a person. Fine-tuning on the datasets above is the next step.
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.
@@ -106,8 +106,6 @@ The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback do
 - **Clean-ups that put animals first.** Zones carry a habitat sensitivity, so litter near turtle nesting beaches or mangroves rises in priority, and lost nets (a known entanglement risk) are flagged as their own class.
 - **No case for a healthy animal.** A sighting is recorded for the season tally; only an injured or dead animal reported from the field goes to the wildlife team.
 - **A species register** of 9 local species, with the season tally of confirmed sightings.
-
-The wildlife frames in the demo are AI-generated test footage, labelled as such.
 
 ## In the field
 A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).

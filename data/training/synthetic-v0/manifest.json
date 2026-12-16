@@ -2,7 +2,7 @@
   "name": "Dhafra Guard synthetic training set v0",
   "format": "YOLO (class cx cy w h, normalised)",
   "synthetic": true,
-  "note": "All images are AI-generated test imagery (Magnific). Use for pipeline tests and pre-training only; never as field evidence. Real training data: UAVVaste, TACO and our own flights.",
+  "note": "All images are AI-generated test imagery. Use for pipeline tests and pre-training only; never as field evidence. Real training data: UAVVaste, TACO and our own flights.",
   "images": 13,
   "boxes": 27,
   "classes": [

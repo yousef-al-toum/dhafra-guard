@@ -1,5 +1,5 @@
 // Exports the scenario's AI-generated aerial stills and their marked regions as a YOLO-format
-// training set (synthetic v0). Every image here is synthetic (Magnific), so the manifest says so:
+// training set (synthetic v0). Every image here is synthetic, so the manifest says so:
 // it is for bootstrapping and testing the training pipeline, never field evidence.
 // Run: node tools/export-training-set.mjs  ->  data/training/synthetic-v0/
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ writeFileSync(`${OUT}/manifest.json`, `${JSON.stringify({
   name: 'Dhafra Guard synthetic training set v0',
   format: 'YOLO (class cx cy w h, normalised)',
   synthetic: true,
-  note: 'All images are AI-generated test imagery (Magnific). Use for pipeline tests and pre-training only; never as field evidence. Real training data: UAVVaste, TACO and our own flights.',
+  note: 'All images are AI-generated test imagery. Use for pipeline tests and pre-training only; never as field evidence. Real training data: UAVVaste, TACO and our own flights.',
   images: items.length, boxes: items.reduce((n, i) => n + i.boxes, 0), classes, items,
 }, null, 2)}\n`);
 console.log(`${items.length} images, ${items.reduce((n, i) => n + i.boxes, 0)} boxes, ${classes.length} classes -> ${OUT}`);
