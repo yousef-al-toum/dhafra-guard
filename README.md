@@ -32,10 +32,10 @@ The Al Dhafra coast is long, remote and home to mangroves, turtles and dugongs, 
 - Remote stretches may be seen only occasionally, so problems can sit unnoticed.
 - It may be hard to see at a glance what is open, who is on it, and whether a site was really cleaned.
 
-Dhafra Guard is built to test these hypotheses: if they hold, a shared, drone-first record should shorten the time from sighting to verified clean-up.
+If these hold, a shared, drone-first record should shorten the time from sighting to verified clean-up.
 
 ## The idea
-**Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded, so the coast gets a history, not just a to-do list.
+**Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded.
 
 ## How it works
 <p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
@@ -52,30 +52,30 @@ Dhafra Guard is built to test these hypotheses: if they hold, a shared, drone-fi
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
-## Smart Vision: the AI detector
-The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the drone and flags what it sees as it flies.
+## Smart Vision
+Smart Vision is the detector. It runs on the drone and flags what it sees during the flight.
 
-| Layer | What it does | Built on (open source) |
+| Layer | What it does | Built on |
 |---|---|---|
-| Object detection | Boxes litter, lost nets, tar balls and debris in each frame, with a confidence | A small real-time detector such as RT-DETR (Apache 2.0) or EfficientDet-Lite, sized for the drone or its edge computer |
-| Surface segmentation | Outlines oil sheen and discoloured water, which are films, not objects | A light segmentation head on the same backbone |
-| Wildlife awareness | Notes turtles, birds and nests so crews keep their distance; stored at zone level only | The same detector with wildlife classes |
-| Confidence routing | 0.8 or more is confirmed by the AI and opens a case; below that goes to a person | The rules engine in this repo, with tests |
-| Learning loop | Every correction a person makes becomes a new labelled example for the next training round | Review records in the audit log |
+| Object detection | Boxes litter, nets, tar balls and debris, with a confidence | A small real-time detector, for example RT-DETR (Apache 2.0) or EfficientDet-Lite |
+| Sheen segmentation | Outlines oil sheen and discoloured water | A segmentation head on the same backbone |
+| Wildlife | Spots single animals and groups so crews keep their distance | Wildlife classes in the same detector |
+| Routing | 0.8 confidence or more opens a case; below that, a person checks | The rules engine in this repo, with tests |
+| Learning | Each correction becomes a labelled example for the next training round | Review records in the audit log |
 
-**Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa, with generated examples to cover rare cases such as nets in mangrove roots or sheen at sunset.
+All models run on the device: drone, edge computer or browser. No hosted AI service, and images stay on the device, as the Altheeb engineering standard requires.
 
-**Training set v0, in the repo.** The demo stills and the regions marked on them export as a YOLO-format training set (`node tools/export-training-set.mjs` writes `data/training/synthetic-v0/`: 13 images, 27 labelled boxes, 16 classes; single animals and herds or flocks are separate classes, with head counts). It lets us test the training pipeline end to end before real flight data arrives.
+### In the demo
+Press **Run Smart Vision** on any detection in the command centre. Two layers run in your browser:
+1. **Object detector.** COCO-SSD with a MobileNet v2 backbone (TensorFlow.js, Apache 2.0). Bottles, cups, bags, balls, boats, birds, people and vehicles map to coastal labels.
+2. **Scene layer.** Learns each photo's background (sand, wet sand, water, seaweed) and boxes what stands out by colour and shape.
 
-<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial stills with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
+Both write boxes, labels and scores to the record a person checks. The detector is not yet trained on aerial litter, so its scores are treated as uncalibrated and its finds go to a person.
 
-**Edge only, by design.** Following Altheeb's engineering standard, every model runs on the device (drone, edge computer or browser). There is no hosted AI API, and images never leave the device.
+### Training data
+Open datasets first (UAVVaste and TACO, both CC BY 4.0), then our own flights over Al Mirfa. `node tools/export-training-set.mjs` exports the demo images and their marked regions in YOLO format: 13 images, 27 boxes, 16 classes, with single animals and groups as separate classes.
 
-**In this MVP, running for real.** Press **Run Smart Vision** on any detection in the command centre. Two layers run on your own device, and no image leaves it:
-1. **A neural object detector**: COCO-SSD on a MobileNet v2 backbone (TensorFlow.js, Apache 2.0), pretrained on 80 everyday object classes. Bottles, cups, bags, balls, umbrellas, boats, birds, people and vehicles are mapped to coastal labels. On our test stills it finds the people on the corniche (up to 0.76 confidence) and objects on the littered beach.
-2. **Smart Vision Lite**: a scene layer that learns each photo's background (sand, wet sand, water, seaweed) and boxes what stands out by colour and shape, catching debris the pretrained classes don't cover.
-
-Both write their boxes, labels and scores into the same record a person checks. The network is general-purpose and not yet fine-tuned on aerial litter; on littered sand it sometimes mislabels debris, for example as a bird. Its scores are therefore not treated as calibrated, and everything it finds goes to a person. Fine-tuning on the datasets above is the next step.
+<p align="center"><img src="docs/readme/training-sheet.jpg" alt="Training set v0: aerial images with labelled boxes for nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.
@@ -97,12 +97,12 @@ Click any screenshot to open that page in the live demo.
 The flight console opens with control already granted, so you can fly straight away. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with a geofence, a 120 m ceiling and automatic return home on low battery. **It is a simulation: no commands reach an aircraft.**
 
 ## Wildlife
-The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats. Dhafra Guard treats them as part of the job, not an afterthought.
+The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback dolphins, Socotra cormorants, and on land Arabian oryx, sand gazelles, houbara bustards and sand cats.
 
 <p align="center"><a href="https://abood.media/tatweer/demo/#/wildlife"><img src="docs/screenshots/wildlife.jpg" alt="Wildlife page: a drone frame with an Arabian oryx herd boxed by the AI, waiting for a specialist to confirm the species" width="880"></a></p>
 
 - **Spotted on patrol.** Survey flights flag animals as well as litter. The AI says "an animal is here"; a marine and wildlife specialist confirms the species, marks it unknown or rejects it. Detection confidence and species confidence are kept separate.
-- **Protected by design.** Sightings are stored at protected-area level only (for example Marawah Marine Biosphere Reserve), so nests, dens and animals cannot be traced from the app. Flights over protected areas need a permit, and the app says which ones.
+- **Private locations.** Sightings are stored at protected-area level only (for example Marawah Marine Biosphere Reserve), so nests, dens and animals cannot be traced from the app. Flights over protected areas need a permit, and the app says which ones.
 - **Clean-ups that put animals first.** Zones carry a habitat sensitivity, so litter near turtle nesting beaches or mangroves rises in priority, and lost nets (a known entanglement risk) are flagged as their own class.
 - **No case for a healthy animal.** A sighting is recorded for the season tally; only an injured or dead animal reported from the field goes to the wildlife team.
 - **A species register** of 9 local species, with the season tally of confirmed sightings.
