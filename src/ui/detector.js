@@ -1,4 +1,4 @@
-// On-device region proposer: "colour-anomaly v1".
+// Smart Vision Lite: the in-browser preview of the Smart Vision detector (scene model + region proposals).
 // Runs in the browser on any photo, with no download and no external service.
 // 1. Learn the scene's background colours (sand, wet sand, water, seaweed) with k-means in Lab.
 // 2. Score each pixel by how far it is from every background colour, boosted for saturated colours.
@@ -6,7 +6,7 @@
 // 4. Guess a label from colour and shape. The score is an anomaly strength (0 to 1), not a probability.
 // A person accepts, relabels or rejects every proposal, like any other annotation.
 
-export const DETECTOR = { id: 'colour-anomaly', version: 'v1', note: 'On-device colour and shape anomaly proposer; no training data; scores are anomaly strength, not probability.' };
+export const DETECTOR = { id: 'smart-vision-lite', version: 'v1', note: 'In-browser preview of the Smart Vision detector: learns the scene background, proposes regions by colour and shape and suggests a label. Not yet trained on litter; scores are anomaly strength, not probability.' };
 
 const W = 224;
 

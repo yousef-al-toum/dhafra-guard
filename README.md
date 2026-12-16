@@ -46,6 +46,21 @@ Litter, lost fishing nets, oil sheen and dumped drums reach the Al Dhafra shore 
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
+## Smart Vision: the AI detector
+The product's eyes are **Smart Vision**, an AI vision pipeline that runs on the drone and flags what it sees as it flies.
+
+| Layer | What it does | Built on (open source) |
+|---|---|---|
+| Object detection | Boxes litter, lost nets, tar balls and debris in each frame, with a confidence | A small real-time detector such as RT-DETR (Apache 2.0) or EfficientDet-Lite, sized for the drone or its edge computer |
+| Surface segmentation | Outlines oil sheen and discoloured water, which are films, not objects | A light segmentation head on the same backbone |
+| Wildlife awareness | Notes turtles, birds and nests so crews keep their distance; stored at zone level only | The same detector with wildlife classes |
+| Confidence routing | 0.8 or more is confirmed by the AI and opens a case; below that goes to a person | The rules engine in this repo, with tests |
+| Learning loop | Every correction a person makes becomes a new labelled example for the next training round | Review records in the audit log |
+
+**Training data plan.** Open aerial and litter datasets first (for example UAVVaste and TACO, both CC BY 4.0), then our own drone flights over Al Mirfa. Rare cases (nets in mangrove roots, sheen at sunset) will be filled with **synthetic training sheets** generated with Magnific and always marked as synthetic, so they are never mistaken for field evidence.
+
+**In this MVP.** The live demo shows scenario detections labelled "Simulated AI", and runs **Smart Vision Lite** in the browser: it learns each photo's background, proposes regions by colour and shape and suggests a label. It is a preview, not the trained model, and its model card in the app says what it found and missed when we measured it.
+
 ## In the command centre
 Click any screenshot to open that page in the live demo.
 
@@ -91,7 +106,7 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
 
 ## What is real and what is test data
-This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The detector that runs in the browser is a simple colour-anomaly stand-in for the on-board model; its scores are not calibrated, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
+This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The detector that runs in the browser is Smart Vision Lite, the lightweight preview of the on-board detector; it is not yet trained on litter and its scores are not calibrated, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
 Two people outside the team used the working core, and their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
