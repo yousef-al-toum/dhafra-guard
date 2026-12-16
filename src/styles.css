@@ -1315,6 +1315,7 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .topbar { min-width: 0; }
 .identity select { min-width: 0; }
 @media (max-width: 1180px) { .topbar .clock { display: none; } .topbar { gap: 10px; padding: 0 16px; } }
+@media (max-width: 1240px) { .identity { font-size: 0; gap: 0; } .identity select { font-size: 12.5px; max-width: 200px; } }
 @media (max-width: 960px) {
   .identity { font-size: 0; gap: 0; } .identity select { font-size: 12.5px; max-width: 190px; }
   .sync-pill { font-size: 0; padding: 0; width: 22px; height: 22px; } .sync-pill::before { left: 7.5px; }

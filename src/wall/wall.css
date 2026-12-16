@@ -92,8 +92,9 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .kpi {
   position: relative; overflow: hidden;
   background: var(--wall-surface); border: 1px solid var(--wall-line); border-radius: 1rem;
-  padding: .95rem 1.2rem .9rem; display: grid; grid-template-rows: auto 1fr auto; min-width: 0;
+  padding: .95rem 1.2rem .9rem; display: grid; grid-template-rows: auto 1fr auto; min-width: 0; min-height: 8.2rem;
 }
+.kpi-label { min-height: 1.2em; }
 .kpi::before { content: ''; position: absolute; left: 0; top: 1rem; bottom: 1rem; width: 3px; border-radius: 0 3px 3px 0; background: var(--kpi-c, transparent); }
 .kpi.tone-crit { --kpi-c: var(--band-high); }
 .kpi.tone-warn { --kpi-c: var(--band-medium); }
