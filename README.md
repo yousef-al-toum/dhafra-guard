@@ -60,6 +60,9 @@ Every action lands in an append-only audit log, checked against the signed-in ro
 ## Smart Vision
 The on-board AI. It watches every frame of a patrol and calls what it sees, live.
 
+<p align="center"><img src="docs/readme/live-vision.gif" alt="Smart Vision layers playing live on three drone feeds: boxes on litter, a shaded outline following an oil sheen, and a head count of six oryx" width="840"></p>
+<p align="center"><sub>Layers drawn live over drone feeds in the app. Footage is AI-generated; the boxes, outline and count come from the vision layer, not by hand.</sub></p>
+
 | It sees | How |
 |---|---|
 | Litter, nets, tar, tyres | Real-time object detection |
