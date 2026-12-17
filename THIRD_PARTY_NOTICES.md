@@ -34,3 +34,9 @@ Satellite imagery, roads and place names in the flight view, digital twin and op
 
 ## TensorFlow.js and COCO-SSD (loaded at runtime, not stored)
 The neural layer of Smart Vision loads TensorFlow.js 4.22 and the COCO-SSD 2.2.3 model (MobileNet v2) from the jsDelivr CDN and Google's model storage. Both are Apache License 2.0 (Google LLC). Detection runs on the user's device.
+
+## ONNX Runtime Web (loaded at runtime, not stored)
+Smart Vision's litter detector runs in the browser with ONNX Runtime Web 1.31.1, loaded from the jsDelivr CDN. MIT License, Copyright (c) Microsoft Corporation.
+
+## Dhafra Guard litter detector (models/dhafra-litter-v1.onnx)
+Trained for this project with the code in `ml/`. Its backbone starts from torchvision's MobileNetV3-Large ImageNet weights (BSD 3-Clause License, Copyright (c) Soumith Chintala 2016, All rights reserved). Training used the UAVVaste dataset by Marek Kraft, Mateusz Piechocki, Bartosz Ptak and Krzysztof Walas (Poznan University of Technology), licensed CC BY 4.0: https://github.com/PUTvision/UAVVaste, https://doi.org/10.5281/zenodo.8214061. Paper: "Autonomous, Onboard Vision-Based Trash and Litter Detection in Low Altitude Aerial Images Collected by an Unmanned Aerial Vehicle", Remote Sensing 13(5):965, 2021. The dataset itself is not stored in this repository.

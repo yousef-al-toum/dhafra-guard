@@ -1,0 +1,124 @@
+{
+ "id": "dhafra-litter-net",
+ "version": "v1",
+ "trained": "2026-12-18",
+ "threshold": 0.4,
+ "threshold_note": "0.4 chosen for fewer false alarms near wildlife; best F1 on the validation batch was 0.3.",
+ "model": "Centre-point detector, MobileNetV3-Large backbone (ImageNet weights), output stride 4, one class: litter.",
+ "data": {
+  "train_photos": 283,
+  "train_boxes": 1509,
+  "val_photos": 29,
+  "test_photos": 62,
+  "test_boxes": 401,
+  "cutouts": 774,
+  "coast_frames": 130,
+  "wildlife_no_litter_frames": 78,
+  "split": "By flight batch: test batches never seen in training."
+ },
+ "test": {
+  "ap50": 0.689,
+  "images": 62,
+  "objects": 401,
+  "curve": [
+   {
+    "threshold": 0.2,
+    "detections": 575,
+    "precision_iou50": 0.51,
+    "recall_iou50": 0.731,
+    "precision_centre": 0.619,
+    "recall_centre": 0.888
+   },
+   {
+    "threshold": 0.3,
+    "detections": 384,
+    "precision_iou50": 0.729,
+    "recall_iou50": 0.698,
+    "precision_centre": 0.846,
+    "recall_centre": 0.81
+   },
+   {
+    "threshold": 0.4,
+    "detections": 296,
+    "precision_iou50": 0.861,
+    "recall_iou50": 0.636,
+    "precision_centre": 0.959,
+    "recall_centre": 0.708
+   },
+   {
+    "threshold": 0.5,
+    "detections": 239,
+    "precision_iou50": 0.925,
+    "recall_iou50": 0.551,
+    "precision_centre": 0.987,
+    "recall_centre": 0.589
+   },
+   {
+    "threshold": 0.6,
+    "detections": 159,
+    "precision_iou50": 0.943,
+    "recall_iou50": 0.374,
+    "precision_centre": 0.987,
+    "recall_centre": 0.392
+   },
+   {
+    "threshold": 0.7,
+    "detections": 57,
+    "precision_iou50": 0.982,
+    "recall_iou50": 0.14,
+    "precision_centre": 1.0,
+    "recall_centre": 0.142
+   }
+  ]
+ },
+ "calibration_test": [
+  {
+   "score": "0.2-0.3",
+   "n": 191,
+   "share_on_real_litter": 0.16230366492146597
+  },
+  {
+   "score": "0.3-0.4",
+   "n": 88,
+   "share_on_real_litter": 0.4659090909090909
+  },
+  {
+   "score": "0.4-0.5",
+   "n": 57,
+   "share_on_real_litter": 0.8421052631578947
+  },
+  {
+   "score": "0.5-0.6",
+   "n": 80,
+   "share_on_real_litter": 0.9875
+  },
+  {
+   "score": "0.6-0.7",
+   "n": 102,
+   "share_on_real_litter": 0.9803921568627451
+  },
+  {
+   "score": "0.7-0.8",
+   "n": 51,
+   "share_on_real_litter": 1.0
+  },
+  {
+   "score": "0.8-1.0",
+   "n": 6,
+   "share_on_real_litter": 1.0
+  }
+ ],
+ "wildlife_no_litter": {
+  "frames": 38,
+  "false_alarms_total": 13,
+  "per_frame": 0.342,
+  "per_frame_by_threshold": {
+   "0.3": 1.026,
+   "0.4": 0.342,
+   "0.5": 0.053,
+   "0.6": 0.0
+  }
+ },
+ "limits": "One class (litter). Trained mostly on European ground; Al Dhafra coast judged by eye only. Large close-up items (bin bags, food tubs) are often missed. White oryx from above can still trigger it. Scores are not calibrated for Al Dhafra, so every find goes to a person.",
+ "card": "docs/MODEL_CARD.md"
+}
