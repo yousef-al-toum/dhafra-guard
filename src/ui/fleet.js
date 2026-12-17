@@ -221,8 +221,10 @@ export function viewFleet(s, user, selId) {
 
     <div class="fl-grid">
       <section class="fl-main">
-        <div class="fl-head"><h1><span class="big">${ready}</span> of ${f.aircraft.length} drones ready to fly</h1>
+        <div class="fl-head"><div><h1><span class="big">${ready}</span> of ${f.aircraft.length} drones ready to fly</h1>
           <p id="fl-wx">${flying ? `${flying} in flight · ` : ''}${f.base}</p></div>
+          ${AIRCRAFT_TYPES[a.type]?.link === 'cloud-verify' ? '' : html`<a class="fl-fly" href="#/fleet/${a.id}/control" aria-label="Open the flight console for ${a.id}">
+            <span class="fl-fly-ic">${icon('cube', 22)}</span><span><b>Fly ${a.id}</b><em>Flight console · manual or auto survey</em></span><span class="fl-fly-go" aria-hidden="true">›</span></a>`}</div>
         <div class="fl-stage">
           <div class="fl-stage-top"><span class="fl-tag">${icon('cube', 15)} ${a.id} · ${a.model} · drag to turn</span>${pill(STATUS_TONE[st] ?? 'ok', STATUS_LABEL[st] ?? st)}</div>
           <div class="fl-view" id="fl-view" data-kind="${kindOf(a)}"><div class="fl-load">Loading 3D model…</div></div>

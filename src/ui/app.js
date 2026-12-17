@@ -25,6 +25,8 @@ import { viewDeck, mountDeck } from './deck.js';
 import { viewSensors } from './sensors.js';
 import { mountWeather } from './weather.js';
 import { viewHow } from './how.js';
+import { viewAgent, startAgent, bindAgent, agentAsks } from './agent.js';
+import { viewVisionLab, mountVisionLab } from './visionlab.js';
 import { viewAgro } from './agro.js';
 import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
@@ -91,6 +93,8 @@ function counts(s) {
 }
 
 const ICON = {
+  vision: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
+  agent: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5M2.5 12.5v2M21.5 12.5v2"/>',
   overview: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   observations: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>',
   cases: '<path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3"/>',
@@ -110,7 +114,7 @@ const ICON = {
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)' };
+const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)', agent: 'Operations agent', vision: 'Smart Vision lab' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 // Collapsible menu: remembered on this device.
@@ -141,11 +145,14 @@ function renderShell(s) {
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
     <div class="nav-section">Monitor</div>
     ${item('overview', 'Overview')}
+    ${item('agent', 'Operations agent', agentAsks(s), agentAsks(s) > 0)}
     ${item('aerial', 'Aerial operations')}
+    ${item('vision', 'Smart Vision lab')}
     ${item('twin', 'Digital twin')}
     ${item('observations', 'Detections', c.review, c.review > 0)}
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('fleet', 'Drone fleet', s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0, false)}
+    <a class="nav-item nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
     ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
     ${item('agro', 'Farms (pilot)')}
     ${item('map', 'Map')}
@@ -548,7 +555,7 @@ function viewObservations(s, id) {
       <button type="button" data-view="original" aria-pressed="${ui.view === 'original'}">Original</button>
       <button type="button" data-view="overlay" aria-pressed="${ui.view === 'overlay'}">Overlay</button>
       <button type="button" data-view="side" aria-pressed="${ui.view === 'side'}">Side by side</button></span>
-    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="detect" data-id="${obs.id}" style="height:26px" title="Runs Smart Vision on this device: a neural object detector (COCO-SSD) plus the scene layer">Run Smart Vision</button><button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
+    ${!locked && can(user, 'REVIEW_DETECTION', s.roles).ok ? html`<button type="button" class="btn sm" data-action="detect" data-id="${obs.id}" style="height:26px" title="Runs Smart Vision on this device: our litter detector plus the scene layer. Each find waits for your check.">Run Smart Vision</button><button type="button" class="btn sm" data-action="toggle-draw" style="height:26px">${ui.drawing ? 'Cancel drawing' : 'Draw annotation'}</button>` : ''}`;
 
   const annotations = dets.length ? dets.map((d) => {
     const canReview = can(user, 'REVIEW_DETECTION', s.roles);
@@ -858,7 +865,14 @@ function viewSources(s) {
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
     <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Real Al Dhafra, in licensed photos and satellite views</h3><span class="meta">Real places, not scenario imagery. Each keeps its own licence.</span></div><div class="card-b">${realPlaces()}</div></div>
-    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Model card: Smart Vision Lite (${DETECTOR.id} ${DETECTOR.version})</h3><span class="meta">In-browser preview of the Smart Vision detector. On-device, no download, no external service</span></div><div class="card-b"><dl class="kv">
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Model card: Dhafra litter detector (dhafra-litter-net v1)</h3><span class="meta">Trained for this project. Runs in the browser with ONNX Runtime Web; images never leave the device</span></div><div class="card-b"><dl class="kv">
+      <dt>What it does</dt><dd>Finds litter in drone photos and video and draws a box around each item, with a score from 0 to 1. One class: litter.</dd>
+      <dt>Trained on</dt><dd>283 UAVVaste drone photos with 1,509 litter boxes drawn by people (CC BY 4.0), 774 real litter cut-outs pasted onto Al Dhafra coast frames, and 78 wildlife frames with no litter. Trained 18 Dec 2026.</dd>
+      <dt>Measured</dt><dd>On 62 drone photos from flights kept out of training (401 items), at threshold 0.4: 86% of its boxes are litter, it finds 64% of the items, AP50 0.69. On 38 Al Dhafra wildlife frames with no litter: 0.34 false alarms per frame.</dd>
+      <dt>Limits</dt><dd>Trained mostly on European ground. On the Al Dhafra coast it is judged by eye only: good on bottles, cans and scattered plastic, weak on large close-up items and nets in mangrove roots. White oryx from above can still trigger it. Scores are not calibrated for this coast, so every find goes to a person.</dd>
+      <dt>More</dt><dd><a href="docs/MODEL_CARD.md">Full model card</a> · <a href="#/vision">Try it in the Smart Vision lab</a></dd>
+    </dl></div></div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Model card: scene layer (${DETECTOR.id} ${DETECTOR.version})</h3><span class="meta">In-browser preview of the Smart Vision detector. On-device, no download, no external service</span></div><div class="card-b"><dl class="kv">
       <dt>What it does</dt><dd>Learns each photo's background colours (sand, wet sand, water, seaweed), then boxes the objects that stand out by colour and shape, and guesses a label from colour and shape.</dd>
       <dt>Measured</dt><dd>On the 5 scenario stills with marked regions it found 5 of 9 regions, with 3 extra proposals. On the 3 cleaned versions of the same scenes it raised 1 false alarm. Measured 13 Dec 2026.</dd>
       <dt>Limits</dt><dd>Not trained on litter; it finds unusual colours. It misses objects close to sand colour and cannot see oil sheens (a film, not an object). Scores are anomaly strength from 0 to 1, not probabilities.</dd>
@@ -893,7 +907,7 @@ function render() {
   const main = $('#main');
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { vision: () => viewVisionLab(), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
   if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
@@ -906,6 +920,7 @@ function render() {
   if (view === 'sensors') mountWeather();
   if (view === 'fleet') { if (sub === 'control') mountFlight(); else mountFleet(); }
   if (view === 'aerial') mountDeck();
+  if (view === 'vision') mountVisionLab();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
   const dEl = $('#driftMap');
   if (dEl) driftInstance = mountDrift(dEl);
@@ -997,22 +1012,30 @@ async function onAction(btn) {
     btn.disabled = true;
     btn.textContent = 'Scanning…';
     try {
-      // Smart Vision runs two layers on the device: the neural object detector, then the scene-anomaly layer.
-      btn.textContent = 'Loading neural detector…';
+      // Smart Vision on this device: our litter detector finds the items; the general object network
+      // only supplies context (cars, benches, people) that explains away scene-layer boxes.
+      btn.textContent = 'Loading Smart Vision…';
       let net = [], context = [], netErr = null, liteFused = [];
-      try { const { detectObjects } = await import('./neural.js'); btn.textContent = 'Detecting objects…'; ({ detections: net, context } = await detectObjects(src, { withContext: true })); } catch (e) { netErr = e; }
+      const photo = await new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => bad(new Error('Could not read the photo.')); im.src = src; });
+      const ctxP = import('./neural.js').then(({ detectObjects }) => detectObjects(photo, { withContext: true })).then((r) => r.context).catch(() => []);
+      try {
+        const { detectLitter } = await import('./litternet.js');
+        btn.textContent = 'Finding litter…';
+        net = (await detectLitter(photo, { width: 1024, max: 12 })).map((d) => ({ bbox: d.box.map((v) => Math.round(v * 1000) / 1000), score: Math.round(d.score * 100) / 100, label: 'litter' }));
+      } catch (e) { netErr = e; }
+      context = await ctxP;
       const existing = detectionsOf(s, id).map((d) => ({ bbox: detectionBox(s, d), label: d.label ?? '' })).filter((d) => d.bbox);
       ({ net, lite: liteFused } = fuseDetections({ net, lite: await proposeRegions(src), context, existing, farLimit: /oblique/i.test(asset.caption ?? '') ? 0.42 : 0 }));
       const lite = liteFused;
       let added = 0;
       if (net.length) {
-        const { NEURAL } = await import('./neural.js');
-        const r1 = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: NEURAL.id, version: NEURAL.version }, proposals: net });
+        const { LITTERNET } = await import('./litternet.js');
+        const r1 = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: LITTERNET.id, version: LITTERNET.version }, proposals: net });
         if (r1.ok) added += r1.data.added.length; else reportResult(r1);
       }
       const r = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: lite });
       if (r.ok) added += r.data.added.length; else reportResult(r);
-      const what = net.length ? `${net.length} object${net.length === 1 ? '' : 's'} from the neural detector (${[...new Set(net.map((d) => d.label))].join(', ')}) and ${lite.length} from the scene layer` : `${lite.length} from the scene layer${netErr ? ' (neural detector offline)' : ', no known objects from the neural detector'}`;
+      const what = net.length ? `${net.length} item${net.length === 1 ? '' : 's'} of possible litter from our detector and ${lite.length} from the scene layer` : `${lite.length} from the scene layer${netErr ? ' (litter detector offline)' : ', no known objects from the neural detector'}`;
       toast(added ? `Smart Vision found ${what}. Check each one.` : 'No new regions found beyond the ones already marked.', { ms: 7000 });
     } catch (e) {
       toast(e.message, { error: true });
@@ -1276,6 +1299,8 @@ load();
 bind();
 subscribe(() => { render(); const m = takeNotice(); if (m) toast(m, { error: true }); });
 render();
+startAgent(render);
+bindAgent(render);
 setInterval(tickClock, 1000);
 function paintSync() {
   const SYNC_TEXT = { shared: ['ok', 'Shared with all devices'], connecting: ['', 'Connecting'], offline: ['warn', 'Sync paused, retrying'], local: ['', 'This device only'] };
