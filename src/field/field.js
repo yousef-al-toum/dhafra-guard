@@ -261,7 +261,7 @@ function nextUp(s, t) {
   return html`<a class="fx-next" href="#/task/${t.id}">
     <span class="fx-next-img"><img src="${m.src}" alt="" loading="lazy"></span>
     <span class="fx-next-txt"><span class="fx-kicker">Next up · ${k.ref}</span><b>${zone.name}</b>
-      <span class="fx-progress" aria-label="Step ${Math.min(step + 1, STEPS_FIELD.length)} of ${STEPS_FIELD.length}"><i style="width:${Math.round((step / (TASK_STATUSES.length - 1)) * 100)}%"></i></span>
+      <span class="fx-progress" aria-label="Step ${fieldStepNo(t.status)} of ${STEPS_FIELD.length}"><i style="width:${Math.round((step / (TASK_STATUSES.length - 1)) * 100)}%"></i></span>
       <span class="fx-meta">${TASK_STATUS_LABEL[t.status]}${eta ? ` · about ${eta} min away` : ''}</span></span>
     ${icon('chev', 'fx-next-chev')}</a>`;
 }
@@ -371,7 +371,7 @@ function viewTask(s, id) {
       <ul>${flags.map((f) => html`<li>${icon(f.ic)}<div><b>${f.t}</b><span>${f.d}</span></div></li>`)}</ul></section>` : ''}
 
     <details class="fx-card fx-fold">
-      <summary class="fx-card-head"><h3>Progress and times</h3><span class="fx-step-count">${t.status === 'completed' ? 'Done' : `Step ${Math.min(idx + 1, STEPS_FIELD.length)} of ${STEPS_FIELD.length}`}</span></summary>
+      <summary class="fx-card-head"><h3>Progress and times</h3><span class="fx-step-count">${t.status === 'completed' ? 'Done' : `Step ${fieldStepNo(t.status)} of ${STEPS_FIELD.length}`}</span></summary>
       <ol class="fx-timeline">${TASK_STATUSES.map((st, i) => {
         const state = i < idx ? 'done' : i === idx ? (st === 'completed' ? 'done' : 'now') : 'todo';
         const at = stamp(st);
@@ -595,6 +595,8 @@ function viewSync(s) {
 
 /* ---------- Task stepper ---------- */
 const STEPS_FIELD = [['accepted', 'Accept'], ['en_route', 'Travel'], ['arrived', 'On site'], ['in_progress', 'Work'], ['completed', 'Done']];
+/** The step the crew is on, as the stepper shows it (a new task is on step 1, Accept). */
+const fieldStepNo = (status) => Math.max(1, STEPS_FIELD.findIndex(([k]) => k === status) + 1);
 function taskStepper(s, t, k, after) {
   const order = ['assigned', ...STEPS_FIELD.map(([st]) => st)];
   const at = order.indexOf(t.status);

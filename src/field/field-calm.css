@@ -75,7 +75,7 @@ body.field {
 /* buttons: one filled primary, tinted secondary, text-only destructive */
 .fx-btn { background: var(--c-teal); color: #fff; min-height: 52px; border-radius: 12px; font: 600 17px/1 var(--font-sys); box-shadow: none; }
 .fx-btn:active { background: var(--c-teal-press); transform: none; }
-.fx-btn.ghost { background: var(--c-teal-tint); color: var(--c-teal); border: 0; }
+.fx-btn.ghost, .fx-btn.nav-start { background: var(--c-teal-tint); color: var(--c-teal); border: 0; }
 .fx-btn.ghost:active { background: rgba(0, 101, 136, .16); }
 .fx-btn.sm { min-height: 44px; font-size: 15px; border-radius: 10px; }
 .fx-btn.amber { background: var(--c-teal); color: #fff; }
@@ -157,3 +157,7 @@ body.field {
 .fx-consent input:checked { accent-color: var(--c-teal); }
 .fx-was { font-style: normal; font-size: 13px; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
 .fx-ref-note { margin: -4px 0 0; font-size: 13px; color: var(--c-ink-3); }
+
+/* map card: Directions is secondary on the phone; the filled button is the next step */
+.fx-main .btn.primary, .fx-loc .loc-actions .btn.primary { background: var(--c-teal-tint); color: var(--c-teal); border-color: transparent; box-shadow: none; }
+.dlg .btn.primary { background: var(--c-teal); border-color: var(--c-teal); }
