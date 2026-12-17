@@ -75,7 +75,12 @@ Edge only: drone, field computer or browser. Images never leave the device.
 
 On the drone feeds, Smart Vision draws its layer live over the video: a shaded outline that follows an oil sheen as it drifts, nets caught in mangrove roots, and a steady head count for an oryx herd or a dugong pair. Counts and outlines from an uncalibrated model always go to a person to confirm.
 
-**Try it.** Open any detection in the command centre and press **Run Smart Vision**. A neural detector (COCO-SSD on MobileNet v2) and a scene layer run right in your browser.
+**Our own litter detector.** We trained it for this project and it runs in your browser (ONNX Runtime Web), so images never leave the device. On drone photos from flights it never saw in training, 86% of its boxes are litter and it finds 64% of the items (AP50 0.69). On Al Dhafra wildlife footage with no litter it raises 0.34 false alarms per frame. Its scores are not yet calibrated for this coast, so a person checks every find. Results, data and limits: [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md). Training code: [`ml/`](ml/).
+
+**Try it.** Open **Smart Vision lab** to run it live on drone clips or on your own photo or video. Or open any detection in the command centre and press **Run Smart Vision**.
+
+## Operations agent
+Six rule-based agents (vision, triage, dispatch, verify, fleet, deadlines) watch the live state and propose the next step, each with its evidence and what happens if nobody acts. You set each kind of step to Off, Ask me or Auto. Auto steps wait 12 seconds and can be stopped, Pause stops everything, and guardrails keep a person on high-priority work, sensitive habitat, possible oil and closing a case. Every step lands in the audit log, marked as run by the agent. No language model: the rules are written down and tested.
 
 ## In the command centre
 Click any screenshot to open that page in the live demo.
@@ -153,7 +158,11 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 ## Training data
 <p align="center"><img src="docs/readme/training-sheet.jpg" alt="Labelled aerial training images: nets, bottles, bags, tyres, sheen and wildlife" width="900"></p>
 
-16 classes, from bottles to oryx herds, in YOLO format (`data/training/`). Next: UAVVaste, TACO and our own flights over Al Mirfa.
+16 classes, from bottles to oryx herds, in YOLO format (`data/training/`).
+
+**What our detector learned from.** 283 UAVVaste drone photos with 1,509 litter boxes drawn by people (CC BY 4.0), 774 real litter cut-outs pasted onto Al Dhafra coast frames, and 78 wildlife frames with no litter so that oryx and dugongs are not called litter. Next: TACO, more classes and our own flights over Al Mirfa.
+
+<p align="center"><img src="docs/readme/training-sheets-v1.jpg" alt="Training samples: drone photos with litter boxes, litter pasted on Al Dhafra water and sand, and an oryx frame with no boxes" width="640"></p>
 
 <p align="center"><img src="docs/readme/litter-imagery-v1.jpg" alt="Aerial litter scenes: bottles, bags, cans, nets and tyres on sand, rocks, mangrove and shallow water" width="900"></p>
 
