@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-38%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-41%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -69,6 +69,8 @@ The on-board AI. It watches every frame of a patrol and calls what it sees, live
 | Its own mistakes | Every correction becomes training data |
 
 Edge only: drone, field computer or browser. Images never leave the device.
+
+On the drone feeds, Smart Vision draws its layer live over the video: a shaded outline that follows an oil sheen as it drifts, nets caught in mangrove roots, and a steady head count for an oryx herd or a dugong pair. Counts and outlines from an uncalibrated model always go to a person to confirm.
 
 **Try it.** Open any detection in the command centre and press **Run Smart Vision**. A neural detector (COCO-SSD on MobileNet v2) and a scene layer run right in your browser.
 
@@ -126,9 +128,13 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 <td align="center" width="33%"><img src="docs/screenshots/field/proof.jpg" width="240" alt="Cleanup proof: after photo with distance from the site"><br><b>Proof of clean-up.</b> The crew adds an after photo on site. The app records how far from the site it was taken and the GPS accuracy, so the clean-up can be checked.</td>
 </tr>
 <tr>
-<td align="center"><a href="https://abood.media/tatweer/demo/field.html#/report"><img src="docs/screenshots/field/report-what.jpg" width="240" alt="Report step 1: pick what you saw"></a><br><b>Report, step 1.</b> Tap what you saw.</td>
-<td align="center"><img src="docs/screenshots/field/report-details.jpg" width="240" alt="Report step 2: which one and how much"><br><b>Step 2.</b> Pick which one and how much. A photo is optional.</td>
-<td align="center"><img src="docs/screenshots/field/report-where.jpg" width="240" alt="Report step 3: location found automatically"><br><b>Step 3.</b> The location fills itself in. Agree and send, and a receipt with a reference number follows.</td>
+<td align="center"><a href="https://abood.media/tatweer/demo/field.html#/report"><img src="docs/screenshots/field/report-what.jpg" width="240" alt="Report step 1: pick what you saw"></a><br><b>Report, step 1.</b> Tap what you saw. The words match the beach poster.</td>
+<td align="center"><img src="docs/screenshots/field/report-details.jpg" width="240" alt="Report step 2: photo and size"><br><b>Step 2.</b> Add a photo if you can, then one question that fits: how big a net is, whether an animal is alive.</td>
+<td align="center"><img src="docs/screenshots/field/report-where.jpg" width="240" alt="Report step 3: location from the scanned code"><br><b>Step 3.</b> The place comes from the poster code or the phone's location. Agree and send.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/field/receipt.jpg" width="240" alt="Receipt with case number and a timeline"><br><b>Receipt.</b> A number to read aloud, a timeline from received to verified clean, and what was and was not shared.</td>
+<td align="center" colspan="2"><b>From a poster on the beach.</b> Each zone gets a printable poster or table tent (<code>poster.html</code>) with a QR code. Scanning it opens the report with the place already set: no sign-in, no location prompt. On the operations wall, <b>audience mode</b> (<code>wall.html?audience=1</code>) shows the code big and counts reports as they land, with only what, where and when. Photos and notes wait for a reviewer.</td>
 </tr>
 </table>
 
@@ -178,7 +184,8 @@ python scripts/serve.py            # then open http://localhost:8080
 | Command centre | http://localhost:8080/ | Pick **Environment controller** on the sign-in screen |
 | Field app (phone) | http://localhost:8080/field.html | Pick **Visitor**, then report an issue in four taps |
 | Flight console | http://localhost:8080/#/fleet/UAV-01/control | Fly with W A S D and the arrow keys, or **Fly auto survey** |
-| Operations wall | http://localhost:8080/wall.html | The big-screen view for a control room |
+| Operations wall | http://localhost:8080/wall.html | The big-screen view for a control room. Add `?audience=1` (or press A) for audience mode |
+| Beach poster | http://localhost:8080/poster.html | Print a QR poster for a zone. Printing needs the public link, not localhost |
 | Coastal twin | http://localhost:8080/twin.html | Click a drone to follow it, drag the tide slider |
 
 Open two screens side by side: a change in one shows in the other within a second. For a real phone on the same Wi-Fi, run `python scripts/serve.py 8080 --lan` and open `http://<this computer's IP>:8080/field.html` (trusted networks only).

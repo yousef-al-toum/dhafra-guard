@@ -708,7 +708,7 @@ function viewReceipt(s, id) {
       ${justSent === o.id && !navigator.onLine ? html`<p class="fx-queued">Saved on this phone. It will send when you are back in signal.</p>` : ''}
       <dl class="fx-facts"><div>${icon('note')}<dt>What</dt><dd>${SHORT_CAT[o.category] ?? o.title}</dd></div><div>${icon('pin')}<dt>Where</dt><dd>${byId(s.zones, o.zoneId)?.name}</dd></div></dl>
       ${reportTimeline(s, o)}
-      ${isPublic(s) ? html`<div class="fx-privacy"><b>Shared with the coastal team</b><span>What you saw, where${byId(s.assets, o.evidenceAssetId) ? ', and your photo' : ''}.</span><b>Not shared</b><span>Your name or contacts.</span></div>` : ''}
+      ${isPublic(s) ? html`<div class="fx-privacy"><b>Shared with the coastal team</b><span>What you saw, where${byId(s.assets, o.evidenceAssetId)?.kind === 'upload' ? ', and your photo' : ''}.</span><b>Not shared</b><span>Your name or contacts.</span></div>` : ''}
       ${isPublic(s) ? html`<a class="fx-btn ghost" href="#/report">Report something else</a><a class="fx-link fx-center" href="#/reports">My reports</a>` : html`<a class="fx-btn" href="#/reports">Follow it in My reports</a>`}
     </section>
   </main>`;
