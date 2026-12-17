@@ -201,6 +201,8 @@ export function dispatch(state, action, ctx = {}) {
   if (long) return long;
   const result = handler(s, action, { now, user });
   if (!result.ok) return result;
+  // A step the operations agent ran under this person's policy says so in the audit log.
+  if (action.via === 'agent' && result.event) { result.event.summary += ' Run by the operations agent.'; result.event.data = { ...(result.event.data ?? {}), via: 'agent' }; }
   return { ok: true, state: s, event: result.event ?? null, data: result.data };
 }
 
