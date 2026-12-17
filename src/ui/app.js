@@ -894,6 +894,7 @@ function render() {
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
   const views = { overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {

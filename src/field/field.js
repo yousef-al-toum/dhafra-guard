@@ -219,7 +219,9 @@ function viewHome(s) {
   const crew = byId(s.crews, user.crewId);
   const mine = s.tasks.filter((t) => t.crewId === user.crewId);
   const active = mine.filter((t) => t.status !== 'completed');
-  const next = [...active].sort((a, b) => TASK_STATUSES.indexOf(b.status) - TASK_STATUSES.indexOf(a.status))[0];
+  // Next up: the task due soonest; work already started wins a tie.
+  const dueMs = (t) => Date.parse(byId(s.cases, t.caseId)?.dueAt ?? '') || Infinity;
+  const next = [...active].sort((a, b) => (dueMs(a) - dueMs(b)) || (TASK_STATUSES.indexOf(b.status) - TASK_STATUSES.indexOf(a.status)))[0];
   const members = crew?.members ?? s.users.filter((u) => u.crewId === user.crewId);
 
   const tile = (href, ic, label, sub, badge, tone = '') => html`<a class="fx-tile ${tone}" href="${href}">
@@ -730,7 +732,7 @@ function viewInbox(s) {
   <main class="fx-main">
     ${notes.length ? html`<ul class="fx-card fx-inbox">${notes.map((n) => html`<li class="tone-${n.tone} ${seen.has(n.id) ? '' : 'unread'}"><a href="${n.href.replace(/^field\.html/, '')}">
         <span class="fx-inbox-dot"></span><span><b>${n.title}</b><span>${n.body}</span><em>${fmtAgo(n.at)}</em></span>${icon('chev', 'sm')}</a></li>`)}</ul>`
-      : html`<section class="fx-card fx-empty">${icon('check')}<b>All caught up</b><span>New tasks, returned work and due reminders appear here.</span></section>`}
+      : html`<section class="fx-card fx-empty">${icon('check')}<b>All caught up</b><span>${isPublic(s) ? 'News about your reports appears here: when a case opens, a crew goes out, and the site is clean.' : 'New tasks, returned work and due reminders appear here.'}</span></section>`}
     <p class="fx-fine">Allow notifications in the browser to get these on the lock screen while the app is open.</p>
   </main>`;
 }

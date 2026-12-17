@@ -155,7 +155,7 @@ function gate(app, view) {
         ${i === 0 ? '<p class="dg-gate-kicker">Try the demo · pick a role</p>' : '<p class="dg-gate-kicker" aria-hidden="true">&nbsp;</p>'}
         <h2 id="dgDemo${i}" class="dg-gate-group">${g.app === 'field' ? PHONE_ICON : DESK_ICON}<span><b>${g.title}${g.app === (forField ? 'field' : 'console') ? '<em>This screen</em>' : ''}</b><small>${g.sub}</small></span></h2>
         <ul>${g.users.map((u) => `
-          <li><button type="button" data-demo="${esc(u.id)}" data-app="${g.app}"><b>${esc(u.name)}</b><span>${esc(roleLabel(u.role))}</span><small>${esc(ROLE_NOTE[u.role] ?? '')}</small></button></li>`).join('')}
+          <li><button type="button" data-demo="${esc(u.id)}" data-app="${g.app}" aria-label="Continue as ${esc(u.name)}, ${esc(roleLabel(u.role))}"><b>${esc(u.name)}</b><span>${esc(roleLabel(u.role))}</span><small>${esc(ROLE_NOTE[u.role] ?? '')}</small></button></li>`).join('')}
         </ul>
       </section></div>`);
     const cols = [form && `<div class="dg-gate-col">${form}</div>`, ...demoCols].filter(Boolean);

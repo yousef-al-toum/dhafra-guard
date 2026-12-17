@@ -213,7 +213,7 @@ export function viewFleet(s, user, selId) {
     <div class="fl-car">
       <button class="fl-car-btn" data-fl-scroll="-1" aria-label="Scroll left">‹</button>
       <div class="fl-track" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-item ${r === sel ? 'on' : ''}">
-        <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Attention' : 'Grounded')}</div>
+        <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Check due' : 'Grounded')}</div>
         <div class="pic" data-thumb="${kindOf(r.a)}"><span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
         <div class="foot"><span>${r.a.role}</span><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}</div>
       <button class="fl-car-btn" data-fl-scroll="1" aria-label="Scroll right">›</button>

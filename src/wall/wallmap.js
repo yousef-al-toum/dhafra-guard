@@ -203,6 +203,20 @@ export function createWallMap(container) {
       const lx = p.x + 1.15 * rem;
       text(g, lx, p.y + 0.38 * rem, k.ref, 'k-label');
     }
+    declutter();
+  }
+
+  /** Hide labels that would collide. Case numbers win, then the sheen note, then zone names; pins and bases stay clear. */
+  function declutter() {
+    const kept = [...svg.querySelectorAll('.k-dot, .c-base')].map((n) => n.getBBox());
+    const hits = (b) => kept.some((o) => b.x < o.x + o.width && b.x + b.width > o.x && b.y < o.y + o.height && b.y + b.height > o.y);
+    const order = [...svg.querySelectorAll('.k-pin.is-focus .k-label'), ...svg.querySelectorAll('.k-pin:not(.is-focus) .k-label'), ...svg.querySelectorAll('.s-label'), ...svg.querySelectorAll('.z-label')];
+    for (const t of order) {
+      const r = t.getBBox();
+      const b = { x: r.x - 3, y: r.y - 2, width: r.width + 6, height: r.height + 4 };
+      if (hits(b) && !t.closest('.is-focus')) t.setAttribute('visibility', 'hidden');
+      else kept.push(b);
+    }
   }
 
   function render() {

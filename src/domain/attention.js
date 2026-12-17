@@ -61,6 +61,21 @@ export function notificationsFor(s, user, nowMs = Date.now()) {
     }
   }
 
+  if (role === 'PUBLIC_REPORTER') {
+    // A visitor hears back on their own reports: case opened, crew sent, cleaned, or not taken further.
+    for (const o of s.observations.filter((x) => x.reportedById === user.id)) {
+      const k = s.cases.find((c) => c.observationIds.includes(o.id));
+      const ref = `R-${o.id.replace(/^obs_/, '')}`;
+      const href = `field.html#/receipt/${o.id}`;
+      if (o.status === 'REJECTED') push(`pub-no:${o.id}`, ago(o.reviewedAt), 'info', `${ref} checked`, 'The coastal team looked at it and did not open a case. Thank you for reporting.', href);
+      if (!k) continue;
+      push(`pub-case:${k.id}`, ago(k.createdAt), 'info', `${ref} is now case ${k.ref}`, 'The coastal team opened a case from your report.', href);
+      const t = s.tasks.find((x) => x.id === k.taskId);
+      if (t?.assignedAt) push(`pub-crew:${t.id}`, t.assignedAt, 'info', `A crew is on ${k.ref}`, 'A crew has been sent to the place you reported.', href);
+      if (k.status === 'CLOSED' && k.closedAt) push(`pub-done:${k.id}`, k.closedAt, 'ok', `${k.ref} is resolved`, 'The team checked the site after the work. Thank you.', href);
+    }
+  }
+
   if (role === 'COASTAL_REVIEWER' || role === 'ENVIRONMENT_CONTROLLER') {
     const waiting = s.observations.filter((o) => o.status === 'NEW' || o.status === 'IN_REVIEW');
     if (waiting.length) {

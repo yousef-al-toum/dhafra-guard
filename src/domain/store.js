@@ -434,6 +434,7 @@ const HANDLERS = {
     if (bad) return bad;
     obs.status = 'REJECTED';
     obs.rejectReason = a.reason.trim();
+    obs.reviewedAt = now;
     const event = logEvent(s, now, user.id, 'OBSERVATION_REJECTED', obs.id, `Rejected ${obs.id}: ${obs.rejectReason}.`);
     return { ok: true, event };
   },
