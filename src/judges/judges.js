@@ -61,6 +61,7 @@ function cards(model, bench, econ, exp) {
 
 const JOURNEY = [
   ['Survey', 'The agent plans drone flights for zones not seen in 24 h', 'index.html?as=controller#/agent'],
+  ['Patrol', 'Press Patrol demo: a simulated drone flies the beach, zooms in and scans', 'index.html?as=controller#/fleet/UAV-01/control'],
   ['Detect', 'Our detector on a drone clip, a photo or your camera', 'index.html?as=controller#/vision'],
   ['Review', 'Accept, relabel or reject each find', 'index.html?as=reviewer#/observations'],
   ['Prioritise', 'An explained priority and a due time per case', 'index.html?as=reviewer#/cases'],

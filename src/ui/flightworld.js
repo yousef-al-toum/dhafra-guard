@@ -162,7 +162,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
   let n = 0, lastPt = null;
 
   const camPos = new THREE.Vector3(), want = new THREE.Vector3(), back = new THREE.Vector3();
-  let first = true, gone = false, view = 'cam';
+  let first = true, gone = false, view = 'chase';
   // Buildings are for the chase view only: from the aircraft's camera the imagery already shows the real roofs.
   buildingsLayer(THREE, home).then((m) => { if (m && !gone) { m.layers.set(1); scene.add(m); } }).catch(() => {});
   const resize = () => {

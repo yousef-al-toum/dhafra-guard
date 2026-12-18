@@ -74,7 +74,7 @@ export function viewFlight(s, user, uavId) {
     </div>
     ${viewOnly ? html`<p class="fc-note warn">${viewOnly}</p>` : ''}
     <div class="fc-grid">
-      <section class="fc-feed cam-first src-sim" aria-label="Camera view">
+      <section class="fc-feed src-sim" aria-label="Camera view">
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
         <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><div class="fc-sat" aria-hidden="true"><canvas id="fcSatCv" width="768" height="768"></canvas><i class="fc-sat-haze"></i></div><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
@@ -93,7 +93,8 @@ export function viewFlight(s, user, uavId) {
         <div class="fc-rechud" id="fcRecHud" hidden><span id="fcRecName"></span><span class="fc-recbar"><i id="fcRecBar"></i></span><span id="fcRecT">00:00</span><small id="fcRecCredit"></small></div>
         <div class="fc-boxes" id="fcBoxes"></div>
         <div class="fc-feedbar l">
-          <div class="fc-tog" role="group" aria-label="View"><button class="on" data-view="cam" aria-pressed="true">Camera</button><button data-view="chase" aria-pressed="false">Chase</button></div>
+          <div class="fc-tog" role="group" aria-label="View"><button class="on" data-view="chase" aria-pressed="true">3D view</button><button data-view="cam" aria-pressed="false">Camera</button></div>
+          ${viewOnly ? '' : html`<button class="fc-pill" data-fc="patrol" title="About 90 seconds: take off, fly the beach strip, stop over the shore, zoom in, scan, return home">Patrol demo</button>`}
         </div>
         <div class="fc-feedbar r">
           <div class="fc-tog" role="group" aria-label="Camera source">${SOURCES.map((x, i) => html`<button class="${i ? '' : 'on'}" data-src="${x.id}" title="${x.title}" aria-pressed="${i ? 'false' : 'true'}">${x.label}</button>`)}</div>
@@ -245,7 +246,7 @@ export function mountFlight() {
     takeoff() { const was = sim.phase; sim.phase = 'takeoff'; sim.target = Math.max(30, Math.ceil(sim.alt)); log(was === 'landing' ? `Landing cancelled: climbing back to ${sim.target} m.` : 'Take off to 30 m (simulated).'); sync(); },
     land() { sim.phase = 'landing'; log('Landing (simulated).'); sync(); },
     rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land (simulated).'); sync(); },
-    stop() { sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
+    stop() { demo = null; sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
     auto() {
       const [w, d] = $('#fcArea').value.split('x').map(Number);
       const lane = 60; // m between lanes at 60 m altitude: about 70% side overlap for the wide camera
@@ -261,6 +262,7 @@ export function mountFlight() {
       sync();
     },
     scan() { scan(); },
+    patrol() { patrol(); },
     logscan() { logScan(); },
     photo() { cancelLanding(); log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
     record() { cancelLanding(); sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
@@ -271,14 +273,59 @@ export function mountFlight() {
     const b = e.target.closest('[data-fc]');
     if (b && !b.disabled) { actions[b.dataset.fc]?.(); return; }
     const c = e.target.closest('[data-cam]');
-    if (c && !c.disabled) {
-      sim.cam = c.dataset.cam;
-      root.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === c));
-      $('#fcCamLbl').textContent = c.dataset.label + (['ir', 'ndvi'].includes(sim.cam) ? ' (simulated look)' : '');
-      $('#fcVideo').dataset.look = sim.cam;
-      log(`Camera: ${c.dataset.label}.`);
-    }
+    if (c && !c.disabled) setCam(c);
   };
+  function setCam(c) {
+    sim.cam = c.dataset.cam;
+    root.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === c));
+    $('#fcCamLbl').textContent = c.dataset.label + (['ir', 'ndvi'].includes(sim.cam) ? ' (simulated look)' : '');
+    $('#fcVideo').dataset.look = sim.cam;
+    log(`Camera: ${c.dataset.label}.`);
+  }
+  const setZoom = (z) => { sim.zoom = z; $('#fcZoomIn').value = z; };
+
+  // Patrol demo: one press flies a short beach patrol from the aircraft's camera, about 90 seconds.
+  // It uses the same controls a person would; touching the sticks or Stop ends it.
+  let demo = null;
+  function patrol() {
+    if (!inControl()) { sim.auth = cloud ? 'granted' : 'preview'; }
+    if (src !== 'sim') setSource('sim');
+    setCam(root.querySelector('[data-cam="wide"]') ?? root.querySelector('[data-cam]'));
+    sim.gim = -90; $('#fcGimIn').value = -90; setZoom(1);
+    sim.wps = [[0, 70], [0, 190], [0, 300]]; sim.wpi = 0; sim.target = 60;
+    if (['ground', 'takeoff', 'landing'].includes(sim.phase)) { sim.phase = 'takeoff'; sim.autoAfterTakeoff = true; } else sim.phase = 'auto';
+    demo = { stage: 'out', t: 0 };
+    log('Patrol demo: climb to 60 m, fly the beach strip, inspect, scan, return home (simulated).');
+    sync();
+  }
+  function patrolTick(dt) {
+    if (!demo) return;
+    demo.t += dt;
+    if (demo.stage === 'out') {
+      if (!['takeoff', 'auto'].includes(sim.phase)) { demo = null; return; } // someone took over
+      if (sim.phase === 'auto' && sim.wpi >= 2) {
+        sim.phase = 'hover'; sim.sp = 0; sim.wps = null;
+        const tele = root.querySelector('[data-cam="tele"]');
+        if (tele) { setCam(tele); setZoom(1); } else setZoom(Number($('#fcZoomIn').max));
+        log('Patrol demo: holding over the shore and zooming in.');
+        demo = { stage: 'zoom', t: 0 };
+        sync();
+      }
+    } else if (demo.stage === 'zoom' && demo.t > 3) {
+      demo = { stage: 'scan', t: 0 };
+      scan();
+    } else if (demo.stage === 'scan' && demo.t > 9 && !root.querySelector('[data-fc="scan"]').disabled) {
+      setCam(root.querySelector('[data-cam="wide"]') ?? root.querySelector('[data-cam]'));
+      setZoom(1);
+      sim.phase = 'rth';
+      log('Patrol demo: returning home. Log the scan for review to send it to a person.');
+      demo = { stage: 'home', t: 0 };
+      sync();
+    } else if (demo.stage === 'home' && sim.phase === 'ground') {
+      log('Patrol demo complete.');
+      demo = null;
+    } else if (demo.stage !== 'out' && demo.stage !== 'home' && !['hover'].includes(sim.phase)) demo = null;
+  }
   root.addEventListener('click', onClick);
 
   // Camera source and view. The simulated camera follows the controls; a recording plays as filmed.
@@ -567,6 +614,7 @@ export function mountFlight() {
     $('#fcTape').style.transform = `translateX(${(-(sim.yaw + 360) * 1.6).toFixed(1)}px)`;
     $('#fcHdgV').textContent = String(Math.round((sim.yaw % 360 + 360) % 360)).padStart(3, '0');
     $('#fcGimDot').style.top = `${(-sim.gim / 90 * 100).toFixed(1)}%`;
+    patrolTick(dt);
     if (src === 'sim') {
       world?.update(sim, dt, { pitch: R[1], roll: R[0] });
       mini.update(sim, dt);
