@@ -1,14 +1,13 @@
 // Farms (pilot): Liwa date-palm water budget with the soil probe.
 
-import { html } from './dom.js';
+import { html, pageHead } from './dom.js';
 import { PARCELS, COEFF, budget } from '../domain/agro.js';
 
 export function viewAgro() {
   const rows = PARCELS.map((p) => ({ p, b: budget(p) }));
   const fixed = rows.reduce((n, r) => n + r.b.fixedM3, 0);
   const smart = rows.reduce((n, r) => n + r.b.smartM3, 0);
-  return html`<div class="page-head"><div><div class="eyebrow">Module pilot · simulated</div><h1>Farms and soil, Liwa</h1>
-      <div class="sub">How much water date palms need today, worked out from the weather, and how a soil probe can cut over-watering. Groundwater in Liwa is limited, so every cubic metre saved matters.</div></div></div>
+  return html`${pageHead({ title: html`Farms and soil, Liwa <span class="kind-chip">Simulated pilot</span>`, sub: 'How much water date palms need today, worked out from the weather, and how a soil probe can cut over-watering.', about: html`<p>A module pilot with simulated data. Groundwater in Liwa is limited, so every cubic metre saved matters.</p>` })}
     <div class="kpis">
       <div class="card kpi"><div class="label">Crop water use (ETc)</div><div class="value">${rows[0].b.etc} mm</div><div class="hint">per day; ET0 ${rows[0].b.et0} mm × Kc ${COEFF.kc}</div></div>
       <div class="card kpi"><div class="label">Fixed schedule</div><div class="value">${fixed.toFixed(0)} m³</div><div class="hint">per day across ${rows.length} parcels</div></div>

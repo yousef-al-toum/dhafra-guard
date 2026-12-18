@@ -246,12 +246,12 @@ export function viewFleet(s, user, selId) {
         <div class="fl-card fl-info"><div class="fl-card-h">${icon('cube', 16)}<b>Drone information</b></div>
           <div class="fl-id"><span>Drone ID</span><b>${a.id}</b></div>
           <dl>
-            <dt>${icon('route', 14)} Type</dt><dd>${a.model}</dd>
-            <dt>${icon('pin', 14)} Role</dt><dd>${a.role}</dd>
-            <dt>${icon('chip', 14)} Serial</dt><dd class="mono">${a.serial}</dd>
-            <dt>${icon('clock', 14)} Flight hours</dt><dd>${a.flightHours.toFixed(1)} h</dd>
-            <dt>${icon('clock', 14)} Last flight</dt><dd>${fmtAgo(a.lastFlightAt)}${lastMission ? ` · ${lastMission.ref}` : ''}</dd>
-            ${nextMission ? html`<dt>${icon('calendar', 14)} Next</dt><dd>${nextMission.ref}${nextMission.status === 'BLOCKED_PERMISSION' ? ' · needs permit' : ''}</dd>` : ''}
+            <dt>Type</dt><dd>${a.model}</dd>
+            <dt>Role</dt><dd>${a.role}</dd>
+            <dt>Serial</dt><dd class="mono">${a.serial}</dd>
+            <dt>Flight hours</dt><dd>${a.flightHours.toFixed(1)} h</dd>
+            <dt>Last flight</dt><dd>${fmtAgo(a.lastFlightAt)}${lastMission ? ` · ${lastMission.ref}` : ''}</dd>
+            ${nextMission ? html`<dt>Next</dt><dd>${nextMission.ref}${nextMission.status === 'BLOCKED_PERMISSION' ? ' · needs permit' : ''}</dd>` : ''}
           </dl>
           <div class="fl-charge"><span>Battery packs: health (capacity left), not charge</span>${h.packs.map((b) => html`<div class="pk ${batTone(b.health)}" title="${b.id}: ${b.health}% health, ${b.cycles} cycles"><span>${b.id}</span><em><i style="width:${b.health}%"></i></em><b>${b.health}%</b>
             ${canAct && b.health < 80 ? html`<button class="fl-x" data-action="fleet" data-kind="retire_battery" data-id="${a.id}" data-battery="${b.id}" aria-label="Retire ${b.id}">Retire</button>` : ''}</div>`)}</div>

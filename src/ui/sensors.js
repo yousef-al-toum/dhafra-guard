@@ -1,6 +1,6 @@
 // Sensors screen: telemetry contract, 24 h trends, quality states and the rules the readings feed.
 
-import { html, raw, fmtAgo } from './dom.js';
+import { html, raw, fmtAgo, pageHead } from './dom.js';
 import { SENSORS, seriesFor, sensorAlerts } from '../domain/sensors.js';
 import { weatherDeskShell } from './weather.js';
 
@@ -41,8 +41,8 @@ export function viewSensors() {
   const reads = SENSORS.flatMap((sn) => sn.metrics.map(([m]) => seriesFor(sn, m, now).latest));
   const q = (k) => reads.filter((r) => r.quality === k).length;
   const stateOf = (sn) => { const qs = sn.metrics.map(([m]) => seriesFor(sn, m, now).latest.quality); return qs.includes('out_of_range') ? 'bad' : qs.includes('stale') ? 'stale' : 'ok'; };
-  return html`<div class="page-head"><div><div class="eyebrow">Sensors</div><h1>Sensor network</h1>
-      <div class="sub">Live weather for Al Dhafra on top; below, the scenario sensor network (water quality, tide, smart bins, a farm soil probe), each reading with its source, quality and calibration.</div></div></div>
+  return html`${pageHead({ title: 'Sensor network', sub: 'Live weather for Al Dhafra on top; below, the scenario sensor network, each reading with its source, quality and calibration.',
+    about: html`<p>The scenario network covers water quality, tide, smart bins and a farm soil probe.</p><p>Contract per reading: sensorId, metric, value, unit, time, source_type (measured, replayed or simulated), quality (ok, stale, out of range) and calibration_id. A live sensor would post the same shape.</p>` })}
     ${weatherDeskShell()}
     <section class="snet card">
       <div class="snet-h"><div><h2>Sensor network</h2><span>${SENSORS.length} stations · ${reads.length} readings every 30 minutes</span></div>
@@ -58,5 +58,5 @@ export function viewSensors() {
         ${spark(r.pts, th, unit)}
         <div class="metric-m"><span class="q q-${r.latest.quality}">${r.latest.quality === 'ok' ? 'Quality OK' : r.latest.quality === 'stale' ? `Stale, last ${fmtAgo(r.latest.at)}` : 'Out of range'}</span>${th !== undefined ? html`<span>limit ${th} ${unit}</span>` : ''}${CAVEAT[m] ? html`<span class="cav">${CAVEAT[m]}</span>` : ''}</div></div>`; })}
       <div class="sens-f mono">calibration ${sn.calibration}</div></article>`)}</div>
-    <div class="why" style="margin-top:12px">Contract per reading: sensorId, metric, value, unit, time, source_type (measured, replayed or simulated), quality (ok, stale, out of range) and calibration_id. A live sensor would post the same shape.</div>`;
+`;
 }

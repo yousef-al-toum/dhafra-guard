@@ -3,7 +3,7 @@
 // the policy allows it, runs it after a countdown that anyone can stop. Steps run as the signed-in
 // person through persist.act(), so permissions, sync and the audit log work exactly as for a click.
 
-import { html, raw, esc } from './dom.js';
+import { html, raw, esc, pageHead } from './dom.js';
 import { getState, act, subscribe } from './persist.js';
 import { currentUser } from '../domain/store.js';
 import { AGENTS, POLICY_TYPES, LEVELS, LEVEL_LABEL, DEFAULT_POLICY, survey, decide } from '../domain/agent.js';
@@ -252,11 +252,9 @@ export function viewAgent(s) {
   const empty = !String(body?.toString?.() ?? body).replace(/<[^>]*>/g, '').trim();
   const aside = plan.items.filter((p) => cfg.aside[p.id]).length;
   return html`
-  <div class="page-head oc-head">
-    <div><h1>Agent orchestration</h1><div class="sub">Live data from drones, reports and sensors flows into six agents. They act on low-risk steps and bring the rest to you.</div></div>
-    <div class="actions"><span class="ag-status ${cfg.paused ? 'paused' : 'on'}"><span class="dot"></span>${cfg.paused ? 'Paused' : 'Running'}</span>
-      <button class="btn ${cfg.paused ? 'primary' : ''}" type="button" data-agent="${cfg.paused ? 'resume' : 'pause'}">${cfg.paused ? 'Resume' : 'Pause all'}</button></div>
-  </div>
+  ${pageHead({ title: 'Operations agent', sub: 'Six agents read drones, reports and sensors. They act on low-risk steps and bring the rest to you.',
+    actions: html`<span class="ag-status ${cfg.paused ? 'paused' : 'on'}"><span class="dot"></span>${cfg.paused ? 'Paused' : 'Running'}</span>
+      <button class="btn sm ${cfg.paused ? 'primary' : ''}" type="button" data-agent="${cfg.paused ? 'resume' : 'pause'}">${cfg.paused ? 'Resume' : 'Pause all'}</button>` })}
   <section class="oc-board">${raw(cv)}</section>
   <div class="oc-wrap">
     <aside class="card oc-panel"><div class="oc-panel-h" style="--c:${TINT[selected] ?? 'var(--dg-navy-800)'}"><span class="oc-ic">${raw(svgIcon(ICONS[selected] ?? ICONS.hub))}</span><div><h2>${title}</h2><small>${about}</small></div></div>

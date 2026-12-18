@@ -34,6 +34,13 @@ export function mount(el, fragment) {
   el.innerHTML = fragment[RAW] ? fragment.value : esc(fragment);
 }
 
+/** Standard page header: title, at most one short line of context, the page's actions on
+ * the right, and optional longer notes behind an "About this page" toggle. */
+export function pageHead({ title, sub = '', actions = '', about = '', pre = '' }) {
+  return html`<div class="page-head"><div class="ph-t">${pre}<h1>${title}</h1>${sub ? html`<div class="sub">${sub}</div>` : ''}</div>
+    ${actions || about ? html`<div class="actions">${about ? html`<details class="about"><summary class="btn sm ghost">About this page</summary><div class="about-b">${about}</div></details>` : ''}${actions}</div>` : ''}</div>`;
+}
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

@@ -14,6 +14,11 @@ const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
   'UAV-04': 'sheen-survey-long', 'UAV-05': 'mangrove-pushin-long', 'UAV-06': 'wildlife-cormorants-long',
 };
+// Still frames that exist for each clip (some long clips share the short clip's poster).
+const POSTER = {
+  'UAV-01': 'beach-survey', 'UAV-02': 'corniche-orbit', 'UAV-03': 'coast-golden',
+  'UAV-04': 'sheen-survey-long', 'UAV-05': 'mangrove-pushin', 'UAV-06': 'wildlife-cormorants-long',
+};
 // Each aircraft launches where its camera footage was filmed, facing along the shore, so the
 // 3D view and the camera inset show the same place. Coordinates are the scenario zone centres.
 const SPAWN = {
@@ -56,7 +61,7 @@ export function viewFlight(s, user, uavId) {
     <div class="fc-grid">
       <section class="fc-feed" aria-label="Camera view">
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
-        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
+        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
           <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>

@@ -1,7 +1,7 @@
 // Biodiversity and drone missions for the desktop console.
 // Wildlife locations stay at region level: no coordinates are shown or exported.
 
-import { html, raw, fmtTime, fmtAgo, humanise } from './dom.js';
+import { html, raw, fmtTime, fmtAgo, humanise, pageHead } from './dom.js';
 import { byId } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { assetMedia, mediaBoxStyle, statusChip } from './components.js';
@@ -43,8 +43,7 @@ export function viewWildlife(s, id, user) {
   const canReview = can(user, 'REVIEW_SIGHTING', s.roles);
   const totals = s.species.map((sp) => ({ sp, n: s.sightings.filter((x) => x.status === 'RECORDED' && x.review?.speciesId === sp.id).reduce((a, x) => a + (x.review.count ?? 1), 0) }));
 
-  return html`<div class="page-head"><div><div class="eyebrow">Biodiversity</div><h1>Wildlife</h1>
-      <div class="sub">Candidate sightings from authorised surveys. A person confirms the species, marks it unknown, or rejects it. Locations are kept at protected-area level so nests, dens and animals cannot be traced.</div></div></div>
+  return html`${pageHead({ title: 'Wildlife', sub: 'Candidate sightings from authorised surveys; a person confirms the species, marks it unknown, or rejects it. Locations stay at protected-area level so animals cannot be traced.' })}
     <section class="dstats card wstats">
       <div class="ds"><span class="ki sea">${raw(EYE)}</span><div><b>${s.sightings.filter((x) => x.status === 'NEW').length}</b><span>Sightings to review</span></div></div>
       <div class="ds"><span class="ki green">${raw(PAW)}</span><div><b>${totals.reduce((a, t) => a + t.n, 0)}</b><span>Animals recorded</span></div></div>

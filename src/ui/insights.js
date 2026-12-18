@@ -1,7 +1,7 @@
 // Desktop depth: analytics, option comparison, per-case evidence report and CSV export.
 // All figures are computed from the shared scenario state at the moment of viewing.
 
-import { html, raw, esc, fmtTime, humanise } from './dom.js';
+import { html, raw, esc, fmtTime, humanise, pageHead } from './dom.js';
 import { byId, taskOfCase, detectionsOf, crewSuggestions, activeTasksOfCrew } from '../domain/store.js';
 import { dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
 import { travelEstimateMin } from '../domain/geo.js';
@@ -59,9 +59,7 @@ export function viewAnalytics(s) {
   const stage = [['review', 'Report to case'], ['assign', 'Case to crew assigned'], ['field', 'Assigned to field work done'], ['verify', 'Field work to verified']];
   const tile = (n, l, sub, tone = '') => html`<div class="card kpi ${tone === 'warn' ? 'attn' : ''}"><div class="label">${l}</div><div class="value">${n}</div>${sub ? html`<div class="hint">${sub}</div>` : ''}</div>`;
 
-  return html`<div class="page-head"><div><div class="eyebrow">Performance</div><h1>Analytics</h1>
-      <div class="sub">Computed live from the shared scenario and its audit log. ${s.cases.length} cases, ${closed.length} closed; small numbers, so read them as a demonstration of the measures, not as results.</div></div>
-      <div class="actions"><button class="btn" data-action="export-csv">Export cases (CSV)</button></div></div>
+  return html`${pageHead({ title: 'Analytics', sub: `Computed live from the scenario and its audit log: ${s.cases.length} cases, ${closed.length} closed. Small numbers, so read them as a demonstration of the measures, not as results.`, actions: html`<button class="btn sm" data-action="export-csv">Export cases (CSV)</button>` })}
     <div class="kpis kpis-5">
       ${tile(open.length, 'Open cases', `${overdue.length} overdue`, overdue.length ? 'warn' : '')}
       ${tile(closed.length ? `${Math.round((withEvidence.length / closed.length) * 100)}%` : 'n/a', 'Closed with evidence', `${withEvidence.length} of ${closed.length} closed`)}

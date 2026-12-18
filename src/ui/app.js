@@ -4,7 +4,7 @@
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
 import { viewFlight, mountFlight } from './flight.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
-import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc } from './dom.js';
+import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc, pageHead } from './dom.js';
 import { createMap, PIN_ICONS } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
@@ -129,7 +129,11 @@ function toggleNav() {
   if (b) { const l = next ? 'Expand the menu' : 'Collapse the menu'; b.title = `${l} (shortcut: [ )`; b.setAttribute('aria-label', l); b.setAttribute('aria-expanded', String(!next)); }
   window.dispatchEvent(new Event('resize'));
 }
-document.addEventListener('click', (e) => { if (e.target.closest('[data-nav-toggle]')) toggleNav(); });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-nav-toggle]')) toggleNav();
+  // "About this page" closes when you click anywhere else.
+  for (const d of document.querySelectorAll('details.about[open]')) if (!d.contains(e.target)) d.open = false;
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]') || document.getElementById('fc')) return;
   toggleNav();
@@ -218,19 +222,6 @@ function tickClock() {
 
 // ---------------- views ----------------
 
-const FLOW_ICON = {
-  eye: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
-  truck: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h10v9H3z"/><path d="M13 9.5h4l3 3.2v2.8h-7"/><circle cx="7" cy="17.3" r="1.7"/><circle cx="16.5" cy="17.3" r="1.7"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
-  leaf: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/></svg>',
-  flag: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
-};
-/** Small ring meter (0..1) for a KPI tile. */
-function ringSvg(v) {
-  const C = 2 * Math.PI * 20;
-  return `<svg class="kring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="20" class="t"/><circle cx="26" cy="26" r="20" class="v" stroke-dasharray="${(C * v).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 26 26)"/><text x="26" y="30">${Math.round(v * 100)}%</text></svg>`;
-}
 
 /** Which capability each console button needs. Dispatch enforces it too; this only stops a
  * read-only or field role from opening a form it can never submit. */
@@ -282,30 +273,21 @@ function viewOverview(s) {
     <section class="hero">
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
-        <div class="eyebrow">Al Mirfa coastline · Al Dhafra</div>
         <h1>Drones scan the coast. AI spots it live. Crews clean it up.</h1>
         <p>${c.review} capture${c.review === 1 ? '' : 's'} to review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} clean-up crew${crewsFree === 1 ? '' : 's'} free.</p>
-        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a><a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall ↗</a></div>
+        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
-      <div class="gal-h"><div><h2>From drone detection to a clean coast</h2><span>Where every detection and case sits right now. Click a stage to open it.</span></div></div>
+      <div class="card-h"><h2>From detection to a clean coast</h2><span class="meta">${open.length} open case${open.length === 1 ? '' : 's'}, ${high} high priority · ${crewsFree} of ${cleanCrews.length} clean-up crews free</span></div>
       <ol class="flow-row">${[
-        ['eye', 'To check', c.review, 'AI unsure or a public report, so a person looks', '#/observations', c.review ? 'attn' : ''],
-        ['check', 'Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
-        ['truck', 'In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
-        ['shield', 'To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],
-        ['leaf', 'Closed', closed.length, 'Verified clean', '#/cases', 'good'],
-      ].map(([ic, l, n, sub, href, cls], i) => html`<li class="${cls}"><a href="${href}"><span class="fi">${raw(FLOW_ICON[ic])}</span><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
+        ['To check', c.review, 'AI below 0.8 confidence or a public report, so a person looks', '#/observations', c.review ? 'attn' : ''],
+        ['Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
+        ['In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
+        ['To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],
+        ['Closed', closed.length, 'Verified clean', '#/cases', 'good'],
+      ].map(([l, n, sub, href, cls]) => html`<li class="${cls}"><a href="${href}"><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
     </section>
-    <div class="kpis kpis2">
-      <div class="card kpi2"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><div class="label">Captures to review</div><div class="value">${c.review}</div><div class="hint">AI below 0.8 confidence, and public reports; the rest flows on by itself</div></div></div>
-      <div class="card kpi2"><span class="ki crit">${raw(FLOW_ICON.flag)}</span><div><div class="label">Open cases</div><div class="value">${open.length}</div><div class="hint">${high} high priority</div></div>
-        <div class="kbar">${open.map((k) => html`<i class="b-${k.priority.override?.band ?? k.priority.band}"></i>`)}</div></div>
-      <div class="card kpi2"><span class="ki gold">${raw(FLOW_ICON.shield)}</span><div><div class="label">Awaiting verification</div><div class="value">${c.verify}</div><div class="hint">Field work done, not yet checked</div></div></div>
-      <div class="card kpi2"><span class="ki green">${raw(FLOW_ICON.truck)}</span><div><div class="label">Clean-up crews free</div><div class="value">${crewsFree}<small> / ${cleanCrews.length}</small></div><div class="hint">On shift with room for a task</div></div>
-        ${raw(ringSvg(cleanCrews.length ? crewsFree / cleanCrews.length : 0))}</div>
-    </div>
     <div class="dash">
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Needs attention</h2><span class="meta">${attention.length} item${attention.length === 1 ? '' : 's'}</span></div>
@@ -316,16 +298,12 @@ function viewOverview(s) {
             return html`<li class="r${a.rank}"><a href="${a.href}">${a.o ? thumb(a.o) : a.k ? thumb(byId(s.observations, a.k.observationIds[0])) : ''}<div class="what"><b>${title}</b><span>${a.what}</span><div class="chips">${chip}</div></div><span class="go">${verb} ›</span></a></li>`;
           })}</ul>` : html`<div class="empty"><strong>Nothing waiting.</strong>New detections will appear here.</div>`}
         </div>
-        <div class="card"><div class="card-h"><h2>Coast map</h2><span class="meta">Detections, cases and crew bases</span></div>
-          <div id="miniMap" style="height:340px;border-radius:0 0 16px 16px"></div></div>
       </div>
       <div class="stack">
+        <div class="card"><div class="card-h"><h2>Coast map</h2><a class="meta" href="#/map">Full map</a></div>
+          <div id="miniMap" style="height:400px;border-radius:0 0 16px 16px"></div></div>
         <div class="card"><div class="card-h"><h2>Recent activity</h2><a class="meta" href="#/activity">Audit log</a></div>
           <ul class="feed2">${recent.map((e) => { const who = byId(s.users, e.actorId)?.name.replace(' (demo)', '') ?? e.actorId; return html`<li><span class="av">${String(who).trim().slice(0, 1).toUpperCase()}</span><div><span>${e.summary}</span><small>${who} · ${fmtAgo(e.at)}</small></div></li>`; })}</ul></div>
-        <div class="card"><div class="card-h"><h2>Screens</h2></div><div class="card-b" style="display:grid;gap:8px">
-          <a class="btn" href="wall.html" target="_blank" rel="noopener">Operations wall for the command room ↗</a>
-          <a class="btn" href="field.html" target="_blank" rel="noopener">Field app for crews ↗</a>
-          <a class="btn" href="#/twin">Digital twin of the coast</a></div></div>
       </div>
     </div>`;
 }
@@ -392,8 +370,7 @@ function viewAerial(s) {
   const sel = byId(s.observations, ui.feed) ?? byId(s.observations, 'obs_001');
   const caps = s.observations.slice().sort((a, b) => Date.parse(b.ingestedAt) - Date.parse(a.ingestedAt));
   return html`
-    <div class="page-head"><div><div class="eyebrow">Drone patrols</div><h1>Aerial operations</h1><div class="sub">Patrol drones over the Al Mirfa coast on satellite imagery, with the alerts they raised. Click a drone or a feed for its full view.</div></div>
-      <div class="actions"><a class="btn" href="wall.html" target="_blank" rel="noopener">Open on the wall ↗</a></div></div>
+    ${pageHead({ title: 'Aerial operations', sub: 'Patrol drones over the Al Mirfa coast on satellite imagery, with the alerts they raised. Click a drone or feed for its full view.', actions: html`<a class="btn sm" href="wall.html" target="_blank" rel="noopener">Open on the wall ↗</a>` })}
     ${viewDeck(s, FEEDS.map((f) => ({ ...f, layer: trackLayer(s, f) })))}
     ${sel ? html`<section class="spot">
       <div class="spot-media">${evidenceViewer(s, sel, { overlay: true })}</div>
@@ -406,7 +383,7 @@ function viewAerial(s) {
       </div></section>` : ''}
 
     <section class="gal card">
-      <div class="gal-h"><div><h2>Captures</h2><span>${caps.length} aerial and reported captures, newest first. Pick one to inspect it above.</span></div>
+      <div class="gal-h"><div><h2>Captures</h2><span>${caps.length} aerial and reported, newest first</span></div>
         <div class="seg-tabs" role="tablist">${[['all', 'All'], ['new', 'New'], ['case', 'In a case'], ['other', 'Rejected']].map(([k, l]) => html`<button role="tab" data-gal="${k}" aria-selected="${(ui.gal ?? 'all') === k}">${l} <i>${caps.filter((o) => galGroup(s, o) === k || k === 'all').length}</i></button>`)}</div></div>
       <div class="gal-grid">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id); const n = detectionsOf(s, o.id).length;
         return html`<a href="#/aerial" class="gal-card" data-feed="${o.id}" data-gal-group="${galGroup(s, o)}" ${(ui.gal ?? 'all') === 'all' || ui.gal === galGroup(s, o) ? '' : 'hidden'} aria-current="${o.id === sel?.id}">
@@ -425,8 +402,7 @@ function viewAerial(s) {
 }
 
 function viewTwin() {
-  return html`<div class="page-head"><div><div class="eyebrow">Model of the coast</div><h1>Digital twin</h1><div class="sub">Al Mirfa coast, water and tide, with the current cases, crews and the planned drone survey path.</div></div>
-    <div class="actions"><a class="btn" href="twin.html" target="_blank" rel="noopener">Open full screen ↗</a></div></div>
+  return html`${pageHead({ title: 'Digital twin', sub: 'Al Mirfa coast, water and tide, with current cases, crews and the planned drone survey path.', actions: html`<a class="btn sm" href="twin.html" target="_blank" rel="noopener">Open full screen ↗</a>` })}
     <iframe class="twin-frame" src="twin.html?embed=1" title="Digital twin of the Al Mirfa coast" loading="lazy"></iframe>`;
 }
 
@@ -474,7 +450,7 @@ function onMapSelect(id) {
 function viewMap(s) {
   return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
     <div class="actions layer-toggles">${[['cases', 'Cases'], ['obs', 'Detections'], ['crews', 'Crews'], ['habitats', 'Habitats']].map(([k, l]) => html`<label class="small"><input type="checkbox" data-layer="${k}" ${raw(ui.layers[k] ? 'checked' : '')}> ${l}</label>`)}<label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Closed cases</label></div></div>
-    <div class="card"><div id="bigMap" style="height:calc(100vh - 230px);min-height:420px;border-radius:10px 10px 0 0"></div>
+    <div class="card"><div id="bigMap" style="height:calc(100vh - 200px);min-height:420px;border-radius:10px 10px 0 0"></div>
     <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}<span><i class="lg-hab wet"></i>Mangrove wetland</span><span><i class="lg-hab res"></i>Protected area (drone permit)</span>
     <span class="muted">Basemap: OpenStreetMap contributors, live tiles. Coastline checked against OSM (retrieved Dec 2026). Pins: scenario positions.</span></div></div>`;
 }
@@ -503,14 +479,10 @@ function detStats(s) {
   const rej = n((d) => d.reviewStatus === 'rejected');
   const all = pend + kept + unc + rej || 1;
   const pc = (v) => `${(v / all * 100).toFixed(1)}%`;
-  return html`<section class="dstats card">
-    <div class="ds"><span class="ki sea">${raw(FLOW_ICON.eye)}</span><div><b>${waiting}</b><span>Captures waiting</span></div></div>
-    <div class="ds"><span class="ki gold">${raw(FLOW_ICON.flag)}</span><div><b>${pend}</b><span>Regions to check</span></div></div>
-    <div class="ds"><span class="ki green">${raw(FLOW_ICON.check)}</span><div><b>${kept}</b><span>Regions kept</span></div></div>
-    <div class="ds"><span class="ki crit">${raw('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>')}</span><div><b>${rej}</b><span>Regions rejected</span></div></div>
-    <div class="ds-bar"><div class="ds-bar-h"><span>Regions reviewed</span><b>${Math.round((all - pend) / all * 100)}%</b></div>
-      <div class="ds-track"><i class="k" style="width:${pc(kept)}"></i><i class="u" style="width:${pc(unc)}"></i><i class="r" style="width:${pc(rej)}"></i></div>
-      <div class="ds-leg"><span><i class="k"></i>Kept</span><span><i class="u"></i>Uncertain</span><span><i class="r"></i>Rejected</span><span><i></i>To check</span></div></div>
+  const done = Math.round((all - pend) / all * 100);
+  return html`<section class="dstrip card" aria-label="Review progress">
+    <span><b>${waiting}</b> captures waiting</span><span><b>${pend}</b> regions to check</span><span><b>${kept}</b> kept</span><span><b>${unc}</b> uncertain</span><span><b>${rej}</b> rejected</span>
+    <div class="ds-bar" title="Regions reviewed: ${done}%. Green kept, amber uncertain, red rejected, grey still to check."><div class="ds-track"><i class="k" style="width:${pc(kept)}"></i><i class="u" style="width:${pc(unc)}"></i><i class="r" style="width:${pc(rej)}"></i></div><b>${done}% reviewed</b></div>
   </section>`;
 }
 
@@ -533,7 +505,7 @@ function viewObservations(s, id) {
         <div class="m"><span class="mono">${o.id}</span>${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
     }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
 
-  if (!obs) return html`<div class="page-head"><div><h1>Detections</h1></div></div><div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
+  if (!obs) return html`${pageHead({ title: 'Detections' })}<div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
 
   const kase = caseOfObservation(s, obs.id);
   const dets = detectionsOf(s, obs.id);
@@ -581,7 +553,7 @@ function viewObservations(s, id) {
     : html`<div class="empty"><strong>No annotations yet.</strong>${locked ? '' : 'Use “Draw annotation” and drag a box around the litter.'}</div>`;
 
   return html`
-    <div class="page-head"><div><div class="eyebrow">Detection and verification queue</div><h1>Detections</h1><div class="sub">The on-board AI confirms what it is sure of by itself. Regions it is unsure of wait here for a person to accept, relabel or reject, and anyone can raise or correct a detection.</div></div></div>
+    ${pageHead({ title: 'Detections', sub: 'Regions the on-board AI is unsure of wait here for a person to accept, relabel or reject.', about: html`<p>The on-board AI confirms what it is sure of (0.8 confidence or more) by itself. Regions it is unsure of, and public reports, wait here for a person to accept, relabel or reject. Anyone can raise or correct a detection.</p>` })}
     ${detStats(s)}
     <div class="review">
       ${queue}
@@ -589,7 +561,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2><span class="meta mono">${obs.id}</span></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
-        <div class="card"><div class="card-h"><h3>Where it is</h3><span class="meta">Capture location for the crew</span></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
         ${sheenObs ? driftCard(obs) : ''}
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
@@ -651,7 +623,7 @@ function viewCases(s, id) {
   if (id) return viewCase(s, id);
   const rows = caseRows(s);
   const th = (key, label) => html`<th aria-sort="${ui.caseSort.key === key ? (ui.caseSort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}">${label}${ui.caseSort.key === key ? (ui.caseSort.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
-  return html`<div class="page-head"><div><h1>Cases</h1><div class="sub">Every case links back to reviewed evidence and forward to a verified outcome.</div></div></div>
+  return html`${pageHead({ title: 'Cases', sub: 'Each case links back to reviewed evidence and forward to a verified outcome.', actions: html`<button class="btn sm" data-action="export-csv">Export CSV</button>` })}
     <div class="card"><div class="filters"><div class="seg" role="group" aria-label="Filter cases">
       ${[['open', 'Open'], ['verify', 'Awaiting verification'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-casefilter="${k}" aria-pressed="${ui.caseFilter === k}">${l}</button>`)}
       </div>
@@ -659,8 +631,7 @@ function viewCases(s, id) {
       <select class="fsel" data-casefield="caseBand" aria-label="Priority"><option value="">All priorities</option>${['HIGH', 'MEDIUM', 'LOW'].map((b) => html`<option value="${b}" ${raw(ui.caseBand === b ? 'selected' : '')}>${b[0] + b.slice(1).toLowerCase()}</option>`)}</select>
       <select class="fsel" data-casefield="caseCrew" aria-label="Crew"><option value="">All crews</option>${s.crews.map((c) => html`<option value="${c.id}" ${raw(ui.caseCrew === c.id ? 'selected' : '')}>${c.name}</option>`)}</select>
       <span class="muted small" style="margin-left:auto">${rows.length} case${rows.length === 1 ? '' : 's'}</span>
-      <div class="seg-tabs" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => html`<button type="button" data-caseview="${k}" aria-selected="${(ui.caseView ?? 'cards') === k}">${l}</button>`)}</div>
-      <button class="btn sm" data-action="export-csv">Export CSV</button></div>
+      <div class="seg-tabs" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => html`<button type="button" data-caseview="${k}" aria-selected="${(ui.caseView ?? 'cards') === k}">${l}</button>`)}</div></div>
     ${rows.length && (ui.caseView ?? 'cards') === 'cards' ? html`<div class="kcards">${rows.map((k) => caseCard(s, k))}</div>` : rows.length ? html`<table class="grid"><thead><tr>${th('ref', 'Case')}<th>Zone</th>${th('status', 'Status')}${th('priority', 'Priority')}<th>Due</th><th>Crew</th><th>Evidence</th>${th('created', 'Created')}</tr></thead><tbody>
       ${rows.map((k) => {
         const crew = byId(s.crews, k.crewId);
@@ -692,7 +663,6 @@ function viewCase(s, id) {
   const primaryObs = byId(s.observations, k.observationIds[0]);
   const idx = STEPS.findIndex(([st]) => st === k.status);
   const p = k.priority;
-  const effBand = p.override?.band ?? p.band;
 
   const stepper = html`<div class="stepper" aria-label="Case progress">${STEPS.map(([st, l, sub], i) => html`<div class="step ${k.status === 'ON_HOLD' ? '' : i < idx ? 'done' : i === idx ? 'now' : ''}"><b>${i < idx ? '✓ ' : ''}${l}</b>${sub}</div>`)}</div>`;
 
@@ -705,7 +675,7 @@ function viewCase(s, id) {
   const firstAsset = byId(s.assets, primaryObs.evidenceAssetId);
   const recheckAngle = firstAsset?.recheckView ? firstAsset.recheckView.replace(/ \(.*\)$/, '') : 'same angle as step 1';
   const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
-  const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then crew on the ground, then drone again</span></div><div class="card-b">
+  const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3></div><div class="card-b">
     <ol class="chain">
       <li class="chain-step done"><div class="chain-h"><b>1</b>${raw(firstStepLabel(s, primaryObs))}</div>
         <figure>${evidenceViewer(s, primaryObs, { overlay: true, onlyAccepted: true })}</figure>
@@ -722,7 +692,7 @@ function viewCase(s, id) {
   </div></div>`;
 
   const LAB = { lab_confirmed_oil: 'Oil confirmed by the lab', lab_not_oil: 'Not oil (lookalike confirmed)', lab_inconclusive: 'Inconclusive' };
-  const samplingChain = k.kind === 'sampling' ? html`<div class="card"><div class="card-h"><h3>Evidence chain</h3><span class="meta">Drone, then water samples, then the lab</span></div><div class="card-b">
+  const samplingChain = k.kind === 'sampling' ? html`<div class="card"><div class="card-h"><h3>Evidence chain</h3></div><div class="card-b">
     <div class="note">Marine Watch: an image can only flag a candidate sheen. This case sends a sampling team; it does not send a clean-up crew.</div>
     <ol class="chain">
       <li class="chain-step done"><div class="chain-h"><b>1</b><span>Candidate sheen</span><em>${byId(s.assets, primaryObs.evidenceAssetId)?.feed ?? 'Aerial'} · from above</em></div>
@@ -794,14 +764,14 @@ function viewCase(s, id) {
 
   const events = newestFirst(s.activity.filter((e) => e.entity === k.id || k.observationIds.includes(e.entity)));
   return html`
-    <div class="page-head"><div><div class="small"><a href="#/cases">Cases</a> /</div><h1>${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}</h1>
-      <div class="sub">${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</div></div>
-      <div class="actions"><button class="btn" data-action="case-report" data-id="${k.id}">Evidence report</button>${['CONFIRMED', 'PRIORITISED', 'ON_HOLD'].includes(k.status) && can(user, 'CANCEL_CASE', s.roles).ok ? html`<button class="btn danger" data-action="cancel-case" data-id="${k.id}">Cancel case…</button>` : ''}${k.status === 'CLOSED' && can(user, 'REOPEN_CASE', s.roles).ok ? html`<button class="btn" data-action="reopen-case" data-id="${k.id}">Reopen…</button>` : ''}${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}</div></div>
+    ${pageHead({ pre: html`<div class="crumb"><a href="#/cases">Cases</a> /</div>`, title: html`${k.ref} · ${zone.name}${k.kind === 'sampling' ? html` <span class="kind-chip">Water sampling</span>` : ''}`,
+      sub: html`${statusChip(k.status, CASE_STATUS_LABEL[k.status])} ${bandChip(p)} ${dueChip(k)}${k.dueReason && dueStatus(k).state !== 'done' ? html`<span class="muted small"> ${k.dueReason}.</span>` : ''} <span class="muted small">Created ${fmtTime(k.createdAt)} by ${byId(s.users, k.createdBy)?.name}</span>`,
+      actions: html`${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn sm" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}${['CONFIRMED', 'PRIORITISED', 'ON_HOLD'].includes(k.status) && can(user, 'CANCEL_CASE', s.roles).ok ? html`<button class="btn sm danger" data-action="cancel-case" data-id="${k.id}">Cancel case…</button>` : ''}${k.status === 'CLOSED' && can(user, 'REOPEN_CASE', s.roles).ok ? html`<button class="btn sm" data-action="reopen-case" data-id="${k.id}">Reopen…</button>` : ''}<button class="btn sm" data-action="case-report" data-id="${k.id}">Evidence report</button>` })}
     ${stepper}
     <div class="case-layout">
       <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
-        <div class="card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3><span class="meta">${effBand ? `${effBand.toLowerCase()} priority` : ''}</span></div><div class="card-b">${next}</div></div>
+        <div class="card next-card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3></div><div class="card-b">${next}</div></div>
         ${taskCard}
         ${(k.previous ?? []).length ? html`<div class="card"><div class="card-h"><h3>Earlier closures</h3><span class="meta">${k.previous.length}</span></div><div class="card-b">${k.previous.map((p) => html`<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${humanise(p.outcome ?? 'closed')}</b> ${fmtTime(p.closedAt)} by ${byId(s.users, p.verification?.by)?.name ?? ''}<br><span class="muted">Reopened ${fmtTime(p.reopenedAt)} by ${byId(s.users, p.reopenedBy)?.name}: ${p.reason}</span></div>`)}</div></div>` : ''}
         <div class="card"><div class="card-h"><h3>Case history</h3></div><ul class="timeline">${events.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name}</div></span></li>`)}</ul></div>
@@ -812,8 +782,7 @@ function viewCase(s, id) {
 // ----- crews -----
 
 function viewCrews(s) {
-  return html`<div class="page-head"><div><h1>Crews & tasks</h1><div class="sub">Capacity is enforced when assigning. Crew leads work from the field app.</div></div>
-    <div class="actions"><a class="btn primary" href="field.html" target="_blank" rel="noopener">Open field app ↗</a></div></div>
+  return html`${pageHead({ title: 'Crews & tasks', sub: 'Capacity is enforced when assigning. Crew leads work from the field app.', actions: html`<a class="btn sm" href="field.html" target="_blank" rel="noopener">Open field app ↗</a>` })}
     <div class="crews crews2">${s.crews.map((cr) => {
       const active = activeTasksOfCrew(s, cr.id);
       const done = s.tasks.filter((t) => t.crewId === cr.id && t.status === 'completed');
@@ -860,7 +829,7 @@ function realPlaces() {
 
 function viewSources(s) {
   const usage = (id) => s.observations.filter((o) => o.sourceId === id).length + s.assets.filter((a) => a.sourceId === id).length;
-  return html`<div class="page-head"><div><h1>Sources & data modes</h1><div class="sub">What each piece of data is, where it came from, and how far to trust it.</div></div></div>
+  return html`${pageHead({ title: 'Sources & data modes', sub: 'What each piece of data is, where it came from, and how far to trust it.' })}
     <div class="card" style="margin-bottom:14px"><table class="grid"><thead><tr><th>Source</th><th>Mode</th><th>Provider</th><th>Licence</th><th>Used by</th><th>Note</th></tr></thead><tbody>
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
@@ -888,8 +857,7 @@ function viewSources(s) {
 function viewActivity(s) {
   const types = [...new Set(s.activity.map((e) => e.type))];
   const rows = newestFirst(s.activity.filter((e) => ui.activityFilter === 'all' || e.type === ui.activityFilter));
-  return html`<div class="page-head"><div><h1>Audit log</h1><div class="sub">Every material change is appended here with who and when. Entries are never edited.</div></div>
-    <div class="actions"><button class="btn" data-action="export">Export JSON</button></div></div>
+  return html`${pageHead({ title: 'Audit log', sub: 'Every material change is appended here with who and when. Entries are never edited.', actions: html`<button class="btn sm" data-action="export">Export JSON</button>` })}
     <div class="card"><div class="filters"><label class="small" for="atype">Type</label>
       <select id="atype" class="btn sm" style="font-weight:400"><option value="all">All types</option>${types.map((t) => html`<option value="${t}" ${raw(ui.activityFilter === t ? 'selected' : '')}>${humanise(t).toLowerCase()}</option>`)}</select>
       <span class="muted small" style="margin-left:auto">${rows.length} event${rows.length === 1 ? '' : 's'}</span></div>

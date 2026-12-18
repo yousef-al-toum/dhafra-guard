@@ -1,6 +1,6 @@
 // "How it works": the end-to-end loop as a diagram, plus what is real and what is scenario.
 
-import { html, raw } from './dom.js';
+import { html, raw, pageHead } from './dom.js';
 
 const STAGES = [
   ['Detect', 'Drones scan the shore on patrol and the on-board AI detects litter, nets, oil sheen and wildlife live, and raises an alert.', '#/aerial'],
@@ -28,8 +28,7 @@ function diagram() {
 }
 
 export function viewHow() {
-  return html`<div class="page-head"><div><div class="eyebrow">Trust</div><h1>How it works</h1>
-      <div class="sub">One loop from a sighting to a verified clean coast. People make every decision that changes the coast; software prepares, checks and remembers.</div></div></div>
+  return html`${pageHead({ title: 'How it works', sub: 'One loop from a sighting to a verified clean coast. People make every decision that changes the coast; software prepares, checks and remembers.' })}
     <div class="card" style="margin-bottom:14px"><div class="card-b">${diagram()}</div></div>
     <div class="grid-2" style="margin:0 0 14px">
       <figure class="card how-clip"><video src="assets/media/video/crew-pickup-long.mp4" poster="assets/media/video/crew-pickup-long.jpg" muted autoplay loop playsinline></video><figcaption><b>Act</b> A crew bags the litter and loads the pickup (training footage).</figcaption></figure>
