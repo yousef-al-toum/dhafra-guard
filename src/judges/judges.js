@@ -40,26 +40,43 @@ function stepHtml(s) {
     ${s.qr ? `<div class="jg-qr">${qrSvg(url, { color: '#22282A', label: 'QR code: open the field app on your phone' })}<small>Scan with your phone</small></div>` : ''}</div></li>`;
 }
 
-function evidenceCards(model, bench, econ, exp) {
-  const cards = [];
+const cardHtml = (c) => `<article class="jg-card"><span class="jg-k">${esc(c.k)}</span><b class="jg-big">${esc(c.big)}</b><span class="jg-unit">${esc(c.unit)}</span>
+    <ul>${c.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.cta)} ↗</a></article>`;
+
+function cards(model, bench, econ, exp) {
+  const out = {};
   if (model) {
     const at = model.test.curve.find((c) => c.threshold === model.threshold) ?? model.test.curve[0];
-    cards.push({ k: 'AI, measured', big: model.test.ap50.toFixed(2), unit: 'AP50 on unseen drone photos',
-      lines: [`${pct(at.precision_iou50)} of its boxes are litter, it finds ${pct(at.recall_iou50)} of items (${model.test.objects} items, ${model.test.images} photos from flights kept out of training)`,
+    out.ai = { k: 'Our AI, measured', big: model.test.ap50.toFixed(2), unit: 'AP50 on drone photos it never saw',
+      lines: [`${pct(at.precision_iou50)} of its boxes are litter; it finds ${pct(at.recall_iou50)} of items (${model.test.objects} items, ${model.test.images} photos from flights kept out of training)`,
         `${model.wildlife_no_litter.per_frame.toFixed(2)} false alarms per frame on Al Dhafra wildlife footage with no litter`],
-      link: doc('docs/MODEL_CARD.md'), cta: 'Model card' });
+      link: doc('docs/MODEL_CARD.md'), cta: 'Model card' };
   }
-  if (bench?.big) cards.push({ k: 'Decisions, benchmarked', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method and results' });
-  if (exp?.big) cards.push({ k: 'Field test, staged', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' });
-  if (econ?.big) cards.push({ k: 'Cost to start', big: econ.big, unit: econ.unit, lines: econ.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels' });
-  cards.push({ k: 'Tested with people', big: '2', unit: 'real testers at Milestone 3', lines: ['A controller on desktop, a crew lead and a public reporter on a phone', 'Their feedback changed the field app: taps, not typing'], link: doc('docs/TEST_REPORT.md'), cta: 'Test report' });
-  return cards.map((c) => `<article class="jg-card"><span class="jg-k">${esc(c.k)}</span><b class="jg-big">${esc(c.big)}</b><span class="jg-unit">${esc(c.unit)}</span>
-    <ul>${c.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.cta)} ↗</a></article>`).join('');
+  if (bench?.big) out.bench = { k: 'Decisions, benchmarked (simulated)', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method, results and where we lose' };
+  if (exp?.big) out.exp = { k: 'Staged field test (measured)', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' };
+  if (econ?.big) out.econ = { k: 'Cost to start', big: econ.big, unit: econ.unit, lines: econ.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels and costs' };
+  out.users = { k: 'Real people used it', big: '2', unit: 'testers outside the team at Milestone 3, plus follow-up feedback', lines: ['A controller on desktop; a crew lead and a public reporter on a phone', '8 pieces of feedback, each traced to the change it caused'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
+  return out;
 }
+
+const JOURNEY = [
+  ['Survey', 'The agent plans drone flights for zones not seen in 24 h', 'index.html?as=controller#/agent'],
+  ['Detect', 'Our detector on a drone clip, a photo or your camera', 'index.html?as=controller#/vision'],
+  ['Review', 'Accept, relabel or reject each find', 'index.html?as=reviewer#/observations'],
+  ['Prioritise', 'An explained priority and a due time per case', 'index.html?as=reviewer#/cases'],
+  ['Assign', 'A suggested crew by distance, load and shift', 'index.html?as=controller#/crews'],
+  ['Clean', 'The crew works the task on a phone', 'field.html?as=crew'],
+  ['Verify', 'An after photo closes the case, or sends it back', 'index.html?as=reviewer#/cases'],
+  ['Measure', 'Time per step and repeat sites', 'index.html?as=controller#/analytics'],
+];
+
+const crit = (n, title, pts, lede, body) => `<section class="jg-sec jg-crit" id="c${n}"><div class="jg-crit-h"><span class="jg-crit-n">${n}</span><div><h2>${esc(title)}</h2><p class="jg-lede">${lede}</p></div><span class="jg-pts">${pts} points</span></div>${body}</section>`;
+const linkRow = (links) => `<div class="jg-linkgrid">${links.map(([t, d, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener"><b>${esc(t)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`;
 
 async function render() {
   const [model, bench, exp] = await Promise.all([getJson('models/dhafra-litter-v1.json'), getJson('docs/benchmark/headline.json'), getJson('docs/evidence/headline.json')]);
   const econ = await getJson('docs/feasibility/headline.json');
+  const C = cards(model, bench, econ, exp);
   document.getElementById('jg').innerHTML = `
   <header class="jg-hero">
     <div class="jg-top">${lockupHtml({ size: 34, tone: 'light' })}<span class="jg-tag">Tatweer Hackathon 2026 · Track 1 Environment · Team The Wolves</span></div>
@@ -73,12 +90,40 @@ async function render() {
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser.</span>
   </header>
 
-  <section class="jg-sec"><h2>Try it in three minutes</h2><ol class="jg-steps">${STEPS.map(stepHtml).join('')}</ol></section>
+  <section class="jg-sec"><h2>Try it in three minutes</h2><p class="jg-lede">Then check each official criterion below; every claim links to the screen or file that backs it.</p><ol class="jg-steps">${STEPS.map(stepHtml).join('')}</ol></section>
 
-  <section class="jg-sec"><h2>What we measured</h2><p class="jg-lede">Each number comes from a file in the repository that anyone can rerun.</p><div class="jg-cards">${evidenceCards(model, bench, econ, exp)}</div></section>
+  <nav class="jg-toc" aria-label="Official criteria">${[['1', 'Working MVP'], ['2', 'Problem and fit'], ['3', 'Evidence from real users'], ['4', 'Novelty'], ['5', 'Feasibility and impact']].map(([n, t]) => `<a href="#c${n}"><span>${n}</span>${t}</a>`).join('')}</nav>
 
+  ${crit(1, 'Working MVP', 30, 'Every step of the flagship journey is a working screen. Click any step: it opens on that screen with a demo role.', `
+    <ol class="jg-journey">${JOURNEY.map(([t, d, h], i) => `<li><a href="${esc(h)}" target="_blank" rel="noopener"><span>${i + 1}</span><b>${t}</b><small>${esc(d)}</small></a></li>`).join('')}</ol>
+    <div class="jg-cards">${C.ai ? cardHtml(C.ai) : ''}<article class="jg-card"><span class="jg-k">Reliability</span><b class="jg-big">67</b><span class="jg-unit">automated tests on the rules engine, agent, benchmark and costs</span><ul><li>Every action is checked against the role and written to an append-only audit log</li><li>The field app works offline and syncs when back online</li></ul><a href="${REPO}" target="_blank" rel="noopener">Source code ↗</a></article></div>
+    <h3 class="jg-h3">What is real, and what is not yet</h3>
+    <table class="jg-real"><thead><tr><th>Part</th><th>Status</th><th>What that means</th></tr></thead><tbody>
+    ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
+    </tbody></table>`)}
 
-  <section class="jg-sec"><h2>What it would cost you</h2><p class="jg-lede">Change the inputs; the numbers come from the same cost model as the feasibility doc. Aircraft are UAE list prices; the rest are labelled planning assumptions.</p>
+  ${crit(2, 'Problem and fit', 20, 'Litter and lost nets on a long, remote coast with mangroves, turtles and dugongs, and no shared record of who is on it or whether it was cleaned.', linkRow([
+    ['The problem, with sources', 'Why it matters in Al Dhafra, who it affects, what we do not know yet', doc('docs/PROBLEM.md')],
+    ['Who uses it', 'Reviewers and controllers at a desk, crews on phones, the public at the beach', doc('README.md#how-it-works')],
+    ['Track fit', 'Track 1 Environment: coastal litter, nets, oil sheen and wildlife at Al Mirfa', doc('README.md#what-it-guards')],
+  ]))}
+
+  ${crit(3, 'Evidence from real users', 20, 'Real people used it, told us what was wrong, and we changed it. Round 2 testing is running on 18 and 19 December; results are added as they come in.', `<div class="jg-cards">${cardHtml(C.users)}${C.exp ? cardHtml(C.exp) : ''}</div>` + linkRow([
+    ['Test report', 'Sessions, roles, findings and what we learned', doc('docs/TEST_REPORT.md')],
+    ['Feedback to change', 'Each finding, the change, the commit, and how it was checked', doc('docs/evidence/FEEDBACK_TRACEABILITY.md')],
+    ['Round 2 kit', 'Timed tasks and an anonymous five-question survey', doc('docs/TEST_KIT.md')],
+    ['Staged field test', 'Manual vs Dhafra Guard on a marked plot; the claim was committed before measuring', doc('docs/evidence/EXPERIMENT_PROTOCOL.md')],
+  ]))}
+
+  ${crit(4, 'Novelty', 15, 'None of the parts is new on its own. What is new is joining them into one observation-to-verified-action workflow for a coastline, and it works today.', linkRow([
+    ['How it differs', 'A capability matrix against established tool types, with sources', doc('docs/NOVELTY.md')],
+    ['Own detector', 'Trained for this project, runs in the browser, measured on unseen photos', 'index.html?as=controller#/vision'],
+    ['Guarded agents', 'Low-risk steps run themselves; sensitive ones wait for a person', 'index.html?as=controller#/agent'],
+    ['Proof of clean-up', 'A case closes only with an after photo or a drone re-check', 'field.html?as=crew'],
+  ]))}
+
+  ${crit(5, 'Feasibility and impact', 15, 'Who runs it: a municipal or environment-agency coastal team with its existing crews. What it costs: below. Who benefits: crews, residents and visitors, and the wildlife on the shore.', `<div class="jg-cards">${C.econ ? cardHtml(C.econ) : ''}${C.bench ? cardHtml(C.bench) : ''}</div>
+    <h3 class="jg-h3">What it would cost you</h3><p class="jg-lede">Change the inputs; the numbers come from the same cost model as the feasibility doc. Aircraft are UAE list prices; the rest are labelled planning assumptions. Measured results, simulated benchmarks and projections are kept apart.</p>
     <div class="jg-calc">
       <form id="jg-calc-f" class="jg-calc-in">
         <label>Deployment level <select name="level">${[1, 2, 3].map((l) => `<option value="${l}">${l}. ${esc(LEVELS[l].name)}</option>`).join('')}</select></label>
@@ -87,20 +132,12 @@ async function render() {
         <label>Cost of one manual patrol today (AED) <input name="baselinePatrolCostAed" type="range" min="200" max="3000" step="100"><output></output></label>
       </form>
       <div class="jg-calc-out" id="jg-calc-o"></div>
-    </div></section>
-  <section class="jg-sec"><h2>What is real, and what is not yet</h2>
-    <table class="jg-real"><thead><tr><th>Part</th><th>Status</th><th>What that means</th></tr></thead><tbody>
-    ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
-    </tbody></table></section>
+    </div>` + linkRow([
+    ['Feasibility', 'Three levels, itemised costs, permits, risks, 30/90/180-day plan', doc('docs/FEASIBILITY.md')],
+    ['Decision rules', 'Benchmarked against simple baselines, losses included', doc('docs/OPERATIONS_RESEARCH.md')],
+    ['Data provenance', 'Where every dataset and image comes from', doc('docs/DATA_PROVENANCE.md')],
+  ]))}
 
-  <section class="jg-sec jg-links"><h2>Go deeper</h2><div class="jg-linkgrid">
-    <a href="${REPO}" target="_blank" rel="noopener"><b>Source code</b><span>Vanilla JavaScript, no build step. MIT licence.</span></a>
-    <a href="${doc('docs/MODEL_CARD.md')}" target="_blank" rel="noopener"><b>Model card</b><span>Data, training, results and limits of the detector.</span></a>
-    <a href="${doc('docs/OPERATIONS_RESEARCH.md')}" target="_blank" rel="noopener"><b>Decision rules</b><span>Priority, crew and survey rules, tested against simple baselines.</span></a>
-    <a href="${doc('docs/FEASIBILITY.md')}" target="_blank" rel="noopener"><b>Deployment and cost</b><span>Start with phones; add drones in costed steps.</span></a>
-    <a href="${doc('docs/TEST_REPORT.md')}" target="_blank" rel="noopener"><b>User tests</b><span>Who tested it and what changed.</span></a>
-    <a href="${doc('docs/DATA_PROVENANCE.md')}" target="_blank" rel="noopener"><b>Data provenance</b><span>Where every dataset and image comes from.</span></a>
-  </div></section>
   <footer class="jg-foot">Prototype for the Tatweer Hackathon 2026. No government endorsement is implied. The demo uses test data at real Al Mirfa places.</footer>`;
 }
 

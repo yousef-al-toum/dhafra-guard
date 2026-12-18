@@ -95,6 +95,7 @@ Sign in as *Mariam, Environment controller*.
 2. Open **Operations agent**. Find one step it proposes and decide: accept or not. Say why. *(time it)*
 3. Open the **Operations wall** and find the case you assigned. *(time it)*
 4. Tell us which case you would deal with next.
+5. Open **Drone fleet** and send a drone on a survey of one zone, without steering it. *(time it)*
 
 ### Crew lead (own phone, 10 minutes)
 Field app, sign in as *Saeed, Field crew lead*.

@@ -2,7 +2,7 @@
 
 Two people outside the team used the working core themselves. The project founder recruited and ran both sessions; this report records the founder's account of them. Testers are not named; each is listed by the demo role they signed in as. All data in the app is a simulation on real Al Mirfa coordinates, and testers were told so.
 
-Kit and task scripts: [`TEST_KIT.md`](TEST_KIT.md).
+Kit and task scripts: [`TEST_KIT.md`](TEST_KIT.md). Every piece of feedback traced to the change it caused: [`evidence/FEEDBACK_TRACEABILITY.md`](evidence/FEEDBACK_TRACEABILITY.md).
 
 ## Sessions
 | # | Tester | Screen used | Signed in as (demo role) | Focus |
