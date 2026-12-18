@@ -9,6 +9,7 @@ import { can } from '../domain/permissions.js';
 import { healthOf } from '../domain/fleet.js';
 import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
 import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js';
+import { createSatCam } from './satcam.js';
 
 const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
@@ -61,7 +62,7 @@ export function viewFlight(s, user, uavId) {
     <div class="fc-grid">
       <section class="fc-feed" aria-label="Camera view">
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
-        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
+        <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><div class="fc-sat" aria-hidden="true"><canvas id="fcSatCv" width="768" height="768"></canvas><i class="fc-sat-haze"></i></div><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
           <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
@@ -296,6 +297,7 @@ export function mountFlight() {
   addEventListener('resize', fit);
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
+  const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
@@ -381,8 +383,20 @@ export function mountFlight() {
     // view makes Chrome draw a stray box, so the video element itself stays invisible.
     pipT += dt;
     const v = $('#fcVideo');
-    if (pipT > 0.05 && v.readyState >= 2) {
+    const paint = pipT > 0.05;
+    if (paint) {
       pipT = 0;
+      // Satellite imagery at the aircraft's position; the clip stays as the fallback until it loads.
+      const cover = satcam.draw(sim);
+      const sat = $('.fc-sat');
+      sat.style.filter = PIP_FILTER[sim.cam] ?? (sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : 'contrast(1.08) saturate(1.12)');
+      // Gimbal -90 looks straight down; shallower angles tilt the ground away toward the horizon.
+      const tilt = Math.max(0, Math.min(58, 90 + sim.gim));
+      $('#fcSatCv').style.transform = `translate(-50%, -72%) rotateX(${tilt}deg)`;
+      sat.style.setProperty('--haze', (tilt / 58).toFixed(2));
+      $('.fc-pip').classList.toggle('sat-on', cover >= 0.6);
+    }
+    if (paint && v.readyState >= 2) {
       const cv = $('#fcPipCv'), g = cv.getContext('2d');
       const z = sim.zoom, sw = v.videoWidth / z, sh = Math.min(v.videoHeight, sw * (cv.height / cv.width)) / 1;
       g.filter = PIP_FILTER[sim.cam] ?? (sim.phase === 'ground' ? 'grayscale(.35) brightness(.8)' : 'none');
