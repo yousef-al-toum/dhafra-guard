@@ -78,6 +78,14 @@ export async function startAuth(app) {
     sessionStorage.setItem(ENTERED_KEY, '1');
     return done();
   }
+  // Judge links (?as=controller) pick a demo role in one click. Demo modes only: secure mode returned above.
+  const as = { controller: 'usr_controller', reviewer: 'usr_reviewer', crew: 'usr_lead_a', public: 'usr_public' }[new URLSearchParams(location.search).get('as')];
+  const asUser = as && fixture.users.find((u) => u.id === as);
+  if (asUser && allowedOn(app, asUser.role)) {
+    sessionStorage.setItem(ID_KEY, asUser.id);
+    sessionStorage.setItem(ENTERED_KEY, '1');
+    return done();
+  }
   if (sessionStorage.getItem(ENTERED_KEY) || sessionStorage.getItem(ID_KEY)) return done();
   return gate(app, 'signin');
 }
