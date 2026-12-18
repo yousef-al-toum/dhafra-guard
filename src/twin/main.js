@@ -467,6 +467,21 @@ async function start() {
   const feedPlay = $('#tw-feed-play');
   const feedProgress = $('#tw-feed-progress');
   const followBtn = $('#tw-feed-follow');
+  const feedCv = $('#tw-feed-cv');
+  let feedRaf = 0;
+  // Paint the playing clip into the canvas, cropped to fill it like object-fit: cover.
+  function paintFeed() {
+    feedRaf = 0;
+    if (feed.hidden || feedVideo.hidden || feedVideo.paused) return;
+    if (feedVideo.readyState >= 2 && feedCv) {
+      const vw = feedVideo.videoWidth, vh = feedVideo.videoHeight, cw = feedCv.width, ch = feedCv.height;
+      const k = Math.max(cw / vw, ch / vh), sw = cw / k, sh = ch / k;
+      feedCv.getContext('2d').drawImage(feedVideo, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cw, ch);
+    }
+    feedRaf = requestAnimationFrame(paintFeed);
+  }
+  const startPaint = () => { if (feedCv) { feedCv.hidden = feedVideo.hidden; if (!feedRaf) feedRaf = requestAnimationFrame(paintFeed); } };
+  feedVideo.addEventListener('playing', startPaint);
   let feedDrone = null;
   let follow = false;
   let followFrom = null;
@@ -492,6 +507,7 @@ async function start() {
     feedPoster.src = s.poster;
     feedPoster.hidden = false;
     feedVideo.hidden = true;
+    if (feedCv) feedCv.hidden = true;
     feedVideo.pause();
     feedVideo.poster = s.poster;
     feedVideo.dataset.failed = '';
@@ -519,6 +535,7 @@ async function start() {
     feedVideo.play().catch(() => {
       // Autoplay refused: keep the poster with a play button.
       feedVideo.hidden = true;
+      if (feedCv) feedCv.hidden = true;
       feedPoster.hidden = false;
       feedPlay.hidden = false;
     });
@@ -527,6 +544,7 @@ async function start() {
     if (!feedVideo.getAttribute('src')) return;
     feedVideo.dataset.failed = '1';
     feedVideo.hidden = true;
+    if (feedCv) feedCv.hidden = true;
     feedPoster.hidden = false;
     feedPlay.hidden = true;
   });
