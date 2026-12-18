@@ -1675,3 +1675,44 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .dstats .ds b { font-size: 22px; }
 .card-h { padding: 14px 16px 10px; }
 .card-b { padding: 4px 16px 16px; }
+
+/* Flight console, camera first: the aircraft's camera fills the feed, the chase view is an inset */
+.fc-feed.cam-first .fc-pip { inset: 0; top: 0; right: 0; width: auto; height: auto; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+.fc-chase { display: none; position: absolute; z-index: 2; right: 12px; bottom: 34px; width: 22%; min-width: 150px; max-width: 260px; aspect-ratio: 16 / 9; border-radius: 12px; border: 2px solid rgba(255,255,255,.85); box-shadow: 0 10px 24px rgba(0,0,0,.35); pointer-events: none; }
+.fc-feed.cam-first .fc-chase { display: block; }
+.fc-feed .fc-hud { z-index: 3; }
+.fc-feed.cam-first .fc-cam { top: 78px; }
+.fc-feedbar { position: absolute; z-index: 4; top: 40px; display: grid; gap: 6px; }
+.fc-feedbar.l { left: 12px; } .fc-feedbar.r { right: 12px; justify-items: end; }
+.fc-tog { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(8,16,14,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.18); }
+.fc-tog button { border: 0; background: none; color: rgba(234,247,239,.8); font: 600 11.5px var(--font-ui, sans-serif); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.fc-tog button.on { background: rgba(234,247,239,.92); color: #0B1210; }
+.fc-tog button:focus-visible, .fc-scan button:focus-visible { outline: 2px solid #9fe0c2; outline-offset: 2px; }
+.fc-feedbar select { font: 600 11.5px var(--font-ui, sans-serif); color: #EAF7EF; background: rgba(8,16,14,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 4px 8px; max-width: 260px; }
+.fc-compass { position: absolute; top: 36px; left: 50%; width: min(30%, 300px); height: 30px; transform: translateX(-50%); overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.fc-compass #fcTape { position: absolute; left: 50%; top: 0; height: 100%; }
+.fc-compass #fcTape i { position: absolute; top: 4px; width: 1px; height: 7px; background: rgba(234,247,239,.7); }
+.fc-compass #fcTape b { position: absolute; top: 2px; transform: translateX(-50%); font-size: 11px; }
+.fc-hdgv { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 11px; padding: 0 4px; border-radius: 3px; background: rgba(0,0,0,.45); }
+.fc-gimbar { position: absolute; right: 92px; top: 50%; height: 90px; width: 2px; transform: translateY(-50%); background: rgba(234,247,239,.35); border-radius: 1px; }
+.fc-gimbar small { position: absolute; left: 8px; font-size: 9.5px; white-space: nowrap; } .fc-gimbar small:first-child { top: -6px; } .fc-gimbar small:last-child { bottom: -6px; }
+#fcGimDot { position: absolute; left: -4px; width: 10px; height: 4px; margin-top: -2px; border-radius: 2px; background: #7CE3A2; }
+.fc-recv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #0B1210; }
+.fc-feed:not(.src-sim) .fc-world, .fc-feed:not(.src-sim) .fc-pip, .fc-feed:not(.src-sim) .fc-chase, .fc-feed:not(.src-sim) .fc-mini, .fc-feed:not(.src-sim) .fc-hud, .fc-feed:not(.src-sim) .fc-feedbar.l { visibility: hidden; }
+.fc-live { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: 6px; text-align: center; padding: 24px; color: #EAF7EF; background: #0B1210; font-size: 13px; }
+.fc-live b { font-size: 16px; } .fc-live span { max-width: 44ch; opacity: .75; }
+.fc-rechud { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 22px 14px 10px; color: #EAF7EF; font: 600 12px var(--font-mono, monospace); background: linear-gradient(transparent, rgba(0,0,0,.55)); text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.fc-recbar { flex: 1; height: 3px; border-radius: 2px; background: rgba(234,247,239,.3); overflow: hidden; } .fc-recbar i { display: block; height: 100%; width: 0; background: #EAF7EF; }
+.fc-rechud small { font: 500 10px var(--font-body, sans-serif); opacity: .8; }
+.fc-boxes { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.fc-boxes i { position: absolute; border: 2px solid #FFD27A; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.fc-boxes i::after { content: attr(data-s); position: absolute; left: -2px; top: -17px; font: 700 10px/1 var(--font-mono, monospace); color: #0B1210; background: #FFD27A; padding: 2px 3px; border-radius: 2px; }
+.fc-scan { position: absolute; z-index: 4; left: 50%; bottom: 40px; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; }
+.fc-feed.src-rec .fc-scan { bottom: 48px; }
+.fc-scan > button { border: 1px solid rgba(255,255,255,.3); background: rgba(8,16,14,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #EAF7EF; font: 600 12px var(--font-ui, sans-serif); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.fc-scan > button:disabled { opacity: .6; cursor: progress; }
+.fc-scanres { display: grid; justify-items: center; gap: 4px; max-width: 360px; padding: 10px 14px; border-radius: 12px; background: rgba(8,16,14,.78); color: #EAF7EF; font-size: 12px; text-align: center; }
+.fc-scanres span { opacity: .8; }
+.fc-scanres button { margin-top: 4px; border: 0; border-radius: 999px; padding: 5px 12px; background: #EAF7EF; color: #0B1210; font: 700 11.5px var(--font-ui, sans-serif); cursor: pointer; }
+@media (max-width: 760px) { .fc-compass, .fc-gimbar { display: none; } .fc-chase { min-width: 110px; } }
+.fc-live[hidden], .fc-rechud[hidden], .fc-scanres[hidden], .fc-recv[hidden], .fc-feedbar select[hidden] { display: none; }

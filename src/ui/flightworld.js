@@ -106,7 +106,7 @@ async function groundTexture(THREE, home) {
   return t;
 }
 
-export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null, closeup = null } = {}) {
+export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null, closeup = null, chase = null } = {}) {
   const [THREE, models] = await Promise.all([import('three'), import('./dronemodels.js')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -162,7 +162,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
   let n = 0, lastPt = null;
 
   const camPos = new THREE.Vector3(), want = new THREE.Vector3(), back = new THREE.Vector3();
-  let first = true, gone = false;
+  let first = true, gone = false, view = 'cam';
   // Buildings are for the chase view only: from the aircraft's camera the imagery already shows the real roofs.
   buildingsLayer(THREE, home).then((m) => { if (m && !gone) { m.layers.set(1); scene.add(m); } }).catch(() => {});
   const resize = () => {
@@ -202,9 +202,36 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
       if (first) { camPos.copy(want); first = false; } else camPos.lerp(want, Math.min(1, dt * 2.4));
       cam.position.copy(camPos);
       cam.lookAt(x + Math.sin(yaw) * 14, y - 1.2 - sim.alt * 0.05, z - Math.cos(yaw) * 14); // the aircraft sits low in frame, the ground ahead fills the rest
-      renderer.render(scene, cam);
-      droneCam?.render(sim, dt, x, sim.alt, z, yaw, tilt);
+      // Camera first: the aircraft's camera fills the view and the chase view shrinks to an inset.
+      if (view === 'cam' && droneCam && chase?.isConnected && pip.classList.contains('gl-cam')) {
+        droneCam.render(sim, dt, x, sim.alt, z, yaw, tilt, true);
+        const er = el.getBoundingClientRect(), cr = chase.getBoundingClientRect(), b = 2;
+        const w = Math.round(cr.width - 2 * b), h = Math.round(cr.height - 2 * b);
+        if (w > 20 && h > 20) {
+          const auto = renderer.autoClear;
+          renderer.autoClear = false;
+          cam.aspect = w / h;
+          cam.updateProjectionMatrix();
+          renderer.setScissorTest(true);
+          renderer.setViewport(cr.left - er.left + b, er.bottom - cr.bottom + b, w, h);
+          renderer.setScissor(cr.left - er.left + b, er.bottom - cr.bottom + b, w, h);
+          renderer.clear();
+          renderer.render(scene, cam);
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, er.width, er.height);
+          renderer.autoClear = auto;
+          cam.aspect = er.width / er.height;
+          cam.updateProjectionMatrix();
+        }
+      } else {
+        renderer.render(scene, cam);
+        droneCam?.render(sim, dt, x, sim.alt, z, yaw, tilt, false);
+      }
     },
+    /** 'cam' (the aircraft's camera fills the view) or 'chase'. */
+    setView(v) { view = v; },
+    /** The next drawn camera frame, as a canvas: what the camera shows, without the HUD. */
+    capture() { return droneCam ? droneCam.capture() : Promise.resolve(null); },
     dispose() {
       gone = true;
       droneCam?.dispose();
@@ -223,7 +250,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
 function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
   const dcam = new THREE.PerspectiveCamera(64, 16 / 9, 0.05, 30000);
   dcam.rotation.order = 'YXZ';
-  let rt = null;
+  let rt = null, want_ = null;
   const uni = {
     tSrc: { value: null }, uTime: { value: 0 }, uK: { value: 0.22 }, uMode: { value: 0 }, uDim: { value: 0 },
     uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 11 },
@@ -309,10 +336,10 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
   const shake = (f) => calm * ( Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.31 + 1.3) * 0.3 + Math.sin(t * f * 5.7 + 0.4) * 0.1);
 
   return {
-    render(sim, dt, x, alt, z, yaw, tilt) {
+    render(sim, dt, x, alt, z, yaw, tilt, full = false) {
       if (!pip.isConnected || !pip.classList.contains('gl-cam')) return;
       const er = el.getBoundingClientRect(), pr = pip.getBoundingClientRect();
-      const b = 2; // the inset's border
+      const b = full ? 0 : 2; // the inset's border
       const w = Math.round(pr.width - 2 * b), h = Math.round(pr.height - 2 * b);
       if (w < 20 || h < 20) return;
       const left = pr.left - er.left + b, bottom = er.bottom - pr.bottom + b;
@@ -348,7 +375,7 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       uni.uJit.value.set((shake(3.1) * 0.7 + shake(17.0) * 0.3) * jit, (shake(2.6) * 0.7 + shake(19.3) * 0.3) * jit);
       uni.uFlick.value = (Math.sin(t * 7.3) * 0.5 + Math.sin(t * 13.1 + 2.0) * 0.5) * 0.012;
       uni.uSize.value.set(w * dpr, h * dpr);
-      uni.uRadius.value = 10 * dpr;
+      uni.uRadius.value = (full ? 0 : 10) * dpr;
       // ground footprint for the sand grain; only meaningful when the camera looks nearly straight down
       const above = Math.max(0.12, alt + 0.05);
       const halfH = above * Math.tan((dcam.fov * Math.PI) / 360);
@@ -371,10 +398,24 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       renderer.setScissor(left, bottom, w, h);
       renderer.render(quadScene, quadCam);
       renderer.setScissorTest(false);
+      if (want_) {
+        // read the frame back before the browser composites it (no preserved drawing buffer needed)
+        const gl = renderer.getContext(), W = Math.round(w * dpr), H = Math.round(h * dpr);
+        const px = new Uint8Array(W * H * 4);
+        gl.readPixels(Math.round(left * dpr), Math.round(bottom * dpr), W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const img = cv.getContext('2d').createImageData(W, H);
+        for (let row = 0; row < H; row++) img.data.set(px.subarray((H - 1 - row) * W * 4, (H - row) * W * 4), row * W * 4);
+        cv.getContext('2d').putImageData(img, 0, 0);
+        want_(cv);
+        want_ = null;
+      }
       renderer.setViewport(0, 0, er.width, er.height);
       renderer.autoClear = auto;
     },
-    dispose() { rt?.dispose(); mat.dispose(); },
+    capture() { return new Promise((ok) => { want_ = ok; }); },
+    dispose() { rt?.dispose(); mat.dispose(); want_?.(null); },
   };
 }
 

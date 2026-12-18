@@ -2,7 +2,8 @@
 // and sends every change through persist.act() -> domain dispatch().
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
-import { viewFlight, mountFlight } from './flight.js';
+import { viewFlight, mountFlight, flightLive } from './flight.js';
+import { MISSIONS } from './camsource.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc, pageHead } from './dom.js';
 import { createMap, PIN_ICONS } from './map.js';
@@ -834,6 +835,7 @@ function viewSources(s) {
     ${s.sources.map((src) => html`<tr><td><b>${src.name}</b><div class="mono muted">${src.id}</div></td><td>${modeChip(src.mode)}</td><td>${src.provider}</td><td class="small">${src.licence}</td><td class="num">${usage(src.id)}</td><td class="small">${src.note}</td></tr>`)}
     </tbody></table></div>
     <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Real Al Dhafra, in licensed photos and satellite views</h3><span class="meta">Real places, not scenario imagery. Each keeps its own licence.</span></div><div class="card-b">${realPlaces()}</div></div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Recorded missions in the flight console</h3><span class="meta">Licensed aerial footage from Pexels (Pexels License). Not filmed by us or at Al Mirfa; places shown only where the source names one</span></div><div class="card-b"><ul class="small">${MISSIONS.map((m) => html`<li><b>${m.title}</b>: ${m.credit}, ${m.where}</li>`)}</ul><p class="small muted"><a href="assets/media/footage/MANIFEST.md">Footage manifest</a> lists each source page.</p></div></div>
     <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Model card: Dhafra litter detector (dhafra-litter-net v1)</h3><span class="meta">Trained for this project. Runs in the browser with ONNX Runtime Web; images never leave the device</span></div><div class="card-b"><dl class="kv">
       <dt>What it does</dt><dd>Finds litter in drone photos and video and draws a box around each item, with a score from 0 to 1. One class: litter.</dd>
       <dt>Trained on</dt><dd>283 UAVVaste drone photos with 1,509 litter boxes drawn by people (CC BY 4.0), 774 real litter cut-outs pasted onto Al Dhafra coast frames, and 78 wildlife frames with no litter. Trained 18 Dec 2026.</dd>
@@ -873,6 +875,7 @@ function render() {
   renderShell(s);
   const { view, id, sub } = route();
   const main = $('#main');
+  if (view === 'fleet' && sub === 'control' && flightLive(id, currentUser(s)?.id)) return; // keep the running flight; the console updates itself
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
   const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };

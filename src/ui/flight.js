@@ -10,6 +10,11 @@ import { healthOf } from '../domain/fleet.js';
 import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
 import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js';
 import { createSatCam } from './satcam.js';
+import { SOURCES, MISSIONS, recordedSource, liveSource } from './camsource.js';
+import { detectLitter, LITTERNET } from './litternet.js';
+import { act } from './persist.js';
+import { toast } from './components.js';
+import { MAX_UPLOAD_BYTES } from '../domain/store.js';
 
 const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
@@ -30,6 +35,15 @@ const SPAWN = {
   'UAV-05': { at: [53.4756, 24.1010], yaw: 120, place: 'East tidal flats', close: 'mangrove-bags' },
   'UAV-06': { at: [53.4660, 24.1220], yaw: 135, place: 'Al Mirfa nearshore waters', close: 'sheen-nadir' },
 };
+const ZONE = {
+  'UAV-01': 'zn_mirfa_public_beach', 'UAV-02': 'zn_mirfa_corniche_west', 'UAV-03': 'zn_mirfa_pier',
+  'UAV-04': 'zn_mirfa_nearshore', 'UAV-05': 'zn_mirfa_east_flats', 'UAV-06': 'zn_mirfa_nearshore',
+};
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const tape = () => Array.from({ length: 73 }, (_, i) => i * 15).map((d) => {
+  const k = d % 360;
+  return k % 45 ? `<i style="left:${d * 1.6}px"></i>` : `<b style="left:${d * 1.6}px">${COMPASS[k / 45]}</b>`;
+}).join('');
 const CAMS = {
   mavic3e: [['wide', 'Wide'], ['tele', 'Tele 56x']],
   mavic3t: [['wide', 'Wide'], ['tele', 'Tele'], ['ir', 'Thermal']],
@@ -51,7 +65,7 @@ export function viewFlight(s, user, uavId) {
   const viewOnly = !role.ok ? 'Your role can watch this console but not request control.' : !flyable ? `${a.id} is not ready to fly: ${(h.reasons[0] ?? a.status.toLowerCase()).replace(/\.$/, '')}.` : '';
   const cloud = t.link === 'cloud';
   const best = h.packs.length ? Math.max(...h.packs.map((b) => b.health)) : 0;
-  return html`<div class="fc" id="fc" data-uav="${a.id}" data-type="${a.type}" data-cloud="${cloud ? 1 : 0}" data-viewonly="${viewOnly ? 1 : 0}" data-battery="${best}" data-speed="${SPEED[a.type] ?? 12}" data-flight="${t.maxFlightMin}">
+  return html`<div class="fc" id="fc" data-uav="${a.id}" data-user="${user?.id ?? ''}" data-type="${a.type}" data-cloud="${cloud ? 1 : 0}" data-viewonly="${viewOnly ? 1 : 0}" data-battery="${best}" data-speed="${SPEED[a.type] ?? 12}" data-flight="${t.maxFlightMin}">
     <div class="fc-head">
       <a class="fc-back" href="#/fleet/${a.id}">‹ Fleet</a>
       <div><h1>Flight console <span>${a.id} · ${t.name}</span></h1>
@@ -60,7 +74,7 @@ export function viewFlight(s, user, uavId) {
     </div>
     ${viewOnly ? html`<p class="fc-note warn">${viewOnly}</p>` : ''}
     <div class="fc-grid">
-      <section class="fc-feed" aria-label="Camera view">
+      <section class="fc-feed cam-first src-sim" aria-label="Camera view">
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
         <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><div class="fc-sat" aria-hidden="true"><canvas id="fcSatCv" width="768" height="768"></canvas><i class="fc-sat-haze"></i></div><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
@@ -70,7 +84,22 @@ export function viewFlight(s, user, uavId) {
           <div class="fc-side r"><small>SPD</small><b id="fcSpd">0.0</b><small>m/s</small></div>
           <div class="fc-bottom"><span id="fcHdg">HDG 000°</span><span id="fcDist">Home 0 m</span><span id="fcGim">Gimbal −90°</span><span id="fcZoom">1.0x</span><span class="fc-rec" id="fcRec" hidden>● REC</span></div>
           <div class="fc-cam" id="fcCamLbl">${CAMS[a.type]?.[0]?.[1] ?? 'Wide'}</div>
+          <div class="fc-compass"><div id="fcTape">${raw(tape())}</div><span class="fc-hdgv" id="fcHdgV">000</span></div>
+          <div class="fc-gimbar" title="Gimbal pitch"><small>0°</small><i id="fcGimDot"></i><small>−90°</small></div>
         </div>
+        <div class="fc-chase" aria-hidden="true"></div>
+        <video class="fc-recv" id="fcRecV" muted playsinline preload="none" hidden></video>
+        <div class="fc-live" id="fcLive" hidden><b>No live video</b><span>A paired aircraft's camera appears here, streamed through DJI Cloud API. No aircraft is connected in this demo.</span></div>
+        <div class="fc-rechud" id="fcRecHud" hidden><span id="fcRecName"></span><span class="fc-recbar"><i id="fcRecBar"></i></span><span id="fcRecT">00:00</span><small id="fcRecCredit"></small></div>
+        <div class="fc-boxes" id="fcBoxes"></div>
+        <div class="fc-feedbar l">
+          <div class="fc-tog" role="group" aria-label="View"><button class="on" data-view="cam" aria-pressed="true">Camera</button><button data-view="chase" aria-pressed="false">Chase</button></div>
+        </div>
+        <div class="fc-feedbar r">
+          <div class="fc-tog" role="group" aria-label="Camera source">${SOURCES.map((x, i) => html`<button class="${i ? '' : 'on'}" data-src="${x.id}" title="${x.title}" aria-pressed="${i ? 'false' : 'true'}">${x.label}</button>`)}</div>
+          <select id="fcMission" aria-label="Recorded mission" hidden>${MISSIONS.map((m) => html`<option value="${m.id}">${m.title}</option>`)}</select>
+        </div>
+        <div class="fc-scan"><button data-fc="scan" title="Run our litter detector on the picture on screen, on this device">Scan frame</button><div class="fc-scanres" id="fcScanRes" hidden></div></div>
       </section>
       <div class="fc-rc" aria-label="Remote controller (simulated)">
         <div class="fc-rc-body">
@@ -146,6 +175,12 @@ export function viewFlight(s, user, uavId) {
 }
 
 let active = null;
+
+/** True while this aircraft's console is on screen and flying, so a data change elsewhere does not restart it. */
+export function flightLive(uavId, userId) {
+  const root = document.getElementById('fc');
+  return !!active && !!root?.isConnected && root.dataset.uav === uavId && root.dataset.user === (userId ?? '');
+}
 
 /** Starts the simulation for the console on screen. */
 export function mountFlight() {
@@ -225,6 +260,8 @@ export function mountFlight() {
       log(`Auto survey planned: ${wps.length / 2} lanes over ${w} × ${d} m, ${km.toFixed(1)} km (simulated).`);
       sync();
     },
+    scan() { scan(); },
+    logscan() { logScan(); },
     photo() { cancelLanding(); log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
     record() { cancelLanding(); sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
   };
@@ -243,6 +280,123 @@ export function mountFlight() {
     }
   };
   root.addEventListener('click', onClick);
+
+  // Camera source and view. The simulated camera follows the controls; a recording plays as filmed.
+  let src = 'sim';
+  const rec = recordedSource($('#fcRecV'));
+  const live = liveSource($('#fcLive'));
+  const feed = $('.fc-feed');
+  const setView = (v) => {
+    feed.classList.toggle('cam-first', v === 'cam');
+    world?.setView(v);
+    root.querySelectorAll('[data-view]').forEach((b) => { b.classList.toggle('on', b.dataset.view === v); b.setAttribute('aria-pressed', String(b.dataset.view === v)); });
+    clearBoxes();
+  };
+  const mission = (id) => {
+    const m = MISSIONS.find((x) => x.id === id) ?? MISSIONS[0];
+    if (!m) return;
+    rec.load(m);
+    $('#fcRecName').textContent = `${m.title} · ${m.where}`;
+    $('#fcRecCredit').textContent = `${m.credit} · ${m.licence}`;
+  };
+  const setSource = (id) => {
+    if (id === 'rec' && !MISSIONS.length) { toast('No recorded missions are installed.', { error: true }); return; }
+    src = id;
+    for (const x of SOURCES) feed.classList.toggle(`src-${x.id}`, x.id === id);
+    root.querySelectorAll('[data-src]').forEach((b) => { b.classList.toggle('on', b.dataset.src === id); b.setAttribute('aria-pressed', String(b.dataset.src === id)); });
+    $('#fcMission').hidden = id !== 'rec';
+    $('#fcRecHud').hidden = id !== 'rec';
+    if (id === 'rec') { if (!rec.mission) mission($('#fcMission').value); rec.start(); } else rec.stop();
+    if (id === 'live') live.start(); else live.stop();
+    clearBoxes();
+    log(`Camera source: ${SOURCES.find((x) => x.id === id).label.toLowerCase()}.`);
+  };
+  $('#fcMission').addEventListener('change', (e) => { mission(e.target.value); clearBoxes(); });
+  root.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-view]');
+    if (v) setView(v.dataset.view);
+    const s2 = e.target.closest('[data-src]');
+    if (s2 && s2.dataset.src !== src) setSource(s2.dataset.src);
+  });
+
+  // Scan: our detector runs on the picture on screen, on this device. Its boxes are real model
+  // output on a simulated or recorded scene; a person confirms each find before it counts.
+  let boxTimer = 0, lastScan = null;
+  function clearBoxes() { clearTimeout(boxTimer); $('#fcBoxes').replaceChildren(); $('#fcScanRes').hidden = true; lastScan = null; }
+  async function scan() {
+    const btn = root.querySelector('[data-fc="scan"]');
+    if (src === 'live') { toast('No live video to scan.'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    try {
+      const el = src === 'rec' ? $('#fcRecV') : world ? null : $('#fcPipCv');
+      const frame = src === 'rec' ? await rec.frame() : world ? await world.capture() : el;
+      if (!frame) { toast('No picture yet. Try again in a moment.'); return; }
+      const t0 = performance.now();
+      const found = await detectLitter(frame, { width: 1024 });
+      const ms = Math.round(performance.now() - t0);
+      showBoxes(frame, found);
+      lastScan = { frame, found, src, ms };
+      const res = $('#fcScanRes');
+      res.hidden = false;
+      res.innerHTML = found.length
+        ? `<b>${found.length} possible litter item${found.length === 1 ? '' : 's'}</b><span>Detector ${esc(LITTERNET.version)} on this frame, ${ms} ms. Scores ${found.at(-1).score.toFixed(2)} to ${found[0].score.toFixed(2)}.</span><button data-fc="logscan">Log for review</button>`
+        : `<b>Nothing flagged</b><span>Detector ${esc(LITTERNET.version)} on this frame, ${ms} ms.</span><button data-fc="logscan">Log anyway</button>`;
+      log(`Scan: ${found.length ? `${found.length} possible item${found.length === 1 ? '' : 's'}` : 'nothing flagged'} (${src === 'rec' ? 'recorded footage' : 'simulated camera'}).`);
+    } catch (err) {
+      toast(err.message || 'The detector could not run here.', { error: true });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Scan frame';
+    }
+  }
+  function showBoxes(frame, found) {
+    const host = $('#fcBoxes'), fr = feed.getBoundingClientRect();
+    let x0 = 0, y0 = 0, W = fr.width, H = fr.height;
+    if (src === 'rec') { // the video fills the feed with object-fit: cover
+      const vw = frame.videoWidth, vh = frame.videoHeight, k = Math.max(fr.width / vw, fr.height / vh);
+      W = vw * k; H = vh * k; x0 = (fr.width - W) / 2; y0 = (fr.height - H) / 2;
+    } else {
+      const pr = $('.fc-pip').getBoundingClientRect(), b = feed.classList.contains('cam-first') ? 0 : 2;
+      x0 = pr.left - fr.left + b; y0 = pr.top - fr.top + b; W = pr.width - 2 * b; H = pr.height - 2 * b;
+    }
+    host.replaceChildren(...found.map((d) => {
+      const [a, b2, c, d2] = d.box, i = document.createElement('i');
+      i.style.cssText = `left:${x0 + a * W}px;top:${y0 + b2 * H}px;width:${(c - a) * W}px;height:${(d2 - b2) * H}px`;
+      i.dataset.s = d.score.toFixed(2);
+      return i;
+    }));
+    clearTimeout(boxTimer);
+    boxTimer = setTimeout(() => host.replaceChildren(), 9000);
+  }
+  function logScan() {
+    if (!lastScan) return;
+    const { frame, found } = lastScan;
+    const sw = frame.videoWidth || frame.width, sh = frame.videoHeight || frame.height;
+    const k = Math.min(1, 1280 / sw), c = document.createElement('canvas');
+    c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext('2d').drawImage(frame, 0, 0, c.width, c.height);
+    let upload = null;
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      const dataUrl = c.toDataURL('image/jpeg', q), bytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4);
+      if (bytes <= MAX_UPLOAD_BYTES) { upload = { mime: 'image/jpeg', dataUrl, bytes, width: c.width, height: c.height }; break; }
+    }
+    if (!upload) { toast('This frame is too large to save.', { error: true }); return; }
+    const m = rec.mission;
+    const what = lastScan.src === 'rec'
+      ? `recorded footage (${m?.title}, ${m?.where}; not filmed at Al Mirfa)`
+      : 'the simulated camera (satellite imagery of Al Mirfa; close-ups are generated test scenes)';
+    const r = act({ type: 'CREATE_OBSERVATION', title: found.length ? `Drone scan: ${found.length} possible litter item${found.length === 1 ? '' : 's'} (${root.dataset.uav})` : `Drone scan, nothing flagged (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'litter', consent: true, upload, note: `Scanned in the flight console from ${what}. Test scenario, not a field sighting.` });
+    if (!r.ok) { toast(r.error ?? 'Could not log the scan.', { error: true }); return; }
+    const id = r.data.observationId;
+    if (found.length) {
+      const r2 = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: LITTERNET.id, version: LITTERNET.version }, proposals: found.map((d) => ({ bbox: d.box.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000), score: d.score, label: 'litter' })) });
+      if (!r2.ok) toast(r2.error ?? 'Saved the frame, but not the boxes.', { error: true });
+    }
+    log(`Logged ${id} for review.`);
+    toast(`Logged ${id}${found.length ? ` with ${found.length} model find${found.length === 1 ? '' : 's'} to confirm` : ''}.`, { buttons: [{ label: 'Open it', onClick: () => { location.hash = `#/observations/${id}`; } }], ms: 8000 });
+    $('#fcScanRes').hidden = true;
+  }
   $('#fcGimIn').addEventListener('input', (e) => { sim.gim = Number(e.target.value); });
   $('#fcZoomIn').addEventListener('input', (e) => { sim.zoom = Number(e.target.value); });
 
@@ -298,7 +452,7 @@ export function mountFlight() {
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), chase: $('.fc-chase'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
     if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';
@@ -410,8 +564,17 @@ export function mountFlight() {
       const travel = Math.max(20, (pad.clientWidth - pad._knob.offsetWidth) / 2 - 4); // follows the stick size at each breakpoint
       pad._knob.style.transform = `translate(${(x * travel).toFixed(1)}px, ${(-y * travel).toFixed(1)}px)`;
     }
-    world?.update(sim, dt, { pitch: R[1], roll: R[0] });
-    mini.update(sim, dt);
+    $('#fcTape').style.transform = `translateX(${(-(sim.yaw + 360) * 1.6).toFixed(1)}px)`;
+    $('#fcHdgV').textContent = String(Math.round((sim.yaw % 360 + 360) % 360)).padStart(3, '0');
+    $('#fcGimDot').style.top = `${(-sim.gim / 90 * 100).toFixed(1)}%`;
+    if (src === 'sim') {
+      world?.update(sim, dt, { pitch: R[1], roll: R[0] });
+      mini.update(sim, dt);
+    } else if (src === 'rec') {
+      const p = rec.progress();
+      $('#fcRecBar').style.width = `${(p.f * 100).toFixed(1)}%`;
+      $('#fcRecT').textContent = `${String(Math.floor(p.t / 60)).padStart(2, '0')}:${String(Math.floor(p.t % 60)).padStart(2, '0')}`;
+    }
     raf = requestAnimationFrame(step);
   }
   function stop() {
