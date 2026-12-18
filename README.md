@@ -60,7 +60,7 @@ Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mi
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
 ## Changes since Milestone 3
-Milestone 3 was submitted on 15 December at commit `d36a71f`. Since then:
+Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
 
 - **Our own AI.** A litter detector trained for this project (2.9 million parameters) runs in the browser on drone clips, your own photos and videos, or a live phone camera. Measured on photos it never saw: see the [model card](docs/MODEL_CARD.md).
 - **From camera to case.** Any frame in the Smart Vision lab can be logged as an observation with the model's boxes, then reviewed, assigned, cleaned and verified in the normal flow.
@@ -77,7 +77,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 
 | Claim | Result | Evidence |
 |---|---|---|
-| Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on Al Dhafra wildlife footage with no litter | [Model card](docs/MODEL_CARD.md) |
+| Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. Low-priority items wait longer, and we show it | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
 | It can start with no drones | AED 3,000 to start (a tablet and beach signs); a pilot with 1 Mavic 3E and 2 Mini 4 Pro at UAE list prices | [Feasibility](docs/FEASIBILITY.md) |
 | People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |

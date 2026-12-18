@@ -29,7 +29,7 @@ The test photos come from **flight batches that never appear in training**, so t
 | Recall, box overlap at least 0.5 | 0.64 |
 | Precision, centre of the box on a real item | 0.96 |
 | Recall, centre of the box on a real item | 0.71 |
-| False alarms on unseen Al Dhafra wildlife frames with no litter (38 frames from 2 other clips and 2 stills) | 0.34 per frame |
+| False alarms on unseen simulated Al Dhafra wildlife frames with no litter (38 frames from 2 other generated clips and 2 generated stills; not field footage) | 0.34 per frame |
 
 How sure it is, against how often it is right, on the held-out photos:
 
