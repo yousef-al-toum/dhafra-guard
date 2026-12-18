@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-67%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-71%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
