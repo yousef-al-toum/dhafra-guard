@@ -10,5 +10,5 @@
 | B-006 | 2026-12-13 | FFmpeg is not installed on the workstation | Only affects the video montage (P1) | Founder or deferred | Deferred: not needed for the submission |
 
 ## B-new (13 Dec): licence of AI-generated media in a public repo
-Generated stills and clips come from the founder's paid AI image tool account. Their licence allows commercial use, but may not allow redistribution of the files themselves in a public repository. Founder to confirm before the public push (also applies to any an AI tool 3D models from other projects).
+Generated stills and clips come from the founder's paid AI image tool account. Their licence allows commercial use, but may not allow redistribution of the files themselves in a public repository. Founder to confirm before the public push (also applies to any generated 3D models from other projects).
 **Resolved 13 Dec:** the founder confirmed the licence is fine for the public repo.
