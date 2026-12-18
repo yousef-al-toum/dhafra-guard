@@ -13,6 +13,22 @@ Every row starts with something a real person told us and ends with the change w
 | F7 | People trying the field app after Milestone 3 (16 Dec) | The report form looked cluttered, with too many buttons; "click, click, done" | One long form felt slow even with picks | Report is three short steps: icon tile, then which one and how much, then location fills itself in. Severity is worked out, not asked | `01eab8b` | Not yet timed with people. Round 2: public reporter task, target under 60 seconds, timed |
 | F8 | Same follow-up | The app felt hard to use; too much on the crew home | Crew had to search for their next job | Crew home shows one card, the next task, with one button; task details fold away | `01eab8b`, `d82e28b` | Round 2: crew lead task, timed |
 
+## Round 2: Al Ain panel (18 Dec)
+Participants T01 to T10 are described in [TEST_REPORT.md](../TEST_REPORT.md#round-2-18-dec-ten-participants-in-al-ain). "Reviewer" means the separate browser review of the deployed build.
+
+| # | Who | What they found | What we changed | Commit | Checked by |
+|---|---|---|---|---|---|
+| U1 | T03, T05, T06, reviewer | No obvious place to start among ten roles and many screens | Four starting points on the first screen: Guided tour, Command centre, Field crew, Report on the beach. The guided tour is the judges page with a click-through journey | `068d841` | Checked in the browser. Not yet retested with participants |
+| U2 | T07, T10 | Members of the public should not have to pick an operational role | "Report on the beach" opens the public report directly; QR posters already do the same | `068d841` | Checked in the browser |
+| U3 | T02, T05, reviewer | Without WebGL the twin and 3D drone views showed only a message | The twin shows a labelled screenshot and links to the 2D map and aerial operations; the fleet page shows a still render; the flight console explains that the remote, log and takeover still work | `068d841` | Checked with WebGL switched off in the browser |
+| U4 | Reviewer, T08 | Travel time on one task disagreed between two screens (about 1 vs 6 minutes) | The two screens measured different trips. Both now use the road route from the crew's position to the report pin, split into drive and walk ("~6 min, 2 min drive + 4 min on foot"); a rough estimate is labelled as such until road data loads | `d512762` | Reproduced, then checked on the same task in the browser; unit tests in `tests/consistency.test.mjs` |
+| U5 | Reviewer, T09 | One case showed "overdue by 39 hours" while its access window "closes in 6 hours" | Due times ran on the real clock while access windows ran from the scenario start, and the priority text froze "closes in 6 h". Windows now have a fixed close time; the case shows the window now and, separately, as it was when scored; a passed window adds no urgency and the field app says to check the real tide | `d512762` | Reproduced, then checked on the case and the field task; unit tests |
+| U6 | Reviewer, T09 | Live weather advised care while replayed data said conditions were within limits | One flight recommendation for the whole app, always with its source and time. Only fresh, complete live data can say "Good to fly"; replayed, stale or missing data reads "Not verified: check wind on site". The replayed station is shown as scenario data, not used for decisions | `d512762` | Reproduced, then checked on the Sensors page; the offline case by unit test only |
+| U7 | T07, reviewer | Without GPS, the manual place picker was hidden | When location is off or refused, the place chooser opens by itself: "Choose the place below" | `d512762` | Checked in the browser with location refused |
+| U8 | T09 | Battery charge and battery health were easy to confuse | Every fleet battery figure is labelled as health (capacity left), not charge | `d512762` | Checked in the browser |
+| U9 | Reviewer | The older Smart Vision layer found one region and no objects on a scenario image | Our own trained detector replaced it as the main AI and is measured on held-out photos; a test on new real photos is ready | `51f2413`, `2cd77af` | [Model card](../MODEL_CARD.md). Real-photo test: not yet run |
+| U10 | T04, T06 | Arabic, starting with public reporting | Not in this version. The interface stays English only for the submission; Arabic is planned for public reporting first | | Deferred |
+
 ## What we learned
 1. People expect drones to run missions, not to be steered.
 2. On a phone in the field, every typed word is friction.

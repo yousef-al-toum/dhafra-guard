@@ -67,6 +67,7 @@ Milestone 3 was submitted on 15 December at commit `d36a71f`. Since then:
 - **Operations agent.** Six rule-based agents propose the next step; low-risk steps run after a stoppable countdown, sensitive ones wait for a person, and every step is in the audit log.
 - **Tested decisions and costs.** The dispatch and survey rules were benchmarked against simple baselines ([results](docs/OPERATIONS_RESEARCH.md)), which led us to add a 72-hour coverage limit to drone surveys. A cost model covers three deployment levels ([feasibility](docs/FEASIBILITY.md)).
 - **What testers asked for.** After Milestone 3, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
+- **Ten more testers in Al Ain (18 Dec).** They found contradictory safety details on one case (travel time, access window, weather advice), no clear starting point, and empty screens without 3D. All fixed and traced in [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md).
 - **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.
 - **For judges.** A [page for judges](https://abood.media/tatweer/demo/judges.html) with a three-minute path, the numbers, a cost calculator and what is real vs simulated.
 - **Faster and plainer.** Drone 3D models load 20 times faster (23.6 MB to 1.2 MB); plainer copy across the app.
@@ -79,7 +80,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on Al Dhafra wildlife footage with no litter | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. Low-priority items wait longer, and we show it | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
 | It can start with no drones | AED 3,000 to start (a tablet and beach signs); a pilot with 1 Mavic 3E and 2 Mini 4 Pro at UAE list prices | [Feasibility](docs/FEASIBILITY.md) |
-| People outside the team can run the loop | 2 testers at Milestone 3; their feedback changed the field app | [Test report](docs/TEST_REPORT.md) |
+| People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
 ## Smart Vision
@@ -199,7 +200,7 @@ Water too: oil sheen, slicks, tar, algal blooms, discharge plumes, foam and dump
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The scenario boxes marked "Simulated AI" stand for the planned on-board model. Separately, our own litter detector, trained for this project, runs for real in the browser on any clip, photo or camera ([model card](docs/MODEL_CARD.md)); it is not yet calibrated on Al Dhafra imagery, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
-Two people outside the team used the working core, and their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
+Twelve people outside the team used it: two at Milestone 3 and ten in Al Ain on 18 December (IT staff, media professors and students, volunteers and a health and safety officer). Their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 | Tester | Demo role used | What changed because of them |
 |---|---|---|
