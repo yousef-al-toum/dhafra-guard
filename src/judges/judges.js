@@ -5,6 +5,7 @@
 import { lockupHtml } from '../brand/logo.js';
 import { esc } from '../ui/dom.js';
 import { qrSvg } from '../ui/qr.js';
+import { costModel, LEVELS } from '../domain/economics.js';
 
 const REPO = 'https://github.com/yousef-al-toum/dhafra-guard';
 const doc = (p) => `${REPO}/blob/main/${p}`;
@@ -48,9 +49,9 @@ function evidenceCards(model, bench, econ, exp) {
         `${model.wildlife_no_litter.per_frame.toFixed(2)} false alarms per frame on Al Dhafra wildlife footage with no litter`],
       link: doc('docs/MODEL_CARD.md'), cta: 'Model card' });
   }
-  if (bench?.headline) cards.push({ k: 'Decisions, benchmarked', big: bench.headline.big, unit: bench.headline.unit, lines: bench.headline.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method and results' });
-  if (exp?.headline) cards.push({ k: 'Field test, staged', big: exp.headline.big, unit: exp.headline.unit, lines: exp.headline.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' });
-  if (econ?.headline) cards.push({ k: 'Cost to start', big: econ.headline.big, unit: econ.headline.unit, lines: econ.headline.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels' });
+  if (bench?.big) cards.push({ k: 'Decisions, benchmarked', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method and results' });
+  if (exp?.big) cards.push({ k: 'Field test, staged', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' });
+  if (econ?.big) cards.push({ k: 'Cost to start', big: econ.big, unit: econ.unit, lines: econ.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels' });
   cards.push({ k: 'Tested with people', big: '2', unit: 'real testers at Milestone 3', lines: ['A controller on desktop, a crew lead and a public reporter on a phone', 'Their feedback changed the field app: taps, not typing'], link: doc('docs/TEST_REPORT.md'), cta: 'Test report' });
   return cards.map((c) => `<article class="jg-card"><span class="jg-k">${esc(c.k)}</span><b class="jg-big">${esc(c.big)}</b><span class="jg-unit">${esc(c.unit)}</span>
     <ul>${c.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.cta)} ↗</a></article>`).join('');
@@ -76,6 +77,17 @@ async function render() {
 
   <section class="jg-sec"><h2>What we measured</h2><p class="jg-lede">Each number comes from a file in the repository that anyone can rerun.</p><div class="jg-cards">${evidenceCards(model, bench, econ, exp)}</div></section>
 
+
+  <section class="jg-sec"><h2>What it would cost you</h2><p class="jg-lede">Change the inputs; the numbers come from the same cost model as the feasibility doc. Aircraft are UAE list prices; the rest are labelled planning assumptions.</p>
+    <div class="jg-calc">
+      <form id="jg-calc-f" class="jg-calc-in">
+        <label>Deployment level <select name="level">${[1, 2, 3].map((l) => `<option value="${l}">${l}. ${esc(LEVELS[l].name)}</option>`).join('')}</select></label>
+        <label>Missions per week <input name="missionsPerWeek" type="range" min="1" max="30" step="1"><output></output></label>
+        <label>Value of a staff hour (AED) <input name="staffHourlyCostAed" type="range" min="40" max="250" step="10"><output></output></label>
+        <label>Cost of one manual patrol today (AED) <input name="baselinePatrolCostAed" type="range" min="200" max="3000" step="100"><output></output></label>
+      </form>
+      <div class="jg-calc-out" id="jg-calc-o"></div>
+    </div></section>
   <section class="jg-sec"><h2>What is real, and what is not yet</h2>
     <table class="jg-real"><thead><tr><th>Part</th><th>Status</th><th>What that means</th></tr></thead><tbody>
     ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
@@ -92,4 +104,30 @@ async function render() {
   <footer class="jg-foot">Prototype for the Tatweer Hackathon 2026. No government endorsement is implied. The demo uses test data at real Al Mirfa places.</footer>`;
 }
 
-render();
+function bindCalc() {
+  const f = document.getElementById('jg-calc-f');
+  const out = document.getElementById('jg-calc-o');
+  const k = (n) => (n == null ? 'n/a' : `AED ${Math.round(n).toLocaleString('en-US')}`);
+  const fill = (level) => {
+    const d = costModel({ level }).inputs;
+    for (const n of ['missionsPerWeek', 'staffHourlyCostAed', 'baselinePatrolCostAed']) f[n].value = d[n];
+  };
+  const show = () => {
+    const v = Object.fromEntries(new FormData(f));
+    const r = costModel({ level: Number(v.level), missionsPerWeek: Number(v.missionsPerWeek), staffHourlyCostAed: Number(v.staffHourlyCostAed), baselinePatrolCostAed: Number(v.baselinePatrolCostAed) });
+    f.querySelectorAll('input[type=range]').forEach((i) => { i.nextElementSibling.textContent = i.value; });
+    const be = r.breakEven.missionsPerWeek;
+    out.innerHTML = `<div><span>Up front</span><b>${k(r.capexAed)}</b></div>
+      <div><span>Cash per year</span><b>${k(r.annualOpexAed.cash)}</b></div>
+      <div><span>Staff time per year</span><b>${k(r.annualOpexAed.staffTime)}</b><small>Existing staff, not new spending</small></div>
+      <div><span>Cost per mission</span><b>${k(r.costPerMissionAed)}</b><small>${k(r.cashCostPerMissionAed)} of it cash</small></div>
+      <div><span>Cost per verified clean-up</span><b>${k(r.costPerVerifiedCleanupAed)}</b></div>
+      <div><span>Costs less than manual patrols from</span><b>${be == null ? 'not reached' : `${be} a week`}</b><small>Full cost per patrol. A cash saving only if patrols actually stop.</small></div>
+      <p class="jg-fine">Not priced yet: ${r.unknowns.map(esc).join('; ') || 'none'}. Spread over ${r.inputs.equipmentLifeYears} years, ${r.inputs.operatingWeeksPerYear} working weeks a year.</p>`;
+  };
+  f.level.addEventListener('change', () => { fill(Number(f.level.value)); show(); });
+  f.addEventListener('input', show);
+  fill(1); show();
+}
+
+render().then(bindCalc);
