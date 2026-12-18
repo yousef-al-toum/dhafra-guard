@@ -1,0 +1,10 @@
+{
+  "big": "24% faster",
+  "unit": "to high-priority items than first come, first served",
+  "lines": [
+    "0.81 h against 1.06 h at 25 incidents a day; 1.09 h against 2.14 h at 35 (200 simulated days each)",
+    "Fewer missed due times (0.88 against 0.95 a day). The cost: low-priority items wait longer, and we show it",
+    "Survey rule: longest unsurveyed gap 85 h against 87 h for a fixed rota, and no flights on a weak battery"
+  ],
+  "source": "docs/benchmark/results.json"
+}

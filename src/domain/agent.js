@@ -163,15 +163,17 @@ export function survey(s, nowMs = Date.now()) {
   const planned = new Set((s.missions ?? []).filter((m) => m.status === 'APPROVED').map((m) => `${m.target.kind}:${m.target.id}`));
   const last = (zid) => Math.max(0, ...(s.missions ?? []).filter((m) => m.target.kind === 'zone' && m.target.id === zid && m.completedAt).map((m) => Date.parse(m.completedAt)));
   const busy = (zid) => s.cases.filter((k) => k.zoneId === zid && ACTIVE.includes(k.status)).length + s.observations.filter((o) => o.zoneId === zid && o.status === 'NEW').length;
+  // Coverage ceiling: a zone left 72 h or more goes first, so quiet zones are not starved by busy ones.
+  const overdue = (zid) => (nowMs - last(zid) >= 3 * DAY ? 1 : 0);
   const stale = s.zones.filter((z) => !planned.has(`zone:${z.id}`) && nowMs - last(z.id) > DAY)
-    .sort((x, y) => busy(y.id) - busy(x.id) || last(x.id) - last(y.id));
+    .sort((x, y) => overdue(y.id) - overdue(x.id) || busy(y.id) - busy(x.id) || last(x.id) - last(y.id));
   stale.slice(0, fit.length ? 2 : 0).forEach((z, i) => {
     const { a, h } = fit[i % fit.length];
     const ago = last(z.id) ? `${Math.round((nowMs - last(z.id)) / 3600000)} h ago` : 'never in this scenario';
     proposals.push({
       id: `plan_survey:${z.id}`, agent: 'fleet', type: 'plan_survey', ref: z.name, zoneId: z.id,
       title: `Survey ${z.name} with ${a.id}`,
-      evidence: [`Last survey here: ${ago}. ${busy(z.id)} open item${busy(z.id) === 1 ? '' : 's'} in this zone.`, `${a.id} (${AIRCRAFT_TYPES[a.type]?.name ?? a.type}) is ready: battery health ${h.batteryMin}%, ${h.hoursToService} flight hours to its next service.`],
+      evidence: [`Last survey here: ${ago}.${overdue(z.id) ? ' Over the 72 h coverage limit.' : ''} ${busy(z.id)} open item${busy(z.id) === 1 ? '' : 's'} in this zone.`, `${a.id} (${AIRCRAFT_TYPES[a.type]?.name ?? a.type}) is ready: battery health ${h.batteryMin}%, ${h.hoursToService} flight hours to its next service.`],
       action: { type: 'PLAN_MISSION', title: `Clean Coast survey: ${z.name}`, target: `zone:${z.id}`, uav: a.id, purpose: 'Clean Coast survey' },
       options: [{ id: 'run', label: 'Plan the flight', recommended: true }],
       baseline: `No action: new litter in ${z.name} waits for a public report.`,
