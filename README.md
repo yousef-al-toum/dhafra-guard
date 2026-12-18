@@ -78,7 +78,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 | Claim | Result | Evidence |
 |---|---|---|
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
-| Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. Low-priority items wait longer, and we show it | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
+| Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. The trade-off: at 25 a day the average item waits about 8 minutes longer and the slowest 10% about 36 minutes longer | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
 | It can start with no drones | AED 3,000 to start (a tablet and beach signs); a pilot with 1 Mavic 3E and 2 Mini 4 Pro at UAE list prices | [Feasibility](docs/FEASIBILITY.md) |
 | People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
