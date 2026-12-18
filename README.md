@@ -14,11 +14,11 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-41%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-67%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
-<p align="center"><b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
+<p align="center"><b><a href="https://abood.media/tatweer/demo/judges.html">For judges: the three-minute path</a></b> · <b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
 
 <p align="center"><img src="docs/readme/devices.jpg" alt="Dhafra Guard on three screens: the operations wall, the command centre on a tablet and the field app on a phone" width="900"></p>
 <p align="center"><sub>One live system on every screen: the operations wall for the control room, the command centre for reviewers and controllers, the field app for crews and the public. Screens show the demo scenario.</sub></p>
@@ -56,6 +56,17 @@ If these hold, a shared, drone-first record should shorten the time from sightin
 | <img src="docs/readme/icons/learn.svg" width="32" alt=""> | **Learn** | Controller and data team | Recurring zones, time per step, fleet and sensor health feed the next patrol plan. |
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
+
+## What we measured
+Every number below comes from a file in this repository that anyone can rerun.
+
+| Claim | Result | Evidence |
+|---|---|---|
+| Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on Al Dhafra wildlife footage with no litter | [Model card](docs/MODEL_CARD.md) |
+| Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. Low-priority items wait longer, and we show it | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
+| It can start with no drones | AED 3,000 to start (a tablet and beach signs); a pilot with 1 Mavic 3E and 2 Mini 4 Pro at UAE list prices | [Feasibility](docs/FEASIBILITY.md) |
+| People outside the team can run the loop | 2 testers at Milestone 3; their feedback changed the field app | [Test report](docs/TEST_REPORT.md) |
+| A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
 ## Smart Vision
 The on-board AI. It watches every frame of a patrol and calls what it sees, live.
