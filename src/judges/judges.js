@@ -28,6 +28,7 @@ const REAL = [
   ['Maps, satellite imagery, weather', 'Live open data', 'OpenStreetMap, Sentinel-2 and Esri imagery, and a public weather service, credited in the repo.'],
   ['Drone footage', 'Simulated', 'AI-generated test footage of Al Dhafra scenes. We do not own drones yet.'],
   ['Drone flights and telemetry', 'Simulated', 'Survey flights are replayed from a scenario. No aircraft is controlled.'],
+  ['Flight permissions and UTM', 'Simulated', 'Clearances come from a mock UTM provider and a scenario permission. No real permission, provider or aircraft is connected.'],
   ['Cases and people in the demo', 'Test data', 'A fictional scenario at real Al Mirfa places. No real personal data.'],
   ['Scenario boxes marked "Simulated AI"', 'Simulated', 'Shows the planned on-board model and its 0.8 rule. Our real model sits beside them, marked as model output.'],
   ['DJI SDK link, on-drone AI', 'Planned', 'Designed and costed, not built. See the deployment levels.'],
@@ -61,7 +62,7 @@ function cards(model, bench, econ, exp) {
 
 const JOURNEY = [
   ['Survey', 'The agent plans drone flights for zones not seen in 24 h', 'index.html?as=controller#/agent'],
-  ['Patrol', 'Press Patrol demo: a simulated drone flies the beach, zooms in and scans', 'index.html?as=controller#/fleet/UAV-01/control'],
+  ['Patrol', 'Request a simulated clearance (try 120 m first), then Patrol demo: fly, zoom, scan, report', 'index.html?as=controller#/fleet/UAV-01/control'],
   ['Detect', 'Our detector on a drone clip, a photo or your camera', 'index.html?as=controller#/vision'],
   ['Review', 'Accept, relabel or reject each find', 'index.html?as=reviewer#/observations'],
   ['Prioritise', 'An explained priority and a due time per case', 'index.html?as=reviewer#/cases'],

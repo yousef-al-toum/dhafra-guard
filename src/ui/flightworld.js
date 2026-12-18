@@ -106,7 +106,7 @@ async function groundTexture(THREE, home) {
   return t;
 }
 
-export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null, closeup = null, chase = null } = {}) {
+export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, ceilingM = 0, home = FLIGHT_HOME, pip = null, closeup = null, chase = null } = {}) {
   const [THREE, models] = await Promise.all([import('three'), import('./dronemodels.js')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -142,7 +142,8 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
     scene.add(m);
     return m;
   };
-  flat(new THREE.RingGeometry(fenceM - 4, fenceM + 4, 160), '#ff6b5a', 0.6, 0.85); // geofence
+  flat(new THREE.RingGeometry(fenceM - 4, fenceM + 4, 160), '#ff6b5a', 0.6, 0.85); // authorised area
+  if (ceilingM) flat(new THREE.RingGeometry(fenceM - 3, fenceM + 3, 160), '#ffcf4d', ceilingM, 0.55); // authorised ceiling, drawn at its height
   flat(new THREE.CircleGeometry(5, 40), '#155A43', 0.3); // home pad
   flat(new THREE.RingGeometry(5, 6.2, 40), '#ffffff', 0.35);
   const shadow = flat(new THREE.CircleGeometry(0.12 * SCALE, 28), '#000000', 0.45, 0.35);
