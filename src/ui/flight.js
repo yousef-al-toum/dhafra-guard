@@ -23,12 +23,12 @@ const POSTER = {
 // Each aircraft launches where its camera footage was filmed, facing along the shore, so the
 // 3D view and the camera inset show the same place. Coordinates are the scenario zone centres.
 const SPAWN = {
-  'UAV-01': { at: [53.4638, 24.1119], yaw: 150, place: 'Al Mirfa Public Beach' },
-  'UAV-02': { at: [53.4810, 24.1003], yaw: 80, place: 'Mirfa Corniche (west)' },
-  'UAV-03': { at: [53.4867, 24.1019], yaw: 80, place: 'Mirfa fishing pier' },
-  'UAV-04': { at: [53.4595, 24.1244], yaw: 160, place: 'Al Mirfa nearshore waters' },
-  'UAV-05': { at: [53.4756, 24.1010], yaw: 120, place: 'East tidal flats' },
-  'UAV-06': { at: [53.4660, 24.1220], yaw: 135, place: 'Al Mirfa nearshore waters' },
+  'UAV-01': { at: [53.4638, 24.1119], yaw: 150, place: 'Al Mirfa Public Beach', close: 'beach-tideline-a' },
+  'UAV-02': { at: [53.4810, 24.1003], yaw: 80, place: 'Mirfa Corniche (west)', close: 'beach-bbq-litter' },
+  'UAV-03': { at: [53.4867, 24.1019], yaw: 80, place: 'Mirfa fishing pier', close: 'tar-balls' },
+  'UAV-04': { at: [53.4595, 24.1244], yaw: 160, place: 'Al Mirfa nearshore waters', close: 'sheen-nadir' },
+  'UAV-05': { at: [53.4756, 24.1010], yaw: 120, place: 'East tidal flats', close: 'mangrove-bags' },
+  'UAV-06': { at: [53.4660, 24.1220], yaw: 135, place: 'Al Mirfa nearshore waters', close: 'sheen-nadir' },
 };
 const CAMS = {
   mavic3e: [['wide', 'Wide'], ['tele', 'Tele 56x']],
@@ -238,7 +238,7 @@ export function mountFlight() {
       sim.cam = c.dataset.cam;
       root.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === c));
       $('#fcCamLbl').textContent = c.dataset.label + (['ir', 'ndvi'].includes(sim.cam) ? ' (simulated look)' : '');
-      $('#fcVideo').dataset.cam = sim.cam;
+      $('#fcVideo').dataset.look = sim.cam;
       log(`Camera: ${c.dataset.label}.`);
     }
   };
@@ -298,7 +298,7 @@ export function mountFlight() {
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip') }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
     if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';

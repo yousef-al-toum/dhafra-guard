@@ -106,7 +106,7 @@ async function groundTexture(THREE, home) {
   return t;
 }
 
-export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null } = {}) {
+export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null, closeup = null } = {}) {
   const [THREE, models] = await Promise.all([import('three'), import('./dronemodels.js')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -152,7 +152,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
   drone.traverse((o) => o.layers.set(1));
   scene.add(drone);
   cam.layers.enable(1);
-  const droneCam = pip ? createDroneCam(THREE, renderer, scene, el, pip) : null;
+  const droneCam = pip ? createDroneCam(THREE, renderer, scene, el, pip, closeup) : null;
 
   const MAX = 4000, pts = new Float32Array(MAX * 3);
   const trailGeo = new THREE.BufferGeometry();
@@ -163,7 +163,8 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
 
   const camPos = new THREE.Vector3(), want = new THREE.Vector3(), back = new THREE.Vector3();
   let first = true, gone = false;
-  buildingsLayer(THREE, home).then((m) => { if (m && !gone) scene.add(m); }).catch(() => {});
+  // Buildings are for the chase view only: from the aircraft's camera the imagery already shows the real roofs.
+  buildingsLayer(THREE, home).then((m) => { if (m && !gone) { m.layers.set(1); scene.add(m); } }).catch(() => {});
   const resize = () => {
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
@@ -219,7 +220,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
  * into the camera inset's place on the WebGL canvas, then through a lens pass (wide-angle barrel,
  * colour fringe, vignette, sensor grain, rounded frame). Gimbal stabilised, with a little residual
  * shake that grows with speed. Thermal and NDVI are simulated looks. */
-function createDroneCam(THREE, renderer, scene, el, pip) {
+function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
   const dcam = new THREE.PerspectiveCamera(64, 16 / 9, 0.05, 30000);
   dcam.rotation.order = 'YXZ';
   let rt = null;
@@ -227,13 +228,14 @@ function createDroneCam(THREE, renderer, scene, el, pip) {
     tSrc: { value: null }, uTime: { value: 0 }, uK: { value: 0.22 }, uMode: { value: 0 }, uDim: { value: 0 },
     uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 11 },
     uCam: { value: new THREE.Vector2() }, uYaw: { value: 0 }, uHalf: { value: new THREE.Vector2(1, 1) }, uDetail: { value: 0 }, uJit: { value: new THREE.Vector2() }, uFlick: { value: 0 },
+    tClose: { value: null }, uMix: { value: 0 }, uCz: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
       precision highp float;
-      uniform sampler2D tSrc; uniform float uTime, uK, uMode, uDim, uRadius, uYaw, uDetail, uFlick; uniform vec2 uSize, uCam, uHalf, uJit;
+      uniform sampler2D tSrc, tClose; uniform float uMix, uCz, uTime, uK, uMode, uDim, uRadius, uYaw, uDetail, uFlick; uniform vec2 uSize, uCam, uHalf, uJit;
       varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -260,6 +262,11 @@ function createDroneCam(THREE, renderer, scene, el, pip) {
         vec2 o = 1.5 / uSize;
         vec3 blur = (texture2D(tSrc, bu + vec2(o.x, 0.0)).rgb + texture2D(tSrc, bu - vec2(o.x, 0.0)).rgb + texture2D(tSrc, bu + vec2(0.0, o.y)).rgb + texture2D(tSrc, bu - vec2(0.0, o.y)).rgb) * 0.25;
         c = clamp(c + (c - blur) * 0.9, 0.0, 1.0);
+        // past the satellite's detail the tele view crossfades to a close-up of the site
+        if (uMix > 0.001) {
+          vec2 cu = (bu - 0.5) / uCz + 0.5;
+          c = mix(c, texture2D(tClose, clamp(cu, 0.0, 1.0)).rgb, uMix);
+        }
         // close to the ground the imagery is coarser than the lens: add sand grain fixed to the ground
         if (uDetail > 0.01) {
           vec2 fwd = vec2(sin(uYaw), -cos(uYaw)), right = vec2(cos(uYaw), sin(uYaw));
@@ -292,6 +299,7 @@ function createDroneCam(THREE, renderer, scene, el, pip) {
         gl_FragColor = vec4(c, a);
       }`,
   });
+  if (closeup) new THREE.TextureLoader().load(closeup, (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.flipY = true; uni.tClose.value = tx; });
   const quadScene = new THREE.Scene();
   quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -318,7 +326,13 @@ function createDroneCam(THREE, renderer, scene, el, pip) {
       const flying = sim.phase !== 'ground';
       // gimbal: stabilised, with residual jitter from wind and speed, and motor buzz on the pad
       const amp = flying ? 0.004 + Math.min(0.006, sim.sp * 0.0006) : 0.0012; // radians; motor buzz on the pad
-      const zoom = Math.max(1, sim.zoom || 1) * (sim.cam === 'tele' ? 7 : 1);
+      const want = Math.max(1, sim.zoom || 1) * (sim.cam === 'tele' ? 7 : 1);
+      // satellite imagery holds up to about 4x; beyond that a close-up of the site takes over
+      const nadir = Math.max(0, Math.min(1, (-(sim.gim ?? -90) - 60) / 25));
+      const hasClose = !!uni.tClose.value;
+      const zoom = hasClose && nadir > 0 ? Math.min(want, 4) : want;
+      uni.uMix.value = hasClose ? nadir * Math.max(0, Math.min(1, (want - 3) / 3)) : 0;
+      uni.uCz.value = 1 + Math.max(0, want - 4) / 52 * 2.5;
       const pitch = ((sim.gim ?? -90) * Math.PI) / 180;
       dcam.position.set(x + shake(11) * amp * 2, Math.max(0.12, alt + 0.05), z + shake(9.3) * amp * 2);
       dcam.rotation.set(pitch + tilt.pitch * 0.02 + shake(13.7) * amp, Math.PI - yaw + Math.PI + shake(10.1) * amp, -tilt.roll * 0.02 + shake(8.3) * amp * 0.6);
@@ -341,7 +355,7 @@ function createDroneCam(THREE, renderer, scene, el, pip) {
       uni.uHalf.value.set(halfH * dcam.aspect, halfH);
       uni.uCam.value.set(dcam.position.x, dcam.position.z);
       uni.uYaw.value = yaw;
-      uni.uDetail.value = Math.max(0, Math.min(1, (45 - above) / 35)) * Math.max(0, Math.min(1, (-(sim.gim ?? -90) - 60) / 25));
+      uni.uDetail.value = Math.max(0, Math.min(1, (45 - above) / 35)) * Math.max(0, Math.min(1, (-(sim.gim ?? -90) - 60) / 25)) * (1 - uni.uMix.value);
       // render the view, with a closer haze than the chase camera so distance reads as depth
       const keepFog = scene.fog;
       scene.fog = fog;
