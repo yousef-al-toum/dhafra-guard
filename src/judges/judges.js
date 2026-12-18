@@ -108,7 +108,7 @@ async function render() {
     ['Track fit', 'Track 1 Environment: coastal litter, nets, oil sheen and wildlife at Al Mirfa', doc('README.md#what-it-guards')],
   ]))}
 
-  ${crit(3, 'Evidence from real users', 20, 'Real people used it, told us what was wrong, and we changed it. Testers are anonymous; their records are held by the team.', `<div class="jg-cards">${cardHtml(C.users)}${C.exp ? cardHtml(C.exp) : ''}</div>` + linkRow([
+  ${crit(3, 'Evidence from real users', 20, 'Real people used it, told us what was wrong, and we changed it. Feedback was collected anonymously; the team can put a verifier in touch with participants on request.', `<div class="jg-cards">${cardHtml(C.users)}${C.exp ? cardHtml(C.exp) : ''}</div>` + linkRow([
     ['Test report', 'Sessions, roles, findings and what we learned', doc('docs/TEST_REPORT.md')],
     ['Feedback to change', 'Each finding, the change, the commit, and how it was checked', doc('docs/evidence/FEEDBACK_TRACEABILITY.md')],
     ['Round 2 kit', 'Timed tasks and an anonymous five-question survey', doc('docs/TEST_KIT.md')],

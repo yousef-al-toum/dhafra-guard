@@ -51,7 +51,7 @@ After Milestone 3 the founder relayed more feedback from people trying the field
 | <img src="screenshots/field/report-what.jpg" width="240" alt="Pick what you saw"> | <img src="screenshots/field/report-details.jpg" width="240" alt="Which one and how much"> | <img src="screenshots/field/report-where.jpg" width="240" alt="Location found automatically"> |
 
 ## Round 2 (18 Dec): ten participants in Al Ain
-Ten adults from Al Ain City used the deployed demo and reviewed it, each from their own background. The project team recruited and ran the sessions and confirms each participant; this section records the team's write-up. Feedback is paraphrased, not verbatim. Participants are identified by code only: no names, phone numbers, emails or ID numbers are kept in this repository. Session records and consent are held privately by the team.
+Ten adults from Al Ain City used the deployed demo and reviewed it, each from their own background. The project team recruited and ran the sessions and confirms each participant; this section records the team's write-up. Feedback is paraphrased, not verbatim. Feedback was collected anonymously: no names, phone numbers, emails or ID numbers were recorded, here or anywhere else. Participants are identified by code and background only. They are colleagues and university contacts of the team, so the team can put a verifier in touch with them on request. No formal consent form was used; participants knew the feedback was for this hackathon project.
 
 Each participant gave an overall usability rating out of 100. The mean is a description of this panel only, not a standard usability score and not a population estimate.
 
