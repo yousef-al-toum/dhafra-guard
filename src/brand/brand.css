@@ -93,3 +93,11 @@ body.dg-gated > :not(.dg-gate):not(script):not(template) { display: none !import
 .dg-signed b { color: var(--ink, #16241e); }
 .dg-gate-card:not(:has(.dg-gate-col + .dg-gate-col)) { width: min(460px, 100%); }
 .dg-gate h1, .dg-gate h2 { font-weight: 650; color: var(--ink); letter-spacing: 0; text-transform: none; }
+.dg-gate-start { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 18px 28px 4px; }
+.dg-gate-start a { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, #e6e1d6); background: #fff; color: var(--ink, #22282a); text-decoration: none; }
+.dg-gate-start a:first-child { background: var(--dg-navy-800, #006588); border-color: transparent; color: #fff; }
+.dg-gate-start a:first-child small { color: #d6eaf1; }
+.dg-gate-start a:hover { border-color: var(--dg-navy-800, #006588); }
+.dg-gate-start b { font-size: 14px; }
+.dg-gate-start small { font-size: 12px; color: var(--ink-2, #4a5552); line-height: 1.35; }
+@media (max-width: 760px) { .dg-gate-start { grid-template-columns: 1fr 1fr; padding: 14px 18px 0; } }

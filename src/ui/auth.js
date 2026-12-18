@@ -177,6 +177,12 @@ function gate(app, view) {
   el.innerHTML = `
     <div class="dg-gate-card">
       <header class="dg-gate-head">${lockupHtml({ size: 60, sub: title })}${info.mode === 'demo' ? '<span class="dg-gate-badge">Demo mode</span>' : ''}</header>
+      ${view !== 'elsewhere' && info.mode !== 'secure' ? `<nav class="dg-gate-start" aria-label="Start here">
+        <a href="judges.html"><b>Guided tour</b><small>Start here: the whole loop in three minutes</small></a>
+        <a href="index.html?as=controller"><b>Command centre</b><small>Review, prioritise, assign, verify</small></a>
+        <a href="field.html?as=crew"><b>Field crew</b><small>Today's task on a phone</small></a>
+        <a href="field.html?as=public"><b>Report on the beach</b><small>No role to pick, three taps</small></a>
+      </nav>` : ''}
       <div class="dg-gate-body">${body}</div>
       <footer class="dg-gate-foot">Dhafra Guard prototype. Scenario data on real Al Mirfa coordinates.</footer>
     </div>`;

@@ -233,7 +233,7 @@ body.tw.is-embed { grid-template-rows: 1fr auto; }
 /* Fallback */
 .tw-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
 .tw-fallback[hidden] { display: none; }
-.tw-fallback-card { max-width: 420px; background: var(--dg-white); border-radius: var(--r-xl); padding: 26px 28px; box-shadow: var(--sh-3); }
+.tw-fallback-card { max-width: 640px; background: var(--dg-white); border-radius: var(--r-xl); padding: 26px 28px; box-shadow: var(--sh-3); }
 .tw-fallback-card h2 { margin: 0 0 8px; font: 600 var(--fs-xl)/1.2 var(--font-display); color: var(--dg-green-800); }
 .tw-fallback-card p { color: var(--ink-2); line-height: 1.5; }
 body.no-webgl .tw-panel, body.no-webgl .tw-tools { display: none; }
@@ -253,3 +253,6 @@ body.no-webgl .tw-panel, body.no-webgl .tw-tools { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .tw-stage, .tw-card, .tw-tag, .tw-compass, .tw-feed, .tw-replay { transition: none; animation: none; }
 }
+.tw-fallback-shot { display: block; width: 100%; border-radius: var(--r-lg); margin: 10px 0 4px; }
+.tw-fallback-cap { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-3) !important; }
+.tw-fallback-links { display: flex; gap: 10px; flex-wrap: wrap; }

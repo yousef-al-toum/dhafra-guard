@@ -291,7 +291,11 @@ export function mountFlight() {
   addEventListener('resize', fit);
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => console.warn('3D flight view unavailable', err));
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => {
+    console.warn('3D flight view unavailable', err);
+    const el = $('#fcWorld');
+    if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';
+  });
   let last = performance.now(), raf = 0, stopped = false, pipT = 1;
   const fmt = (n, d = 1) => n.toFixed(d);
   function step(now) {

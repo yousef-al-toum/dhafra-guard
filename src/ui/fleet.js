@@ -375,7 +375,7 @@ export async function mountFleet() {
   if (on) track.scrollLeft = on.offsetLeft - track.offsetLeft - (track.clientWidth - on.offsetWidth) / 2;
   for (const b of document.querySelectorAll('[data-fl-scroll]')) b.onclick = () => track.scrollBy({ left: Number(b.dataset.flScroll) * track.clientWidth * 0.8, behavior: 'smooth' });
   if (!view.isConnected) return;
-  if (!hasGL) { view.innerHTML = '<div class="fl-load">The 3D view needs WebGL in this browser. The specifications below still apply.</div>'; return; }
+  if (!hasGL) { view.innerHTML = '<figure class="fl-nogl"><img src="assets/media/stills/mavic3e-render.jpg" alt="A still render of the DJI Mavic 3E model" loading="lazy"><figcaption>A still render. The interactive 3D view needs WebGL, which this browser did not provide; the specifications below still apply.</figcaption></figure>'; return; }
   const { THREE, OrbitControls, spinProps } = await loadLib();
   let model;
   try { model = await loadModel(view.dataset.kind); } catch { view.innerHTML = '<div class="fl-load">3D model unavailable.</div>'; return; }
