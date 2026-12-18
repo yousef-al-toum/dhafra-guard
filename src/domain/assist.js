@@ -39,7 +39,7 @@ export function insightsFor(s, obs) {
     out.push({ tone: 'info', title: 'Not scanned by the detector yet', why: 'Run "Find objects" to get suggested regions. A person still decides on each one.', action: { label: 'Find objects', act: 'detect' } });
   }
   const modelPending = model.filter((d) => d.reviewStatus === 'unreviewed');
-  if (modelPending.length) out.push({ tone: 'info', title: `${modelPending.length} detector suggestion${modelPending.length === 1 ? '' : 's'} to check`, why: `Strongest: ${modelPending.slice().sort((a, b) => b.score - a.score)[0].label.replace(/_/g, ' ')} (anomaly score ${modelPending.slice().sort((a, b) => b.score - a.score)[0].score}). Scores are not probabilities.` });
+  if (modelPending.length) out.push({ tone: 'info', title: `${modelPending.length} detector suggestion${modelPending.length === 1 ? '' : 's'} to check`, why: `Strongest: ${modelPending.slice().sort((a, b) => b.score - a.score)[0].label.replace(/_/g, ' ')} (score ${modelPending.slice().sort((a, b) => b.score - a.score)[0].score}). Scores are not calibrated probabilities.` });
 
   // 5. Recommended next step.
   if (kase) out.push({ tone: 'good', title: `Already in ${kase.ref}`, why: 'Follow progress on the case page.', action: { label: 'Open case', act: 'go', href: `#/cases/${kase.id}` } });
