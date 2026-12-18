@@ -102,7 +102,7 @@ async function render() {
     ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
     </tbody></table>`)}
 
-  ${crit(2, 'Problem and fit', 20, 'Litter and lost nets on a long, remote coast with mangroves, turtles and dugongs, and no shared record of who is on it or whether it was cleaned.', linkRow([
+  ${crit(2, 'Problem and fit', 20, 'Abu Dhabi has the second-largest dugong habitat in the world, and EAD names abandoned fishing nets and marine pollution among its threats. One clean-up at Al Mirfa port removed about 4,700 kg of marine litter, 3,400 kg of it nets. We found no public record of how sightings are routed or proven clean today; that is the gap we build for. Sources in the problem file.', linkRow([
     ['The problem, with sources', 'Why it matters in Al Dhafra, who it affects, what we do not know yet', doc('docs/PROBLEM.md')],
     ['Who uses it', 'Reviewers and controllers at a desk, crews on phones, the public at the beach', doc('README.md#how-it-works')],
     ['Track fit', 'Track 1 Environment: coastal litter, nets, oil sheen and wildlife at Al Mirfa', doc('README.md#what-it-guards')],
