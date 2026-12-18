@@ -1,0 +1,10 @@
+{
+  "big": "AED 3,000",
+  "unit": "to start: a supervisor tablet and beach QR signs. No drones; crews use their own phones",
+  "lines": [
+    "Level 1: AED 25,800 a year in cash costs, AED 117 cash per mission",
+    "Pilot (1 Mavic 3E + 2 Mini 4 Pro): AED 42,121 up front (aircraft at UAE list prices)",
+    "Regional (2 Mavic 3E + 6 Mini 4 Pro): AED 84,968. Every line labelled list price or assumption"
+  ],
+  "source": "src/domain/economics.js"
+}
