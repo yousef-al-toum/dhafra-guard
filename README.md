@@ -57,6 +57,18 @@ If these hold, a shared, drone-first record should shorten the time from sightin
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
+## Changes since Milestone 3
+Milestone 3 was submitted on 15 December at commit `d36a71f`. Since then:
+
+- **Our own AI.** A litter detector trained for this project (2.9 million parameters) runs in the browser on drone clips, your own photos and videos, or a live phone camera. Measured on photos it never saw: see the [model card](docs/MODEL_CARD.md).
+- **From camera to case.** Any frame in the Smart Vision lab can be logged as an observation with the model's boxes, then reviewed, assigned, cleaned and verified in the normal flow.
+- **Operations agent.** Six rule-based agents propose the next step; low-risk steps run after a stoppable countdown, sensitive ones wait for a person, and every step is in the audit log.
+- **Tested decisions and costs.** The dispatch and survey rules were benchmarked against simple baselines ([results](docs/OPERATIONS_RESEARCH.md)), which led us to add a 72-hour coverage limit to drone surveys. A cost model covers three deployment levels ([feasibility](docs/FEASIBILITY.md)).
+- **What testers asked for.** After Milestone 3, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
+- **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.
+- **For judges.** A [page for judges](https://abood.media/tatweer/demo/judges.html) with a three-minute path, the numbers, a cost calculator and what is real vs simulated.
+- **Faster and plainer.** Drone 3D models load 20 times faster (23.6 MB to 1.2 MB); plainer copy across the app.
+
 ## What we measured
 Every number below comes from a file in this repository that anyone can rerun.
 

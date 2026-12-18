@@ -76,7 +76,9 @@ Fill in one row per tester in `docs/TEST_REPORT.md` the same day: role, how they
 ## Round 2 (18 to 19 Dec)
 More testers, shorter sessions, timed tasks and the same five questions for everyone. Use the same set-up as above (`python scripts/serve.py`, **Reset** before each session). Each persona takes about 10 minutes plus 3 minutes for the survey. Record results in `docs/TEST_REPORT.md` under a new "Round 2" heading, and the scores in `docs/evidence/survey-round2.csv`.
 
-**Consent line (read it, note the answer):** *"This is a prototype with simulated data. We'll note what you do and say. We'll write down your first name or initials and your role on a private sheet; the public report shows your role only. May we quote what you say, without your name?"* Note: yes or no to taking part, yes or no to quotes. First names and initials stay on the private sheet, never in the repo. In the repo the tester is "Tester 3", "Tester 4" and so on.
+**Consent line (read it, note the answer):** *"This is a prototype for the Tatweer Hackathon, with simulated data. We are asking for your feedback to improve it and to report, without names, how people used it. We'll note what you do and say and your role at work, but not your name, phone, email or ID. You can stop at any time. May we quote what you say, without your name?"* Note: yes or no to taking part, yes or no to quotes.
+
+**Keep it anonymous (organizer rule):** collect no names, phone numbers, emails or ID numbers, on paper or in the repo. Testers are "Tester 3", "Tester 4" and so on. Adults only: do not test with anyone under 18. If you share the survey online, the same rules apply and the post must say what it is for.
 
 **What to time (all personas):** start the stopwatch when you hand over the device. Write down the time when each task is done, every place they stop for more than 10 seconds, and every wrong click. A task they cannot finish in 3 minutes counts as not finished; help them and move on.
 
