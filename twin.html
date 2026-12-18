@@ -52,26 +52,27 @@
       <button type="button" class="tw-panel tw-about-btn" id="tw-about-open">About this model</button>
     </div>
 
-    <section class="tw-panel tw-tide-panel" aria-labelledby="tw-tide-h">
-      <div class="tw-tide-head">
-        <h2 id="tw-tide-h">Tide</h2>
-        <span class="tw-tide-now" id="tw-tide-now" aria-live="polite">Mid tide</span>
-      </div>
-      <input type="range" id="tw-tide" min="0" max="2" step="1" value="1" aria-label="Tide level" aria-valuetext="Mid tide">
-      <div class="tw-tide-ticks">
-        <button type="button" data-tide="0" aria-pressed="false" aria-label="Set low tide">Low</button>
-        <button type="button" data-tide="1" aria-pressed="true" aria-label="Set mid tide">Mid</button>
-        <button type="button" data-tide="2" aria-pressed="false" aria-label="Set high tide">High</button>
-      </div>
-      <p class="tw-tide-note">Modelled water levels, not a tide forecast.</p>
-      <ul class="tw-flood" id="tw-flood" aria-label="Zone footprints at this tide"></ul>
-    </section>
-
-    <div class="tw-panel tw-legend" aria-label="Legend">
-      <div class="tw-compass-wrap" title="North">
+    <div class="tw-dock">
+      <div class="tw-panel tw-compass-wrap" title="North">
         <svg id="tw-compass" class="tw-compass" viewBox="0 0 32 32" role="img" aria-label="North arrow"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25"/><path d="M16 4 21 18H11z" fill="#0F4433"/><path d="M16 28 11 18h10z" fill="#BCD5C8"/></svg>
         <span>N</span>
       </div>
+      <details class="tw-panel tw-tide-panel">
+        <summary>Tide <span class="tw-tide-now" id="tw-tide-now" aria-live="polite">Mid tide</span></summary>
+        <div class="tw-dock-body">
+          <input type="range" id="tw-tide" min="0" max="2" step="1" value="1" aria-label="Tide level" aria-valuetext="Mid tide">
+          <div class="tw-tide-ticks">
+            <button type="button" data-tide="0" aria-pressed="false" aria-label="Set low tide">Low</button>
+            <button type="button" data-tide="1" aria-pressed="true" aria-label="Set mid tide">Mid</button>
+            <button type="button" data-tide="2" aria-pressed="false" aria-label="Set high tide">High</button>
+          </div>
+          <p class="tw-tide-note">Modelled water levels, not a tide forecast.</p>
+          <ul class="tw-flood" id="tw-flood" aria-label="Zone footprints at this tide"></ul>
+        </div>
+      </details>
+      <details class="tw-panel tw-legend">
+        <summary>Legend</summary>
+        <div class="tw-dock-body">
       <ul>
         <li><i class="sw pin crit"></i>High priority case</li>
         <li><i class="sw pin amber"></i>Medium priority case</li>
@@ -81,6 +82,8 @@
         <li><i class="sw dash"></i>Planned drone path</li>
         <li><i class="sw fov"></i>Drone camera footprint</li>
       </ul>
+        </div>
+      </details>
     </div>
 
     <aside class="tw-card" id="tw-card" hidden aria-live="polite" aria-label="Selected item"></aside>
