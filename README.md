@@ -39,6 +39,8 @@ The Al Dhafra coast is long, remote and home to mangroves, turtles and dugongs, 
 
 If these hold, a shared, drone-first record should shorten the time from sighting to verified clean-up.
 
+Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mirfa): [`docs/PROBLEM.md`](docs/PROBLEM.md). How this differs from existing tools: [`docs/NOVELTY.md`](docs/NOVELTY.md).
+
 ## The idea
 **Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded.
 
@@ -194,7 +196,7 @@ Water too: oil sheen, slicks, tar, algal blooms, discharge plumes, foam and dump
 <p align="center"><img src="docs/readme/water-imagery-v1.jpg" alt="Aerial water pollution scenes: oil sheen, slicks, tar balls and booms on the left; algal blooms, discharge plumes, foam, debris and dumping on the right" width="900"></p>
 
 ## What is real and what is test data
-This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. Smart Vision runs in the browser with a real pretrained neural detector plus a scene layer; neither is fine-tuned on litter yet and their scores are not calibrated, so everything they find goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
+This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The scenario boxes marked "Simulated AI" stand for the planned on-board model. Separately, our own litter detector, trained for this project, runs for real in the browser on any clip, photo or camera ([model card](docs/MODEL_CARD.md)); it is not yet calibrated on Al Dhafra imagery, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
 Two people outside the team used the working core, and their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
