@@ -9,6 +9,38 @@ export const SLA_HOURS = { HIGH: 6, MEDIUM: 24, LOW: 72 };
 const H = 3600e3;
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 
+/**
+ * Absolute close time (ms) of a scenario access window. Windows are written as "closes N hours
+ * after the scenario starts"; createInitialState pins that to `closesAt`. Older saved states
+ * without `closesAt` fall back to scenarioNow + closesInHours. Null when it cannot be placed.
+ */
+export function windowClosesAtMs(s, win) {
+  if (!win) return null;
+  if (win.closesAt) return Date.parse(win.closesAt);
+  const start = Date.parse(s?.meta?.scenarioNow ?? '');
+  return Number.isFinite(start) && Number.isFinite(win.closesInHours) ? start + win.closesInHours * H : null;
+}
+
+/**
+ * The access window for a zone, measured from `nowMs` on the same clock as due times.
+ * Returns { closesAt, closesInHours (negative once closed), closed, sourceId } or null.
+ */
+export function accessWindowAt(s, zoneId, nowMs = Date.now()) {
+  const win = (s.accessWindows ?? []).find((w) => w.zoneId === zoneId);
+  const closes = windowClosesAtMs(s, win);
+  if (closes === null) return null;
+  const hoursLeft = Math.round(((closes - nowMs) / H) * 10) / 10;
+  return { closesAt: new Date(closes).toISOString(), closesInHours: hoursLeft, closed: closes <= nowMs, sourceId: win.sourceId };
+}
+
+/** Plain text for an access window, always relative to now and always marked as scenario data. */
+export function accessWindowText(w) {
+  if (!w) return 'No access window data';
+  const h = Math.abs(w.closesInHours);
+  const span = h >= 1 ? `${Math.round(h)} h` : `${Math.max(1, Math.round(h * 60))} min`;
+  return w.closed ? `Scenario tide window closed ${span} ago` : `Scenario tide window closes in ${span}`;
+}
+
 /** Due time for a case whose priority is confirmed at `from`. A tide window that closes sooner wins. */
 export function dueFor(s, kase, from) {
   const band = kase.priority?.override?.band ?? kase.priority?.band ?? 'MEDIUM';
@@ -16,8 +48,8 @@ export function dueFor(s, kase, from) {
   let due = Date.parse(from) + hours * H;
   let reason = `${hours} h service level for ${band.toLowerCase()} priority`;
   const win = (s.accessWindows ?? []).find((w) => w.zoneId === kase.zoneId);
-  if (win && s.meta?.scenarioNow) {
-    const closes = Date.parse(s.meta.scenarioNow) + win.closesInHours * H;
+  const closes = windowClosesAtMs(s, win);
+  if (closes !== null) {
     if (closes < due && closes > Date.parse(from)) {
       due = closes;
       reason = 'before the tide closes access to the site';

@@ -73,7 +73,7 @@ function schematic(f, a, h, st) {
     { k: 'm2', at: [374, 78], box: [490, 44], t: 'ok', title: 'Motor M2', sub: 'Nominal' },
     { k: 'm3', at: [186, 222], box: [70, 256], t: sev(motor), title: 'Motor M3', sub: motor ? 'Replace before flight' : 'Nominal' },
     { k: 'm4', at: [374, 222], box: [490, 256], t: 'ok', title: 'Motor M4', sub: 'Nominal' },
-    { k: 'bat', at: [262, 160], box: [70, 150], t: best < 70 ? 'crit' : best < 80 ? 'warn' : 'ok', title: 'Battery', sub: `${h.packs.length} pack${h.packs.length === 1 ? '' : 's'}, best ${best}%` },
+    { k: 'bat', at: [262, 160], box: [70, 150], t: best < 70 ? 'crit' : best < 80 ? 'warn' : 'ok', title: 'Battery', sub: `${h.packs.length} pack${h.packs.length === 1 ? '' : 's'}, best ${best}% health` },
     { k: 'fc', at: [298, 160], box: [490, 150], t: a.firmware === f.latestFirmware ? 'ok' : 'warn', title: 'Flight controller', sub: a.firmware === f.latestFirmware ? `Firmware ${a.firmware}` : `${a.firmware}, update to ${f.latestFirmware}` },
   ];
   const tone = (k) => parts.find((p) => p.k === k).t;
@@ -202,7 +202,7 @@ export function viewFleet(s, user, selId) {
   const nextMission = s.missions.find((m) => m.uav === a.id && !m.flownAt);
   const crit = a.issues.some((i) => i.severity === 'critical');
   const perf = [
-    ['Best pack', best, batTone(best), h.packs.length ? `${h.packs.find((b) => b.health === best)?.id}, ${h.packs.length} on board` : 'No packs'],
+    ['Best pack health', best, batTone(best), h.packs.length ? `${h.packs.find((b) => b.health === best)?.id}, ${h.packs.length} on board` : 'No packs'],
     ['Service life', svcLeft, h.hoursToService <= 0 ? 'crit' : h.hoursToService <= 10 ? 'warn' : 'ok', h.hoursToService <= 0 ? 'Service overdue' : `${Math.round(h.hoursToService)} h to next service`],
     ['Firmware', a.firmware === f.latestFirmware ? 100 : 60, a.firmware === f.latestFirmware ? 'ok' : 'warn', a.firmware === f.latestFirmware ? `${a.firmware}, latest` : `${a.firmware}, ${f.latestFirmware} available`],
     ['Airframe', crit ? 20 : a.issues.length ? 70 : 100, crit ? 'crit' : a.issues.length ? 'warn' : 'ok', a.issues.length ? `${a.issues.length} open issue${a.issues.length === 1 ? '' : 's'}` : 'No open issues'],
@@ -214,7 +214,7 @@ export function viewFleet(s, user, selId) {
       <button class="fl-car-btn" data-fl-scroll="-1" aria-label="Scroll left">‹</button>
       <div class="fl-track" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-item ${r === sel ? 'on' : ''}">
         <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Check due' : 'Grounded')}</div>
-        <div class="pic" data-thumb="${kindOf(r.a)}"><span class="bat ${batTone(r.best)}">${icon('battery', 13)} ${r.best}%</span></div>
+        <div class="pic" data-thumb="${kindOf(r.a)}"><span class="bat ${batTone(r.best)}" title="Battery health of the best pack (capacity left), not charge">${icon('battery', 13)} ${r.best}% health</span></div>
         <div class="foot"><span>${r.a.role}</span><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}</div>
       <button class="fl-car-btn" data-fl-scroll="1" aria-label="Scroll right">›</button>
     </div>
@@ -238,7 +238,7 @@ export function viewFleet(s, user, selId) {
 
       <aside class="fl-side">
         <div class="fl-tiles">
-          <div class="fl-tile">${icon('battery', 18)}<span>Best battery</span><b class="${batTone(best)}">${best}%</b></div>
+          <div class="fl-tile">${icon('battery', 18)}<span>Best battery health</span><b class="${batTone(best)}">${best}%</b></div>
           <div class="fl-tile" id="fl-wind">${icon('wind', 18)}<span>Wind, Al Mirfa</span><b>…</b></div>
           <div class="fl-tile">${icon('wrench', 18)}<span>To next service</span><b class="${h.hoursToService <= 0 ? 'crit' : h.hoursToService <= 10 ? 'warn' : ''}">${h.hoursToService <= 0 ? 'Overdue' : `${Math.round(h.hoursToService)} h`}</b></div>
           <div class="fl-tile">${icon('calendar', 18)}<span>Last service</span><b>${new Date(a.lastServiceAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b></div>
@@ -253,7 +253,7 @@ export function viewFleet(s, user, selId) {
             <dt>${icon('clock', 14)} Last flight</dt><dd>${fmtAgo(a.lastFlightAt)}${lastMission ? ` · ${lastMission.ref}` : ''}</dd>
             ${nextMission ? html`<dt>${icon('calendar', 14)} Next</dt><dd>${nextMission.ref}${nextMission.status === 'BLOCKED_PERMISSION' ? ' · needs permit' : ''}</dd>` : ''}
           </dl>
-          <div class="fl-charge"><span>Battery packs</span>${h.packs.map((b) => html`<div class="pk ${batTone(b.health)}" title="${b.id}: ${b.health}% health, ${b.cycles} cycles"><span>${b.id}</span><em><i style="width:${b.health}%"></i></em><b>${b.health}%</b>
+          <div class="fl-charge"><span>Battery packs: health (capacity left), not charge</span>${h.packs.map((b) => html`<div class="pk ${batTone(b.health)}" title="${b.id}: ${b.health}% health, ${b.cycles} cycles"><span>${b.id}</span><em><i style="width:${b.health}%"></i></em><b>${b.health}%</b>
             ${canAct && b.health < 80 ? html`<button class="fl-x" data-action="fleet" data-kind="retire_battery" data-id="${a.id}" data-battery="${b.id}" aria-label="Retire ${b.id}">Retire</button>` : ''}</div>`)}</div>
           <div class="fl-state ${TONE[h.state]}">${icon(h.state === 'ok' ? 'check' : h.state === 'grounded' ? 'ban' : 'alert', 16)}<span>${h.reasons.length ? h.reasons.join(' ') : 'All checks passed. Cleared to fly.'}</span></div>
           ${canAct ? html`<div class="fl-actions">
@@ -357,7 +357,7 @@ export async function mountFleet() {
     const el = document.querySelector('#fl-wind b');
     if (!c || !el?.isConnected) return;
     const w = Math.round(c.wind_speed_10m * 10) / 10, g = Math.round(c.wind_gusts_10m * 10) / 10;
-    el.textContent = `${w} m/s`;
+    el.textContent = d.live ? `${w} m/s` : `${w} m/s (replay)`;
     const p = document.getElementById('fl-wx');
     if (p) { p.dataset.base ??= p.textContent; p.textContent = `${p.dataset.base} · wind ${w} m/s, gusts ${g} m/s${d.live ? '' : ' (replayed station)'}`; }
   }).catch(() => {});

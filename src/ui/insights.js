@@ -3,7 +3,7 @@
 
 import { html, raw, esc, fmtTime, humanise } from './dom.js';
 import { byId, taskOfCase, detectionsOf, crewSuggestions, activeTasksOfCrew } from '../domain/store.js';
-import { dueStatus } from '../domain/attention.js';
+import { dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
 import { travelEstimateMin } from '../domain/geo.js';
 import { CASE_STATUS_LABEL } from '../domain/lifecycle.js';
 
@@ -144,7 +144,7 @@ ${k.verification ? row('Outcome', `${esc(humanise(k.outcome))} by ${esc(byId(s.u
 </table>
 <h2>Observations</h2><table>${obs.map((o) => row(o.id, `${esc(o.title)} <span class="mode">${esc(o.sourceMode)}</span><br>${n(Number(o.location.coordinates[1]).toFixed(5))}, ${n(Number(o.location.coordinates[0]).toFixed(5))} (within ${n(o.location.uncertaintyM)} m) · ${esc(fmtTime(o.eventTime))} · ${esc(o.reportedBy)}`)).join('')}</table>
 <h2>Annotations</h2><table>${dets.map((d) => row(humanise(d.label), `<span class="mode">${esc(d.kind)}</span> ${esc(d.reviewStatus)}${d.reviewReason ? `: ${esc(d.reviewReason)}` : ''}${d.score === null ? ' · no confidence score' : ` · score ${n(d.score)}`}`)).join('')}</table>
-<h2>Priority factors</h2><table>${(p?.factors ?? []).map((f) => row(f.label, `${n(f.contribution)} / ${n(f.weight)} <span class="mode">${esc(f.mode)}</span> · ${esc(f.input)} · ${esc(f.note)}`)).join('')}</table>
+<h2>Priority factors</h2><table>${(p?.factors ?? []).map((f) => row(f.label, `${n(f.contribution)} / ${n(f.weight)} <span class="mode">${esc(f.mode)}</span> · ${esc(f.input)}${f.key === 'accessWindow' && accessWindowAt(s, k.zoneId) ? ` (when scored, ${esc(fmtTime(p.computedAt))}; now: ${esc(accessWindowText(accessWindowAt(s, k.zoneId)))})` : ''} · ${esc(f.note)}`)).join('')}</table>
 <h2>Evidence</h2><div class="imgs">${[...before.map((a) => [a, 'Before']), ...assets.map((a) => [a, a.assetClass === 'DRONE_RECHECK' ? 'Drone re-check' : 'After'])].filter(([a]) => imgSrc(a)).map(([a, l]) => `<figure><img src="${esc(imgSrc(a))}" alt=""><figcaption>${esc(l)} · ${esc(fmtTime(a.capturedAt ?? ''))}${a.place?.distanceM != null ? ` · ${n(a.place.distanceM)} m from the site` : ''}${a.sha256 ? ` · sha256 ${esc(a.sha256.slice(0, 12))}` : ''}</figcaption></figure>`).join('')}</div>
 <h2>Audit trail</h2><table>${events.map((e) => row(fmtTime(e.at), `${esc(e.summary)} <span style="color:#777">(${esc(byId(s.users, e.actorId)?.name ?? e.actorId)})</span>`)).join('')}</table>
 <div class="foot">Dhafra Guard prototype, Tatweer Edition 2. Scenario data: people and cases are fictional; aerial imagery is AI-generated. Data modes are printed beside each value.</div>

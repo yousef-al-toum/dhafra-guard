@@ -78,8 +78,26 @@ export function route(graph, from, to) {
   const walkM = end.distanceM;
   const accessM = start.distanceM;
   // Drive the roads, then walk the last stretch on sand at about 4 km/h.
-  const seconds = dist.get(end.node.k) + (walkM + accessM) / (4000 / 3600);
-  return { coords: [from, ...road, to], roadM, walkM, accessM, seconds };
+  const driveSeconds = dist.get(end.node.k);
+  const walkSeconds = (walkM + accessM) / WALK_MPS;
+  return { coords: [from, ...road, to], roadM, walkM, accessM, driveSeconds, walkSeconds, seconds: driveSeconds + walkSeconds };
+}
+
+/** Walking pace on sand, metres per second (about 4 km/h). */
+export const WALK_MPS = 4000 / 3600;
+
+/** Whole minutes as shown to crews: never less than 1. */
+export const minutesOf = (seconds) => Math.max(1, Math.round(seconds / 60));
+
+/**
+ * The one travel time a crew sees, on the task and on the navigation screen: road route plus the
+ * walk from the road to the site (and from the start to the road). Returns minutes for each part.
+ */
+export function tripMinutes(plan) {
+  if (!plan) return null;
+  const drive = plan.driveSeconds ?? plan.seconds;
+  const walk = plan.walkSeconds ?? 0;
+  return { totalMin: minutesOf(drive + walk), driveMin: minutesOf(drive), walkMin: walk >= 30 ? minutesOf(walk) : 0, roadM: plan.roadM, walkM: (plan.walkM ?? 0) + (plan.accessM ?? 0) };
 }
 
 /** Geofence radius for a site: at least 60 m, wider when the site location is uncertain. */

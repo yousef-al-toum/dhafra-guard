@@ -3,14 +3,35 @@
 // and indoor testing, and says so wherever the position is shown or logged.
 
 import { createMap } from '../ui/map.js';
-import { buildGraph, route, fenceStatus, fenceRadius, bearing } from '../domain/route.js';
-import { distanceM } from '../domain/geo.js';
+import { buildGraph, route, fenceStatus, fenceRadius, bearing, tripMinutes, minutesOf } from '../domain/route.js';
+import { distanceM, travelEstimateMin } from '../domain/geo.js';
 
 let graphPromise = null;
-const loadGraph = () => (graphPromise ??= fetch('data/geo/al-mirfa-osm.geojson').then((r) => r.json()).then(buildGraph));
+let graphReady = null;
+const loadGraph = () => (graphPromise ??= fetch('data/geo/al-mirfa-osm.geojson').then((r) => r.json()).then(buildGraph).then((g) => (graphReady = g)));
+
+const tripCache = new Map();
+/**
+ * Travel time for a task card, from the same road route the navigation screen uses.
+ * Returns { totalMin, driveMin, walkMin, routed: true } once the road data is loaded. Until then
+ * (or if it cannot load) it returns a rough straight-line drive estimate marked routed: false,
+ * and calls `onReady` when the routed time becomes available.
+ */
+export function tripEstimate(start, site, onReady) {
+  if (graphReady) {
+    const key = `${start.join()}>${site.join()}`;
+    if (!tripCache.has(key)) tripCache.set(key, tripMinutes(route(graphReady, start, site)));
+    const t = tripCache.get(key);
+    if (t) return { ...t, routed: true };
+  } else {
+    loadGraph().then(() => onReady?.()).catch(() => {});
+  }
+  const m = travelEstimateMin(start, site);
+  return { totalMin: m, driveMin: m, walkMin: 0, routed: false };
+}
 
 const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
-const fmtMin = (s) => (s < 90 ? '1 min' : `${Math.round(s / 60)} min`);
+const fmtMin = (s) => `${minutesOf(s)} min`;
 const DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const dirName = (deg) => DIRS[Math.round(deg / 45) % 8];
 
@@ -54,17 +75,18 @@ export function mountNav(root, { start, site, uncertaintyM, siteLabel, byBoat = 
     const f = fenceStatus(me.coord, site, uncertaintyM, me.accuracyM ?? 0);
     const rem = remainingAlong();
     const left = rem ? rem.m : f.distanceM;
-    const secs = plan ? plan.seconds * (left / Math.max(1, plan.roadM + plan.walkM + plan.accessM)) : left / 8;
+    // Same model as the task card: routed drive plus walk; a rough straight-line drive until the route loads.
+    const secs = plan ? plan.seconds * (left / Math.max(1, plan.roadM + plan.walkM + plan.accessM)) : travelEstimateMin(me.coord, site) * 60;
     const head = rem ? bearing(me.coord, rem.next) : bearing(me.coord, site);
     const arriveBtn = f.inside && canArrive();
     panel.innerHTML = `
       <div class="nav-top ${f.inside ? 'in' : ''}">
         <div class="nav-arrow" style="transform:rotate(${head.toFixed(0)}deg)" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2 19 21 12 17 5 21z" fill="currentColor"/></svg></div>
-        <div class="nav-big"><b>${f.inside ? 'You are at the site' : fmtDist(left)}</b><span>${f.inside ? `Inside the ${radius} m site area · ${f.distanceM} m from the pin` : `About ${fmtMin(secs)} · head ${dirName(head)}${rem && rem.offRouteM > 80 ? ' · off route, re-routing' : ''}`}</span></div>
+        <div class="nav-big"><b>${f.inside ? 'You are at the site' : fmtDist(left)}</b><span>${f.inside ? `Inside the ${radius} m site area · ${f.distanceM} m from the pin` : `About ${fmtMin(secs)}${plan ? '' : ' (rough, until the road route loads)'} · head ${dirName(head)}${rem && rem.offRouteM > 80 ? ' · off route, re-routing' : ''}`}</span></div>
       </div>
       <div class="nav-meta"><span class="nav-pill ${f.inside ? 'ok' : ''}">${f.inside ? 'Inside site area' : 'Outside site area'}</span>
         <span>${me.source === 'simulated' ? 'Simulated drive' : me.source === 'gps' ? `GPS ±${me.accuracyM ?? '?'} m` : 'From crew base'}</span>
-        ${plan ? `<span>${fmtDist(plan.roadM)} by road + ${fmtDist(plan.walkM)} ${byBoat ? 'by boat' : 'on foot'}</span>` : '<span>Finding a road route…</span>'}</div>
+        ${plan ? `<span>Route: ${fmtDist(plan.roadM)} drive (${fmtMin(plan.driveSeconds)}) + ${fmtDist(plan.walkM + plan.accessM)} ${byBoat ? 'by boat' : 'on foot'} (${fmtMin(plan.walkSeconds)})</span>` : '<span>Finding a road route…</span>'}</div>
       ${arriveBtn ? '<button type="button" class="fx-btn nav-arrive" data-nav-arrive>Mark arrived</button>' : ''}
       <div class="nav-actions">
         <button type="button" class="fx-btn ghost" data-nav-gps>${watchId !== null ? 'Following your GPS' : 'Use my location'}</button>

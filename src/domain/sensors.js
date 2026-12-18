@@ -46,13 +46,49 @@ export function seriesFor(sensor, metric, nowMs = Date.now(), staleAfterMin = 30
   return { pts, latest: { sensorId: sensor.id, metric, value: Math.round(v * 10) / 10, at: new Date(lastAt).toISOString(), source_type: sensor.source, quality, calibration_id: sensor.calibration } };
 }
 
+/** Small-drone limits used for the flight recommendation. */
+export const FLIGHT_LIMITS = { windMs: 10, gustMs: 12, careGustMs: 9, dustUgM3: 150, visibilityM: 3000 };
+/** Live provider data older than this is not used to clear a flight. */
+export const LIVE_MAX_AGE_MIN = 60;
+
+const r1 = (v) => Math.round(v * 10) / 10;
+const hhmm = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+
+/**
+ * THE drone-flight recommendation for the operator: one answer, with its source and time.
+ * Only fresh live provider data can say "Good to fly". Replayed scenario data, stale data or
+ * missing values never read as safe: they ask for a check before flying.
+ * @param {object} d { live, fetchedAt (ms), current: { wind_speed_10m, wind_gusts_10m, visibility }, air: { dust } }
+ * @returns {{ tone: 'good'|'warn'|'bad', title, why, source, at, verified }}
+ */
+export function flightRecommendation(d, nowMs = Date.now()) {
+  const c = d?.current ?? null;
+  const wind = c?.wind_speed_10m, gust = c?.wind_gusts_10m;
+  const at = Number.isFinite(d?.fetchedAt) ? d.fetchedAt : null;
+  const L = FLIGHT_LIMITS;
+  if (!d?.live) {
+    const read = Number.isFinite(wind) && Number.isFinite(gust) ? ` It reads wind ${r1(wind)} m/s, gusts ${r1(gust)} m/s, but that is not today's weather.` : '';
+    return { tone: 'warn', title: 'Not verified: check wind on site before flying', why: `The live weather feed is unavailable. Only the replayed scenario station WX-01 is shown.${read}`, source: 'Replay: scenario station WX-01 (not live)', at, verified: false };
+  }
+  const source = `Live: Open-Meteo forecast model${at ? `, updated ${hhmm(at)}` : ''}`;
+  if (!Number.isFinite(wind) || !Number.isFinite(gust)) return { tone: 'warn', title: 'Not verified: check wind on site before flying', why: 'The live feed did not include wind and gusts.', source, at, verified: false };
+  if (at === null || nowMs - at > LIVE_MAX_AGE_MIN * 60e3) return { tone: 'warn', title: 'Weather data is out of date: refresh before flying', why: `Last reading ${at === null ? 'has no time' : `is ${Math.round((nowMs - at) / 60e3)} min old`}. Wind ${r1(wind)} m/s, gusts ${r1(gust)} m/s.`, source, at, verified: false };
+  const dust = d.air?.dust ?? null, vis = c.visibility ?? null;
+  if (gust >= L.gustMs || wind >= L.windMs) return { tone: 'bad', title: 'Hold drone flights', why: `Gusts ${r1(gust)} m/s, wind ${r1(wind)} m/s. Limit here: wind ${L.windMs}, gusts ${L.gustMs}.`, source, at, verified: true };
+  if ((dust !== null && dust > L.dustUgM3) || (vis !== null && vis < L.visibilityM)) return { tone: 'warn', title: 'Fly, imagery degraded', why: `Dust ${dust === null ? 'unknown' : `${Math.round(dust)} µg/m³`}, visibility ${vis === null ? 'unknown' : `${Math.round(vis / 100) / 10} km`}. Detections need a re-check.`, source, at, verified: true };
+  if (gust >= L.careGustMs) return { tone: 'warn', title: 'Fly with care', why: `Gusts ${r1(gust)} m/s, close to the ${L.gustMs} m/s limit.`, source, at, verified: true };
+  const clearAir = dust !== null && vis !== null;
+  return { tone: 'good', title: 'Good to fly', why: `Wind ${r1(wind)} m/s, gusts ${r1(gust)} m/s${clearAir ? ', clear air' : ''}.`, source, at, verified: true };
+}
+
 /** Decisions the readings feed, each with its rule. */
 export function sensorAlerts(nowMs = Date.now()) {
   const out = [];
   const wind = seriesFor(SENSORS[0], 'wind', nowMs).latest.value;
   const gust = seriesFor(SENSORS[0], 'gust', nowMs).latest.value;
-  if (gust >= 12 || wind >= 10) out.push({ tone: 'warn', sensor: 'WX-01', title: 'Drone flights: caution', rule: 'Gusts of 12 m/s or more, or wind of 10 m/s or more, are above the small-drone limit used here.', value: `${wind} m/s, gusts ${gust} m/s` });
-  else out.push({ tone: 'good', sensor: 'WX-01', title: 'Drone flights: within limits', rule: 'Wind under 10 m/s and gusts under 12 m/s.', value: `${wind} m/s, gusts ${gust} m/s` });
+  // Replayed station: shown for the scenario, never used to clear or hold a flight.
+  // The one drone-flight recommendation is flightRecommendation(), on the weather desk.
+  out.push({ tone: 'info', sensor: 'WX-01', title: 'Weather station replay (scenario data)', rule: 'Not today\'s weather and not used for flight decisions. The drone flight recommendation is on the weather desk above.', value: `${wind} m/s, gusts ${gust} m/s` });
   const oil = seriesFor(SENSORS[1], 'oil', nowMs);
   const peak = Math.max(...oil.pts.map((p) => p[1]));
   if (peak > 4) out.push({ tone: 'warn', sensor: 'WQ-01', title: 'Oil-in-water peak near the candidate sheen', rule: 'Fluorescence above 4 ppb in the last 24 h supports sampling; it does not confirm oil on its own.', value: `peak ${peak.toFixed(1)} ppb` });

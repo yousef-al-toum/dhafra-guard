@@ -55,7 +55,7 @@ function cards(model, bench, econ, exp) {
   if (bench?.big) out.bench = { k: 'Decisions, benchmarked (simulated)', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method, results and where we lose' };
   if (exp?.big) out.exp = { k: 'Staged field test (measured)', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' };
   if (econ?.big) out.econ = { k: 'Cost to start', big: econ.big, unit: econ.unit, lines: econ.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels and costs' };
-  out.users = { k: 'Real people used it', big: '2', unit: 'testers outside the team at Milestone 3, plus follow-up feedback', lines: ['A controller on desktop; a crew lead and a public reporter on a phone', '8 pieces of feedback, each traced to the change it caused'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
+  out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 at Milestone 3, 10 in Al Ain on 18 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', 'Al Ain panel rated it 83.4 out of 100 on average (their own rating, not a standard score)', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
   return out;
 }
 
@@ -108,7 +108,7 @@ async function render() {
     ['Track fit', 'Track 1 Environment: coastal litter, nets, oil sheen and wildlife at Al Mirfa', doc('README.md#what-it-guards')],
   ]))}
 
-  ${crit(3, 'Evidence from real users', 20, 'Real people used it, told us what was wrong, and we changed it. Round 2 testing is running on 18 and 19 December; results are added as they come in.', `<div class="jg-cards">${cardHtml(C.users)}${C.exp ? cardHtml(C.exp) : ''}</div>` + linkRow([
+  ${crit(3, 'Evidence from real users', 20, 'Real people used it, told us what was wrong, and we changed it. Testers are anonymous; their records are held by the team.', `<div class="jg-cards">${cardHtml(C.users)}${C.exp ? cardHtml(C.exp) : ''}</div>` + linkRow([
     ['Test report', 'Sessions, roles, findings and what we learned', doc('docs/TEST_REPORT.md')],
     ['Feedback to change', 'Each finding, the change, the commit, and how it was checked', doc('docs/evidence/FEEDBACK_TRACEABILITY.md')],
     ['Round 2 kit', 'Timed tasks and an anonymous five-question survey', doc('docs/TEST_KIT.md')],

@@ -42,7 +42,7 @@ const DAY_MS = 86400000;
  * @param {object}   input.zone                 zone record
  * @param {string}   input.sourceMode           best (most trustworthy) source mode of linked observations
  * @param {object[]} input.history              closed historical cases
- * @param {object|null} input.accessWindow      { closesInHours, sourceId }
+ * @param {object|null} input.accessWindow      { closesInHours, sourceId }, hours counted from `now` (negative once closed)
  * @param {string}   input.now                  ISO time
  */
 export function computePriority(input) {
@@ -64,8 +64,9 @@ export function computePriority(input) {
   const recurrenceValue = clamp01(recent / 3);
 
   let accessValue = 0;
-  if (accessWindow && Number.isFinite(accessWindow.closesInHours)) {
-    // Closing within 6h scores 1, 72h or more scores 0.
+  const windowOpen = accessWindow && Number.isFinite(accessWindow.closesInHours) && accessWindow.closesInHours > 0;
+  if (windowOpen) {
+    // Closing within 6h scores 1, 72h or more scores 0. A window that has already closed adds no urgency.
     accessValue = clamp01((72 - accessWindow.closesInHours) / (72 - 6));
   }
 
@@ -115,7 +116,9 @@ export function computePriority(input) {
     {
       key: 'accessWindow',
       label: 'Access window',
-      input: accessWindow ? `Closes in ${accessWindow.closesInHours} h` : 'No window data',
+      input: !accessWindow ? 'No window data'
+        : windowOpen ? `Scenario window: ${accessWindow.closesInHours} h left`
+        : 'Scenario window already closed',
       value: accessValue,
       mode: accessWindow ? 'forecast' : 'missing',
       note: 'Illustrative access window, not an official tide prediction.',

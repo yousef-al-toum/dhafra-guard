@@ -7,13 +7,12 @@ import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
 import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen, fileMeta, bindLightbox } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
 import { proposeRegions, DETECTOR } from '../ui/detector.js';
-import { mountNav } from './nav.js';
+import { mountNav, tripEstimate } from './nav.js';
 import { startAuth, getAuth, signOut, lockedUserId } from '../ui/auth.js';
 import { byId, currentUser, caseOfObservation, taskOfCase, REPORT_CATEGORIES } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
-import { travelEstimateMin } from '../domain/geo.js';
-import { notificationsFor, dueStatus } from '../domain/attention.js';
+import { notificationsFor, dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
 import { lockupHtml, markSvg } from '../brand/logo.js';
 import { CAT_ICON } from '../brand/category-icons.js';
 
@@ -121,8 +120,12 @@ function taskBits(s, t) {
   const zone = byId(s.zones, k.zoneId);
   const crew = byId(s.crews, t.crewId);
   const obs = byId(s.observations, k.observationIds[0]);
-  const eta = crew && zone ? travelEstimateMin(crew.base, zone.centre) : null;
-  return { k, zone, crew, obs, eta };
+  // Same start, end and travel model as the navigation screen, so the two never disagree.
+  const start = crew ? crew.live?.coordinates ?? crew.base : null;
+  const site = obs?.location?.coordinates ?? zone?.centre;
+  const trip = start && site ? tripEstimate(start, site, () => render()) : null;
+  const eta = trip?.totalMin ?? null;
+  return { k, zone, crew, obs, eta, trip };
 }
 
 /** Picture for a case: the observation's own image when it has a path or upload, else a zone still. */
@@ -135,8 +138,10 @@ function heroMedia(s, obs, zone) {
 
 function safetyFlags(s, k, zone, obs) {
   const flags = [];
-  const win = s.accessWindows?.find((w) => w.zoneId === zone?.id);
-  if (win && win.closesInHours <= 12) flags.push({ ic: 'wave', t: 'Short tide window', d: `Scenario forecast: access closes about ${win.closesInHours} h after the start of the scenario. Plan to be off the flats before the tide returns.` });
+  // Counted from now, on the same clock as the due time, so a passed window never reads as open.
+  const win = zone ? accessWindowAt(s, zone.id) : null;
+  if (win?.closed) flags.push({ ic: 'wave', t: 'Tide window passed', d: `${accessWindowText(win)} (illustrative forecast, not an official tide table). Check the real tide before going onto the flats.` });
+  else if (win && win.closesInHours <= 12) flags.push({ ic: 'wave', t: 'Short tide window', d: `${accessWindowText(win)} (illustrative forecast, not an official tide table). Plan to be off the flats before the tide returns.` });
   if (zone?.habitatSensitivity >= 0.7) flags.push({ ic: 'leaf', t: 'Sensitive habitat', d: 'Stay on firm sand and marked tracks. Do not drive on vegetation or disturb nesting birds.' });
   const labels = s.detections.filter((d) => d.observationId === obs?.id && d.reviewStatus !== 'rejected').map((d) => d.label);
   const text = `${obs?.title ?? ''} ${obs?.notes ?? ''} ${labels.join(' ')}`.toLowerCase();
@@ -324,7 +329,7 @@ function viewTask(s, id) {
     return html`${appBar(s, { title: 'Task', back: '#/tasks' })}<main class="fx-main"><div class="fx-empty">${icon('info')}<b>Task not found.</b><a href="#/tasks">Back to my tasks</a></div></main>`;
   }
   const user = currentUser(s);
-  const { k, zone, obs, eta } = taskBits(s, t);
+  const { k, zone, obs, eta, trip } = taskBits(s, t);
   const mineCrew = user.crewId === t.crewId;
   const next = nextTaskStatus(t.status);
   const progress = can(user, 'PROGRESS_TASK', s.roles);
@@ -357,7 +362,7 @@ function viewTask(s, id) {
     ${taskStepper(s, t, k, after)}
 
     <dl class="fx-facts">
-      <div>${icon('truck')}<dt>Travel</dt><dd>${eta ? `~${eta} min` : 'Unknown'}</dd></div>
+      <div>${icon('truck')}<dt>Travel</dt><dd>${eta ? html`~${eta} min${trip.routed ? html`<small>${trip.walkMin ? `${trip.driveMin} min drive + ${trip.walkMin} min on foot` : 'drive'}, road route</small>` : html`<small>rough drive estimate</small>`}` : 'Unknown'}</dd></div>
       <div>${icon('clock')}<dt>Due</dt><dd>${k.dueAt ? html`${dueStatus(k).text}<small>${k.dueReason ?? ''}</small>` : fmtAgo(t.assignedAt)}</dd></div>
       <div>${icon('pin')}<dt>Location</dt><dd>${coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : 'Zone centre'}</dd></div>
     </dl>
@@ -485,7 +490,7 @@ function viewReport(s) {
       <section data-panel="3" ${raw(step === 3 ? '' : 'hidden')}>
         <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">${scanZone(s) ? `At ${scanZone(s).name}` : 'Finding your location…'}</b><span id="locateSub">${scanZone(s) ? 'From the code you scanned. Change it below if you moved.' : 'The nearest zone is picked for you.'}</span></span></div>
         <input type="hidden" name="useGps" value="${scanZone(s) ? '' : 'on'}">
-        <details class="fx-more"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
+        <details class="fx-more" id="zoneMore"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
         <details class="fx-more"><summary>Add a note (optional)</summary><label class="fx-sr-label">Note<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label></details>
         <label class="fx-check fx-consent"><input type="checkbox" name="consent" required aria-describedby="consentErr"><span><b id="consentText">The coastal team may use this report and its location</b><span>Only for this report.<span id="consentPhoto" hidden> Avoid faces and car plates in the photo.</span></span></span></label>
         <p class="fx-err" id="consentErr" role="alert" hidden>Tick the box to send. It lets the team use what you shared, only for this report.</p>
@@ -528,7 +533,16 @@ async function locateForReport() {
   msg.textContent = 'Finding your location…';
   const pos = await getPosition();
   if (!$('#locateMsg')) return;
-  if (!pos) { msg.textContent = 'Location unavailable'; sub.textContent = 'Pick the place under "Not the right place?".'; return; }
+  if (!pos) {
+    // No GPS (off, denied or timed out): show the place chooser straight away, not behind a fold.
+    msg.textContent = 'Location unavailable';
+    sub.textContent = 'Location is off or not allowed. Choose the place below.';
+    const form = $('#reportForm');
+    if (form?.elements.useGps) form.elements.useGps.value = '';
+    const more = $('#zoneMore');
+    if (more) { more.open = true; more.querySelector('summary').textContent = 'Choose the place'; }
+    return;
+  }
   reportLocated = true;
   const near = nearestZone(getState(), pos.coordinates);
   if (near) $('#reportForm').elements.zoneId.value = near.zone.id;

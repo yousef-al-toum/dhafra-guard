@@ -9,7 +9,7 @@ import { can } from './permissions.js';
 import { computePriority } from './priority.js';
 import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
 import { distanceM, isValidLonLat } from './geo.js';
-import { dueFor } from './attention.js';
+import { dueFor, accessWindowAt } from './attention.js';
 import { fenceStatus } from './route.js';
 import { canFly, healthOf } from './fleet.js';
 
@@ -114,7 +114,8 @@ function priorityInputFor(s, kase, now) {
     zone: byId(s.zones, kase.zoneId),
     sourceMode,
     history: s.history,
-    accessWindow: s.accessWindows.find((w) => w.zoneId === kase.zoneId) ?? null,
+    // Measured from `now`, the same clock as due times, so a passed window never reads as open.
+    accessWindow: accessWindowAt(s, kase.zoneId, Date.parse(now)),
     now,
   };
 }
@@ -143,6 +144,8 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   const s = shiftTimes(clone(fixture), Date.parse(now) - Date.parse(anchor));
   s.meta.anchorTime = anchor;
   s.meta.scenarioNow = now;
+  // Pin each scenario access window to a clock time, so later readings count down from now.
+  for (const w of s.accessWindows ?? []) w.closesAt ??= new Date(Date.parse(now) + w.closesInHours * 3600e3).toISOString();
   s.session = { userId: 'usr_reviewer' };
   // Next free number after the scenario's own ids, so new records never collide.
   const after = (list, prefix) => 1 + Math.max(0, ...list.map((x) => Number(String(x.id).replace(prefix, '')) || 0));

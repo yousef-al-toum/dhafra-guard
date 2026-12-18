@@ -17,7 +17,7 @@ import {
 import { can } from '../domain/permissions.js';
 import { CASE_STATUS_LABEL, TASK_STATUS_LABEL } from '../domain/lifecycle.js';
 import { travelEstimateMin } from '../domain/geo.js';
-import { notificationsFor, dueStatus } from '../domain/attention.js';
+import { notificationsFor, dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
 import { viewAnalytics, optionsPanel, caseReportHtml, casesCsv } from './insights.js';
 import { viewWildlife, missionsCard } from './wildlife.js';
 import { viewFleet, mountFleet } from './fleet.js';
@@ -740,7 +740,7 @@ function viewCase(s, id) {
   const priority = html`<div class="card"><div class="card-h"><h3>Priority</h3><span class="meta">${p.method} · computed ${fmtTime(p.computedAt)}</span></div><div class="card-b">
     <div class="score"><span class="n">${p.score}</span><span class="muted">/ 100</span>${bandChip(p)}</div>
     <div class="small" style="margin:4px 0 10px">${p.explanation}${p.override ? html` <b>Overridden to ${p.override.band.toLowerCase()}</b> by ${byId(s.users, p.override.by)?.name}: “${p.override.reason}”.` : ''}</div>
-    ${p.factors.map((f) => html`<div class="factor"><div class="lbl">${f.label}<div class="sub">${f.input}</div></div>
+    ${p.factors.map((f) => html`<div class="factor"><div class="lbl">${f.label}<div class="sub">${f.key === 'accessWindow' && accessWindowAt(s, k.zoneId) ? html`<b>Now:</b> ${accessWindowText(accessWindowAt(s, k.zoneId))}.<br>When scored (${fmtTime(p.computedAt)}): ${f.input.replace(/^Closes in/, 'closes in')}` : f.input}</div></div>
       <div><div class="bar" role="img" aria-label="${f.label} ${Math.round(f.value * 100)} percent of weight ${f.weight}"><i style="width:${f.value * 100}%"></i></div><div class="sub small muted" style="margin-top:3px">${modeChip(f.mode)} ${f.note}</div></div>
       <div class="c">${f.contribution}<span class="muted small">/${f.weight}</span></div></div>`)}
     <div class="why">A weighted index to order work. It is not a calibrated probability of harm.</div>

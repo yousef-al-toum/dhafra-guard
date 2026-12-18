@@ -5,7 +5,7 @@
 // Offline, the desk falls back to the replayed WX-01 station and says so.
 
 import { html, mount, raw } from './dom.js';
-import { valueAt } from '../domain/sensors.js';
+import { valueAt, flightRecommendation } from '../domain/sensors.js';
 
 const MIRFA = { lat: 24.1, lon: 53.45 };
 const BBOX = { w: 51.6, e: 54.9, s: 22.8, n: 24.75 };
@@ -119,14 +119,6 @@ const WX_ICON = {
 };
 const wxIcon = (kind, size = 48) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${WX_ICON[kind]}</svg>`);
 const arrow = (deg, size = 16, color = '#E8F0EC') => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${(deg + 180) % 360}deg)" aria-hidden="true"><path d="M12 3l5 9h-3.5v9h-3v-9H7z" fill="${color}"/></svg>`);
-
-function flightVerdict(c, air) {
-  const wind = c.wind_speed_10m, gust = c.wind_gusts_10m, dust = air?.dust ?? 0, vis = c.visibility ?? 10000;
-  if (gust >= 12 || wind >= 10) return { tone: 'bad', title: 'Hold drone flights', why: `Gusts ${r1(gust)} m/s, wind ${r1(wind)} m/s. Limit here: wind 10, gusts 12.` };
-  if (dust > 150 || vis < 3000) return { tone: 'warn', title: 'Fly, imagery degraded', why: `Dust ${Math.round(dust)} µg/m³, visibility ${Math.round(vis / 100) / 10} km. Detections need a re-check.` };
-  if (gust >= 9) return { tone: 'warn', title: 'Fly with care', why: `Gusts ${r1(gust)} m/s, close to the 12 m/s limit.` };
-  return { tone: 'good', title: 'Good to fly', why: `Wind ${r1(wind)} m/s, gusts ${r1(gust)} m/s, clear air.` };
-}
 
 // ---------- map geometry ----------
 
@@ -274,7 +266,8 @@ function hourlyStrip(h) {
 function deskHtml(d) {
   const c = d.point.current, h = d.point.hourly, dl = d.point.daily;
   const [cond, ico] = codeInfo(c.weather_code);
-  const v = flightVerdict(c, d.air);
+  // The one operational drone-flight recommendation, with its source and time (live provider or replay).
+  const v = flightRecommendation({ live: d.live, fetchedAt: d.fetchedAt, current: c, air: d.air });
   const m = d.marine, a = d.air;
   const aqiTone = a ? (a.us_aqi > 150 ? 'bad' : a.us_aqi > 100 ? 'warn' : 'good') : '';
   const fetched = new Date(d.fetchedAt).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' });
@@ -293,7 +286,7 @@ function deskHtml(d) {
       <div class="wx-tile"><em>Humidity</em><b>${c.relative_humidity_2m}<small>%</small></b><em>Pressure</em><b>${Math.round(c.pressure_msl)}<small> hPa</small></b></div>
       <div class="wx-tile"><em>Waves</em><b>${m ? r1(m.wave_height) : '–'}<small> m</small></b><em>Sea surface</em><b>${m ? r1(m.sea_surface_temperature) : '–'}<small>°C</small></b></div>
       <div class="wx-tile ${aqiTone}"><em>Dust</em><b>${a ? Math.round(a.dust) : '–'}<small> µg/m³</small></b><em>Air quality (US AQI)</em><b>${a ? a.us_aqi : '–'}</b></div>
-      <div class="wx-verdict ${v.tone}"><em>Drone flights</em><b>${v.title}</b><span>${v.why}</span></div>
+      <div class="wx-verdict ${v.tone}"><em>Drone flights · recommendation</em><b>${v.title}</b><span>${v.why}</span><small class="wx-vsrc">${v.source}</small></div>
     </div>
     <div class="wx-mapwrap">
       <div class="wx-layers" role="tablist">${layers.map(([k, l]) => html`<button role="tab" data-wx-layer="${k}" aria-selected="${ui.layer === k}" ${k === 'radar' && !radarOk ? 'disabled title="Radar feed unavailable"' : ''}>${l}</button>`)}</div>
