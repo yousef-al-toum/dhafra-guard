@@ -156,11 +156,12 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
     setView(c, z = view.zoom) { view = { center: c, zoom: z }; render(); },
     setOverlays(next) { extra = next ?? { lines: [], circles: [] }; render(); },
     getView() { return { ...view }; },
-    /** Centre and zoom so every coordinate fits, with padding in pixels. */
-    fitBounds(coords, pad = 40) {
+    /** Centre and zoom so every coordinate fits, with padding in pixels.
+        `bottom` keeps that many pixels at the foot clear, for a sheet drawn over the map. */
+    fitBounds(coords, pad = 40, { bottom = 0 } = {}) {
       if (!coords?.length) return;
       const w = container.clientWidth || 600;
-      const h = container.clientHeight || 400;
+      const h = Math.max(120, (container.clientHeight || 400) - bottom);
       let z = MAX_Z;
       for (; z > MIN_Z; z--) {
         const ps = coords.map((c) => project(c, z));
@@ -170,7 +171,9 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
       }
       const lons = coords.map((c) => c[0]);
       const lats = coords.map((c) => c[1]);
-      view = { center: [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2], zoom: z };
+      let center = [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
+      if (bottom) { const p = project(center, z); center = unproject({ x: p.x, y: p.y + bottom / 2 }, z); }
+      view = { center, zoom: z };
       render();
     },
     destroy() { ro.disconnect(); container.innerHTML = ''; },

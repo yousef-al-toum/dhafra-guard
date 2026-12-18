@@ -3,6 +3,14 @@
 // and indoor testing, and says so wherever the position is shown or logged.
 
 import { createMap } from '../ui/map.js';
+
+/** Height of the route sheet over the map, so the route is framed in the part you can see. */
+function sheetInset() {
+  const sheet = document.querySelector('.fx-g-sheet');
+  const map = document.querySelector('#navMap');
+  if (!sheet || !map) return 0;
+  return Math.max(0, map.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top);
+}
 import { buildGraph, route, fenceStatus, fenceRadius, bearing, tripMinutes, minutesOf } from '../domain/route.js';
 import { distanceM, travelEstimateMin } from '../domain/geo.js';
 
@@ -115,7 +123,7 @@ export function mountNav(root, { start, site, uncertaintyM, siteLabel, byBoat = 
       if (stopped) return;
       plan = route(g, me.coord, site);
       draw();
-      if (plan && !following) map.fitBounds(plan.coords, 50);
+      if (plan && !following) map.fitBounds(plan.coords, 50, { bottom: sheetInset() });
       paint();
       if (plan && simWanted) { simWanted = false; startSim(); paint(); }
     } catch {

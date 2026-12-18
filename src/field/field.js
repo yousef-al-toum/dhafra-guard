@@ -204,17 +204,30 @@ function tabBar(view) {
 /* ---------- Home ---------- */
 function viewPublicHome(s) {
   const user = currentUser(s);
-  const mine = s.observations.filter((o) => o.reportedById === user.id);
+  const mine = s.observations.filter((o) => o.reportedById === user.id).slice().reverse();
+  const closed = s.cases.filter((k) => k.status === 'CLOSED');
   return html`${appBar(s)}
-  <main class="fx-main">
-    <section class="fx-card fx-public">
-      <h2>Keep Al Mirfa's coast clean</h2>
-      <p>Seen litter, fishing nets, an oil sheen or a hurt animal on the coast? Send a photo and where it is. The coastal team reviews every report and you can follow what happens.</p>
-      <a class="fx-btn" href="#/report">${icon('camera')} Report an issue</a>
+  <main class="fx-main fx-g-home">
+    <section class="fx-g-hero">
+      <img class="fx-g-hero-img" src="${STILL}mugheirah-bay-sunrise.jpg" alt="The Al Dhafra coast at sunrise">
+      <div class="fx-g-glass">
+        <span class="fx-g-kicker">${icon('pin', 'sm')} Al Mirfa coast</span>
+        <h2>Seen litter or a lost net?</h2>
+        <p>Send a photo and the place. The coastal team checks every report and you can follow it to a verified clean-up.</p>
+        <a class="fx-btn fx-g-cta" href="#/report">${icon('camera')} Report an issue</a>
+      </div>
     </section>
-    <section class="fx-card"><div class="fx-card-head"><h3>My reports</h3><a href="#/reports">All ${icon('chev', 'sm')}</a></div>
-      ${mine.length ? html`<p class="fx-meta">${mine.length} sent. Latest: ${mine.at(-1).title}.</p>` : html`<p class="fx-meta">No reports yet.</p>`}</section>
-    <p class="fx-fine">Stay off soft mud and away from wildlife. Do not touch drums, oil or unknown containers: report them instead.</p>
+
+    <section class="fx-g-sec" aria-labelledby="mineH">
+      <div class="fx-g-head"><h3 id="mineH">My reports</h3>${mine.length ? html`<a href="#/reports">All ${icon('chev', 'sm')}</a>` : ''}</div>
+      ${mine.length ? html`<div class="fx-g-row">${mine.slice(0, 3).map((o) => { const st = reportStatus(s, o); const m = heroMedia(s, o, byId(s.zones, o.zoneId)); return html`<a class="fx-g-rep tone-${st.tone}" href="#/receipt/${o.id}">
+          <img src="${m.src}" alt="" loading="lazy"><span class="fx-g-rep-txt"><b>${SHORT_CAT[o.category] ?? o.title}</b><span>${st.text}</span></span></a>`; })}</div>`
+        : html`<p class="fx-g-empty">Nothing sent yet. Your reports and what happens to them appear here.</p>`}
+    </section>
+
+    ${closed.length ? html`<section class="fx-g-impact">${icon('check')}<div><b>${closed.length} ${closed.length === 1 ? 'site' : 'sites'} verified clean</b><span>Each closed only after an after photo or a drone re-check. Demo scenario.</span></div></section>` : ''}
+
+    <p class="fx-g-safe">${icon('shield', 'sm')}<span>Stay off soft mud and away from wildlife. Do not touch drums, oil or unknown containers: report them instead.</span></p>
   </main>`;
 }
 
@@ -244,7 +257,7 @@ function viewHome(s) {
       <span class="fx-shift ${crew?.onShift ? 'on' : ''}"><i class="fx-dot"></i>${crew?.onShift ? 'Crew on shift' : 'Crew off shift'}</span>
     </section>
 
-    <section class="fx-card fx-today" aria-labelledby="todayH">
+    <section class="fx-card fx-today ${next ? 'has-next' : ''}" aria-labelledby="todayH">
       <div class="fx-card-head"><h3 id="todayH">${next ? 'Your next task' : 'Today'}</h3>${active.length > 1 ? html`<a href="#/tasks">${active.length} open ${icon('chev', 'sm')}</a>` : ''}</div>
       ${next ? nextUp(s, next) : html`<div class="fx-quiet">${icon('check')}<span>No open tasks for your crew. New assignments from the command centre appear here.</span></div>`}
       ${next ? html`<a class="fx-btn fx-next-go" href="#/task/${next.id}">${next.status === 'assigned' ? 'Open and accept' : 'Continue this task'}</a>` : ''}
@@ -354,7 +367,7 @@ function viewTask(s, id) {
   <main class="fx-main has-action">
     <section class="fx-hero">
       <img src="${m.src}" alt="${m.alt}">
-      ${m.prov ? html`<span class="prov">${m.prov}</span>` : ''}
+      ${m.prov === 'Field photo' ? html`<span class="prov">Field photo</span>` : ''}
       <div class="fx-hero-txt"><span class="fx-row">${bandChip(k.priority)}${statusChip(t.status, TASK_STATUS_LABEL[t.status])}</span>
         <h2>${zone.name}</h2><p>${obs?.title ?? ''}</p></div>
     </section>
@@ -639,8 +652,10 @@ function viewNav(s, id) {
   return html`${appBar(s, { title: t ? `To ${byId(s.cases, t.caseId)?.ref ?? 'site'}` : 'Navigate', back: t ? `#/task/${id}` : '#/tasks' })}
   <main class="fx-main fx-nav">
     <div id="navMap" class="nav-map"></div>
-    <section class="fx-card nav-panel" id="navPanel"></section>
-    <p class="fx-fine">Road route from OpenStreetMap data, worked out on this phone. Not a traffic-aware route. Your position is shared with the command centre only while this screen is open.</p>
+    <div class="fx-g-sheet">
+      <section class="fx-card nav-panel" id="navPanel"></section>
+      <details class="fx-g-about"><summary>About this route</summary><p class="fx-fine">Road route from OpenStreetMap data, worked out on this phone. Not a traffic-aware route. Your position is shared with the command centre only while this screen is open.</p></details>
+    </div>
   </main>`;
 }
 
