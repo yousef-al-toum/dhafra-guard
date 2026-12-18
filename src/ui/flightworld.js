@@ -106,7 +106,7 @@ async function groundTexture(THREE, home) {
   return t;
 }
 
-export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME } = {}) {
+export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, home = FLIGHT_HOME, pip = null } = {}) {
   const [THREE, models] = await Promise.all([import('three'), import('./dronemodels.js')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -130,6 +130,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
   scene.add(sea);
   scene.add(tileLayer(THREE, home, 15, 9, 0.05, 1)); // about 10 km across
   scene.add(tileLayer(THREE, home, 17, 11, 0.1, 2)); // about 3 km across, 1 m per pixel
+  scene.add(tileLayer(THREE, home, 18, 9, 0.15, 3)); // about 1.2 km across, 0.55 m per pixel: the drone camera's close ground
   const credit = document.createElement('small');
   credit.className = 'fc-credit';
   credit.textContent = IMAGERY_CREDIT;
@@ -148,7 +149,10 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
 
   const drone = await models.loadDrone(THREE, type);
   drone.scale.setScalar(SCALE);
+  drone.traverse((o) => o.layers.set(1));
   scene.add(drone);
+  cam.layers.enable(1);
+  const droneCam = pip ? createDroneCam(THREE, renderer, scene, el, pip) : null;
 
   const MAX = 4000, pts = new Float32Array(MAX * 3);
   const trailGeo = new THREE.BufferGeometry();
@@ -198,14 +202,165 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, h
       cam.position.copy(camPos);
       cam.lookAt(x + Math.sin(yaw) * 14, y - 1.2 - sim.alt * 0.05, z - Math.cos(yaw) * 14); // the aircraft sits low in frame, the ground ahead fills the rest
       renderer.render(scene, cam);
+      droneCam?.render(sim, dt, x, sim.alt, z, yaw, tilt);
     },
     dispose() {
       gone = true;
+      droneCam?.dispose();
       ro.disconnect();
       renderer.dispose();
       renderer.domElement.remove();
       credit.remove();
     },
+  };
+}
+
+/** The aircraft's own camera: the same 3D scene seen from the gimbal under the aircraft, drawn
+ * into the camera inset's place on the WebGL canvas, then through a lens pass (wide-angle barrel,
+ * colour fringe, vignette, sensor grain, rounded frame). Gimbal stabilised, with a little residual
+ * shake that grows with speed. Thermal and NDVI are simulated looks. */
+function createDroneCam(THREE, renderer, scene, el, pip) {
+  const dcam = new THREE.PerspectiveCamera(64, 16 / 9, 0.05, 30000);
+  dcam.rotation.order = 'YXZ';
+  let rt = null;
+  const uni = {
+    tSrc: { value: null }, uTime: { value: 0 }, uK: { value: 0.22 }, uMode: { value: 0 }, uDim: { value: 0 },
+    uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 11 },
+    uCam: { value: new THREE.Vector2() }, uYaw: { value: 0 }, uHalf: { value: new THREE.Vector2(1, 1) }, uDetail: { value: 0 }, uJit: { value: new THREE.Vector2() }, uFlick: { value: 0 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: uni, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D tSrc; uniform float uTime, uK, uMode, uDim, uRadius, uYaw, uDetail, uFlick; uniform vec2 uSize, uCam, uHalf, uJit;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.07; a *= 0.5; } return v; }
+      vec2 barrel(vec2 uv, float k) {
+        vec2 p = uv - 0.5; p.x *= uSize.x / uSize.y;
+        float r2 = dot(p, p);
+        float rMax2 = 0.25 * (1.0 + pow(uSize.x / uSize.y, 2.0));
+        p *= (1.0 - k * r2) / (1.0 - k * rMax2);
+        p.x /= uSize.x / uSize.y;
+        return p + 0.5;
+      }
+      void main() {
+        // rounded frame, matching the inset's corners
+        vec2 px = vUv * uSize, q = abs(px - uSize * 0.5) - (uSize * 0.5 - uRadius);
+        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+        float a = 1.0 - smoothstep(-1.0, 0.5, d);
+        if (a <= 0.0) discard;
+        vec2 sv = (vUv - 0.5) * 0.97 + 0.5 + uJit;
+        vec2 bu = barrel(sv, uK);
+        vec3 c = vec3(texture2D(tSrc, barrel(sv, uK * 1.015)).r, texture2D(tSrc, bu).g, texture2D(tSrc, barrel(sv, uK * 0.985)).b);
+        // unsharp mask: crisper edges from soft imagery
+        vec2 o = 1.5 / uSize;
+        vec3 blur = (texture2D(tSrc, bu + vec2(o.x, 0.0)).rgb + texture2D(tSrc, bu - vec2(o.x, 0.0)).rgb + texture2D(tSrc, bu + vec2(0.0, o.y)).rgb + texture2D(tSrc, bu - vec2(0.0, o.y)).rgb) * 0.25;
+        c = clamp(c + (c - blur) * 0.9, 0.0, 1.0);
+        // close to the ground the imagery is coarser than the lens: add sand grain fixed to the ground
+        if (uDetail > 0.01) {
+          vec2 fwd = vec2(sin(uYaw), -cos(uYaw)), right = vec2(cos(uYaw), sin(uYaw));
+          vec2 gp = uCam + right * (bu.x - 0.5) * 2.0 * uHalf.x + fwd * (bu.y - 0.5) * 2.0 * uHalf.y;
+          float grain = fbm(gp * 6.0) * 0.6 + fbm(gp * 1.3 + 7.0) * 0.4;
+          float ripple = sin(gp.x * 2.1 + gp.y * 1.4 + fbm(gp * 0.7) * 5.0) * 0.5 + 0.5;
+          c *= 1.0 + ((grain - 0.5) * 0.32 + (ripple - 0.5) * 0.08) * uDetail;
+        }
+        float l = dot(c, vec3(0.299, 0.587, 0.114));
+        if (uMode > 1.5) { // NDVI look: greener ground reads green, bare ground red
+          float v = clamp((c.g - c.r) * 4.0 + 0.45, 0.0, 1.0);
+          c = mix(vec3(0.75, 0.15, 0.1), mix(vec3(0.95, 0.85, 0.25), vec3(0.1, 0.6, 0.2), smoothstep(0.4, 1.0, v)), smoothstep(0.0, 0.5, v));
+        } else if (uMode > 0.5) { // thermal look (ironbow) from brightness
+          float t = clamp(l * 1.25 - 0.1, 0.0, 1.0);
+          c = clamp(vec3(t * 1.8, t * t * 1.3, 0.55 * sin(t * 3.14159) + max(0.0, t - 0.8) * 3.0), 0.0, 1.0);
+        } else {
+          c = mix(vec3(l), c, 1.12); // a little more saturation, like a drone colour profile
+          c = (c - 0.5) * 1.07 + 0.5;
+        }
+        vec2 v2 = vUv - 0.5;
+        c *= 1.0 - smoothstep(0.4, 0.85, length(v2 * vec2(1.0, 0.8))) * 0.4; // lens vignette
+        // sensor noise: luminance grain, faint colour noise, stronger in the shadows; slight exposure flicker
+        vec2 np = floor(vUv * uSize / 1.5) + fract(uTime * 23.0) * 97.0;
+        float gn = hash(np) - 0.5;
+        vec3 cn = vec3(hash(np + 3.1), hash(np + 5.7), hash(np + 9.3)) - 0.5;
+        float shadow = 1.0 - dot(c, vec3(0.333));
+        c += gn * (0.06 + 0.05 * shadow) + cn * 0.025;
+        c *= 1.0 + uFlick;
+        c *= 1.0 - uDim;
+        gl_FragColor = vec4(c, a);
+      }`,
+  });
+  const quadScene = new THREE.Scene();
+  quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const fog = new THREE.Fog('#c9d8dc', 250, 5200);
+  let t = 0;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 1; // no shake for reduced motion
+  const shake = (f) => calm * ( Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.31 + 1.3) * 0.3 + Math.sin(t * f * 5.7 + 0.4) * 0.1);
+
+  return {
+    render(sim, dt, x, alt, z, yaw, tilt) {
+      if (!pip.isConnected || !pip.classList.contains('gl-cam')) return;
+      const er = el.getBoundingClientRect(), pr = pip.getBoundingClientRect();
+      const b = 2; // the inset's border
+      const w = Math.round(pr.width - 2 * b), h = Math.round(pr.height - 2 * b);
+      if (w < 20 || h < 20) return;
+      const left = pr.left - er.left + b, bottom = er.bottom - pr.bottom + b;
+      const dpr = renderer.getPixelRatio();
+      if (!rt || rt.width !== Math.round(w * dpr) || rt.height !== Math.round(h * dpr)) {
+        rt?.dispose();
+        rt = new THREE.WebGLRenderTarget(Math.round(w * dpr), Math.round(h * dpr));
+        rt.texture.colorSpace = THREE.SRGBColorSpace;
+      }
+      t += dt;
+      const flying = sim.phase !== 'ground';
+      // gimbal: stabilised, with residual jitter from wind and speed, and motor buzz on the pad
+      const amp = flying ? 0.004 + Math.min(0.006, sim.sp * 0.0006) : 0.0012; // radians; motor buzz on the pad
+      const zoom = Math.max(1, sim.zoom || 1) * (sim.cam === 'tele' ? 7 : 1);
+      const pitch = ((sim.gim ?? -90) * Math.PI) / 180;
+      dcam.position.set(x + shake(11) * amp * 2, Math.max(0.12, alt + 0.05), z + shake(9.3) * amp * 2);
+      dcam.rotation.set(pitch + tilt.pitch * 0.02 + shake(13.7) * amp, Math.PI - yaw + Math.PI + shake(10.1) * amp, -tilt.roll * 0.02 + shake(8.3) * amp * 0.6);
+      dcam.fov = (2 * Math.atan(Math.tan((64 * Math.PI) / 360) / zoom) * 180) / Math.PI;
+      dcam.aspect = w / h;
+      dcam.updateProjectionMatrix();
+      uni.uK.value = zoom > 1.5 ? 0.06 : 0.22; // the tele lens is nearly rectilinear
+      uni.uMode.value = sim.cam === 'ir' ? 1 : sim.cam === 'ndvi' ? 2 : 0;
+      uni.uDim.value = flying ? 0 : 0.18;
+      uni.uTime.value = t;
+      // the picture itself wobbles a little: slow drift plus fast gimbal micro-jitter
+      const jit = flying ? 0.0035 + Math.min(0.004, sim.sp * 0.0004) : 0.0012;
+      uni.uJit.value.set((shake(3.1) * 0.7 + shake(17.0) * 0.3) * jit, (shake(2.6) * 0.7 + shake(19.3) * 0.3) * jit);
+      uni.uFlick.value = (Math.sin(t * 7.3) * 0.5 + Math.sin(t * 13.1 + 2.0) * 0.5) * 0.012;
+      uni.uSize.value.set(w * dpr, h * dpr);
+      uni.uRadius.value = 10 * dpr;
+      // ground footprint for the sand grain; only meaningful when the camera looks nearly straight down
+      const above = Math.max(0.12, alt + 0.05);
+      const halfH = above * Math.tan((dcam.fov * Math.PI) / 360);
+      uni.uHalf.value.set(halfH * dcam.aspect, halfH);
+      uni.uCam.value.set(dcam.position.x, dcam.position.z);
+      uni.uYaw.value = yaw;
+      uni.uDetail.value = Math.max(0, Math.min(1, (45 - above) / 35)) * Math.max(0, Math.min(1, (-(sim.gim ?? -90) - 60) / 25));
+      // render the view, with a closer haze than the chase camera so distance reads as depth
+      const keepFog = scene.fog;
+      scene.fog = fog;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, dcam);
+      scene.fog = keepFog;
+      renderer.setRenderTarget(null);
+      uni.tSrc.value = rt.texture;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setScissorTest(true);
+      renderer.setViewport(left, bottom, w, h);
+      renderer.setScissor(left, bottom, w, h);
+      renderer.render(quadScene, quadCam);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, er.width, er.height);
+      renderer.autoClear = auto;
+    },
+    dispose() { rt?.dispose(); mat.dispose(); },
   };
 }
 

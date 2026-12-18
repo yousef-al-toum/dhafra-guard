@@ -68,7 +68,7 @@ export function viewFlight(s, user, uavId) {
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
           <div class="fc-side l"><small>ALT</small><b id="fcAlt">0.0</b><small>m</small></div>
           <div class="fc-side r"><small>SPD</small><b id="fcSpd">0.0</b><small>m/s</small></div>
-          <div class="fc-bottom"><span id="fcHdg">HDG 000°</span><span id="fcDist">Home 0 m</span><span id="fcGim">Gimbal −30°</span><span id="fcZoom">1.0x</span><span class="fc-rec" id="fcRec" hidden>● REC</span></div>
+          <div class="fc-bottom"><span id="fcHdg">HDG 000°</span><span id="fcDist">Home 0 m</span><span id="fcGim">Gimbal −90°</span><span id="fcZoom">1.0x</span><span class="fc-rec" id="fcRec" hidden>● REC</span></div>
           <div class="fc-cam" id="fcCamLbl">${CAMS[a.type]?.[0]?.[1] ?? 'Wide'}</div>
         </div>
       </section>
@@ -118,7 +118,7 @@ export function viewFlight(s, user, uavId) {
         </div>
         <div class="fc-card"><h3>Camera</h3>
           <div class="fc-row fc-seg">${(CAMS[a.type] ?? CAMS.mini4pro).map(([k, l], i) => html`<button class="btn sm ${i === 0 ? 'on' : ''}" data-cam="${k}" data-label="${l}">${l}</button>`)}</div>
-          <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-30" disabled></label>
+          <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
           <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' ? 4 : 8}" step="0.1" value="1" disabled></label>
           <div class="fc-row"><button class="btn sm" data-fc="photo" disabled>Photo</button><button class="btn sm" data-fc="record" disabled>Record</button></div>
         </div>
@@ -158,7 +158,7 @@ export function mountFlight() {
   const viewOnly = root.dataset.viewonly === '1';
   const vmax = Number(root.dataset.speed);
   const drain = 100 / (Number(root.dataset.flight) * 60); // % per second of flight
-  const sim = { phase: 'ground', auth: viewOnly ? 'none' : 'mirror', e: 0, n: 0, alt: 0, yaw: SPAWN[root.dataset.uav]?.yaw ?? 120, vs: 0, sp: 0, bat: Number(root.dataset.battery) || 90, t: 0, rec: false, gim: -30, zoom: 1, cam: 'wide', trail: [], target: null };
+  const sim = { phase: 'ground', auth: viewOnly ? 'none' : 'mirror', e: 0, n: 0, alt: 0, yaw: SPAWN[root.dataset.uav]?.yaw ?? 120, vs: 0, sp: 0, bat: Number(root.dataset.battery) || 90, t: 0, rec: false, gim: -90, zoom: 1, cam: 'wide', trail: [], target: null };
   const stick = { left: [0, 0], right: [0, 0] }; // [x, y], -1..1, y up positive
   const keys = new Set();
   const log = (msg) => {
@@ -298,7 +298,7 @@ export function mountFlight() {
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at }).then((w) => { if (stopped) w.dispose(); else world = w; }).catch((err) => {
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: LIMITS.fenceM, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip') }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
     if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';
@@ -383,7 +383,7 @@ export function mountFlight() {
     // view makes Chrome draw a stray box, so the video element itself stays invisible.
     pipT += dt;
     const v = $('#fcVideo');
-    const paint = pipT > 0.05;
+    const paint = pipT > 0.05 && !world; // with WebGL the 3D world films the inset itself
     if (paint) {
       pipT = 0;
       // Satellite imagery at the aircraft's position; the clip stays as the fallback until it loads.
