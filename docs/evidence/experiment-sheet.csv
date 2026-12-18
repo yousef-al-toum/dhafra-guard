@@ -1,0 +1,1 @@
+trial_id,pair_id,date,plot,layout,method,order_in_day,spotter,controller,cleaner,items_placed,items_found,items_missed,false_reports,t_first_report_min,t_all_reported_min,t_assigned_min,t_verified_clean_min,messages,system_actions,items_recovered,items_left_on_plot,weight_recovered_g,ai_boxes_kept,ai_boxes_rejected,boxes_drawn,notes

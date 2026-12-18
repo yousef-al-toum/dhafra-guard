@@ -72,3 +72,47 @@ On the field app's sign-in screen pick *Saeed, Field crew lead* (Crew A).
 
 ## After the session
 Fill in one row per tester in `docs/TEST_REPORT.md` the same day: role, how they joined, persona, tasks finished, time, what confused them, what they said, and what we changed or will change.
+
+## Round 2 (18 to 19 Dec)
+More testers, shorter sessions, timed tasks and the same five questions for everyone. Use the same set-up as above (`python scripts/serve.py`, **Reset** before each session). Each persona takes about 10 minutes plus 3 minutes for the survey. Record results in `docs/TEST_REPORT.md` under a new "Round 2" heading, and the scores in `docs/evidence/survey-round2.csv`.
+
+**Consent line (read it, note the answer):** *"This is a prototype with simulated data. We'll note what you do and say. We'll write down your first name or initials and your role on a private sheet; the public report shows your role only. May we quote what you say, without your name?"* Note: yes or no to taking part, yes or no to quotes. First names and initials stay on the private sheet, never in the repo. In the repo the tester is "Tester 3", "Tester 4" and so on.
+
+**What to time (all personas):** start the stopwatch when you hand over the device. Write down the time when each task is done, every place they stop for more than 10 seconds, and every wrong click. A task they cannot finish in 3 minutes counts as not finished; help them and move on.
+
+### Reviewer (desktop, 10 minutes)
+Sign in as *Khalid, Coastal reviewer*.
+1. Find a detection waiting for review and open it. *(time it)*
+2. Press **Run Smart Vision**. Keep the boxes on litter, reject the rest. Say why for one of each. *(time it)*
+3. Make a case and confirm the priority. *(time it)*
+4. Open **Smart Vision lab**, pick *Your own file* and try a photo from your phone or one we give you. Say whether you would trust what it marks.
+
+### Controller (desktop, 10 minutes)
+Sign in as *Mariam, Environment controller*.
+1. Find the case that needs a crew and assign one. Say why that crew. *(time it)*
+2. Open **Operations agent**. Find one step it proposes and decide: accept or not. Say why. *(time it)*
+3. Open the **Operations wall** and find the case you assigned. *(time it)*
+4. Tell us which case you would deal with next.
+
+### Crew lead (own phone, 10 minutes)
+Field app, sign in as *Saeed, Field crew lead*.
+1. Open your next task and accept it. *(time it)*
+2. Mark travelling and arrived. *(time it)*
+3. Add an after photo and the bags collected, and complete the task. *(time it)*
+4. Then, on the laptop, you verify and close the case while they watch the result arrive on their phone.
+
+### Public reporter (own phone, 10 minutes)
+Field app, sign in as *Visitor, Public reporter*.
+1. Report a bottle on the beach, with a photo. *(time it, from the home screen to the receipt)*
+2. Find your report and say what happens to it next. *(time it)*
+3. Report something else of your choice without help. *(time it)*
+
+### Post-task survey (all personas)
+Ask after the tasks, before you explain anything. Scale 1 to 5: 1 = strongly disagree, 5 = strongly agree.
+1. It was easy to finish the tasks.
+2. I understood what to do next at each step.
+3. I trust the AI suggestions enough to act on them after checking.
+4. I understood which parts are real and which are simulated.
+5. I would use this in my work (or, for a public reporter: I would report with this again).
+
+Open question: *What is the one thing you would change first?*
