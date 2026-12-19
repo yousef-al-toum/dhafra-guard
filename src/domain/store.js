@@ -842,6 +842,39 @@ const HANDLERS = {
   },
 
   /** Create a mission authorization draft (simulated lifecycle; see domain/missionauth.js). */
+  // Dhafra Intelligence task record: what was asked, the steps run, the outcome and who confirmed.
+  INTEL_TASK(s, a, { now, user }) {
+    const g = guard(user, 'ASSIST', s);
+    if (g) return g;
+    const t = a.task;
+    if (!t?.title || !['running', 'waiting', 'done', 'rejected', 'failed', 'undone'].includes(t.status)) return fail('VALIDATION', 'A task needs a title and a known status.');
+    s.intel ??= { tasks: [], hidden: {} };
+    s.intel.tasks ??= [];
+    let rec = t.id ? s.intel.tasks.find((x) => x.id === t.id) : null;
+    if (!rec) {
+      rec = { id: `itk_${String(s.intel.tasks.length + 1).padStart(4, '0')}`, createdAt: now, by: user.id, kind: t.kind ?? 'assist', title: String(t.title).slice(0, 200), steps: [], refs: [] };
+      s.intel.tasks.push(rec);
+    }
+    rec.status = t.status; rec.updatedAt = now;
+    if (t.steps) rec.steps = t.steps.slice(0, 20).map((x) => ({ label: String(x.label).slice(0, 160), status: x.status ?? 'done', at: x.at ?? now }));
+    if (t.refs) rec.refs = t.refs.slice(0, 10);
+    if (t.note) rec.note = String(t.note).slice(0, 500);
+    if (t.undo !== undefined) rec.undo = t.undo;
+    const event = logEvent(s, now, user.id, 'INTEL_TASK', rec.id, `Dhafra Intelligence: ${rec.title} (${rec.status}).`);
+    return { ok: true, event, data: { taskId: rec.id } };
+  },
+  // Dismiss (until = null) or snooze (until = ISO time) a note; show = true brings it back.
+  INTEL_HIDE(s, a, { now, user }) {
+    const g = guard(user, 'ASSIST', s);
+    if (g) return g;
+    if (!a.key) return fail('VALIDATION', 'Which note?');
+    s.intel ??= { tasks: [], hidden: {} };
+    s.intel.hidden ??= {};
+    if (a.show) delete s.intel.hidden[a.key];
+    else s.intel.hidden[a.key] = { at: now, by: user.id, until: a.until ?? null };
+    const event = logEvent(s, now, user.id, 'INTEL_HIDE', a.key, a.show ? 'Dhafra Intelligence note restored.' : a.until ? 'Dhafra Intelligence note snoozed.' : 'Dhafra Intelligence note dismissed.');
+    return { ok: true, event };
+  },
   AUTH_CREATE(s, a, { now, user }) {
     const g = guard(user, 'PLAN_MISSION', s);
     if (g) return g;

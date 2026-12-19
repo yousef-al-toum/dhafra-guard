@@ -31,6 +31,7 @@ export const REGISTRY = {
     { id: 'plt_01', name: 'Pilot A (scenario)', licence: 'SIM-RPL-0142', validTo: '2027-09-30T20:00:00Z' },
     { id: 'plt_02', name: 'Pilot B (scenario)', licence: 'SIM-RPL-0177', validTo: '2027-03-31T20:00:00Z' },
     { id: 'plt_03', name: 'Trainee C (scenario)', licence: null, validTo: null },
+    { id: 'plt_04', name: 'Pilot D (scenario)', licence: 'SIM-RPL-0098', validTo: '2026-12-01T20:00:00Z' },
   ],
   aircraft: {
     'UAV-01': { model: 'DJI Mavic 3E', registration: 'SIM-REG-UAV-01', remoteId: 'SIM-RID-1581F5', rid: 'broadcasting', enduranceMin: 40, maxWindKmh: 43 },
@@ -195,7 +196,8 @@ export function screen(plan, { now, others = [], weather = WEATHER, zones = ZONE
     ? check('operator', 'Credentials', 'Operator authorization', 'pass', `${op.ref}, valid to ${gstDate(op.validTo)} (simulated record)`)
     : check('operator', 'Credentials', 'Operator authorization', 'fail', 'No valid operator authorization on file.', 'Record the operator authorization (UOA).'));
   if (!pilot) out.push(check('pilot', 'Credentials', 'Pilot licence', 'fail', 'No pilot assigned.', 'Assign a licensed pilot.'));
-  else if (!pilot.licence || Date.parse(pilot.validTo ?? 0) < Date.parse(end)) out.push(check('pilot', 'Credentials', 'Pilot licence', 'fail', `${pilot.name} has no valid remote pilot licence on file.`, 'Assign a licensed pilot.'));
+  else if (!pilot.licence) out.push(check('pilot', 'Credentials', 'Pilot licence', 'fail', `${pilot.name} has no remote pilot licence on file.`, 'Assign a licensed pilot.'))
+  else if (Date.parse(pilot.validTo ?? 0) < Date.parse(end)) out.push(check('pilot', 'Credentials', 'Pilot licence', 'fail', `${pilot.name}'s licence ${pilot.licence} expired on ${gstDate(pilot.validTo)}.`, 'Assign a pilot with a current licence.'));
   else out.push(check('pilot', 'Credentials', 'Pilot licence', 'pass', `${pilot.name}, ${pilot.licence}`));
   out.push(ac?.registration
     ? check('registration', 'Aircraft', 'Aircraft registration', 'pass', `${plan.uav} · ${ac.model} · ${ac.registration}`)

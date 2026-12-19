@@ -21,11 +21,15 @@ export const CAPABILITIES = {
   REOPEN_CASE: ['COASTAL_REVIEWER', 'ENVIRONMENT_CONTROLLER'],
   RETURN_TO_FIELD: ['COASTAL_REVIEWER', 'ENVIRONMENT_CONTROLLER'],
   HOLD_CASE: ['ENVIRONMENT_CONTROLLER'],
+  // Dhafra Intelligence: keep task records and hide or snooze its notes. Drafting only; record changes use their own capability.
+  ASSIST: ['COASTAL_REVIEWER', 'ENVIRONMENT_CONTROLLER', 'DOMAIN_SPECIALIST', 'FIELD_CREW_LEAD', 'GIS_DATA_ADMIN'],
 };
 
 /** Which capability each audit entry type needs. The local server (scripts/auth.py)
  * reads this table to check that every new audit entry fits its author's role. */
 export const EVENT_CAPABILITY = {
+  INTEL_TASK: 'ASSIST',
+  INTEL_HIDE: 'ASSIST',
   OBSERVATION_CREATED: 'CREATE_OBSERVATION',
   MODEL_PROPOSALS: 'CREATE_OBSERVATION',
   ANNOTATION_ADDED: 'REVIEW_DETECTION',
