@@ -86,3 +86,10 @@ AI image generator, 16:9, 1376x768, credit-free relax mode.
 - oryx and dugong: body segmentation by colour against the background, saved as boxes with no score.
 
 These are uncalibrated demonstrations of what the drone layer shows. Counts and outlines always go to a person.
+
+## Thermal (19 Dec)
+- **Satellite land-surface temperature:** live tiles from NASA Global Imagery Browse Services (GIBS), loaded in the browser at view time and not stored in this repository. Layers `VIIRS_NOAA20_Land_Surface_Temp_Day` (750 m, daily, the previous day's pass) and `MODIS_Aqua_L3_Land_Surface_Temp_8Day_Day` (1 km, 8-day composite, 1 Dec 2026). Native zoom stops at level 7, so closer views stretch each pixel. Legend: GIBS `MODIS_Land_Surface_Temp_H`. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). Data: NASA LP DAAC and LANCE. NASA open data policy.
+- **Drone thermal view:** generated in the browser by our shader from the RGB satellite basemap and placed heat sources. It models a 640 × 512 class sensor at dawn. It is not footage and not measured temperature; every reading in the app says *simulated*. Captures sent for review are stored with source mode *synthetic*.
+- **No real drone thermal footage** of Al Dhafra with an open licence was found, so none is used.
+- **Aircraft figures** are from DJI's public specification pages (Mavic 3 Enterprise series, Mini 3), checked 19 Dec 2026.
+

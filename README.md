@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-120%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-123%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -49,9 +49,9 @@ We do not build aircraft. The proposed pilot flies commercially available DJI dr
 
 | Aircraft (proposed pilot) | Job | How Dhafra Guard would connect | Limits |
 |---|---|---|---|
-| 1 × DJI Mavic 3 Enterprise | Mapping, re-checks, RTK positioning | DJI Pilot 2; DJI Cloud API for telemetry and media | Cloud API support to confirm for the model and firmware |
-| 1 × DJI Mavic 3 Thermal | Thermal wildlife counts, dawn and dusk checks | As the Mavic 3E | As above |
-| 5 to 10 × DJI Mini 3 | Routine RGB patrol | A phone app built on DJI Mobile SDK V5 | No Cloud API or dock: no remote fleet control. Each flight needs a pilot with the phone app. Suitability and authorization to confirm |
+| 1 × DJI Mavic 3 Enterprise (**Survey**) | Mapping, re-checks, RTK positioning | DJI Pilot 2; DJI Cloud API for telemetry and media | Cloud API support to confirm for the model and firmware |
+| 1 × DJI Mavic 3T (**Thermal**) | Thermal wildlife counts, dawn and dusk checks. 640 × 512 thermal, 12 μm, 30 Hz; spot and area temperature, -20 to 150 °C (High Gain), ±2 °C or ±2% (DJI specifications) | As the Mavic 3E | As above |
+| 5 to 10 × DJI Mini 3 (**Scout**) | Routine RGB patrol | A phone app built on DJI Mobile SDK V5 | No Cloud API or dock: no remote fleet control. Each flight needs a pilot with the phone app. Suitability and authorization to confirm |
 
 None of these links runs in the demo: the flight console is a simulator and no commands reach an aircraft. Costs are in [the feasibility study](docs/FEASIBILITY.md) (Revision 2).
 
@@ -176,6 +176,15 @@ Click any screenshot to open that page in the live demo.
 <p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-03/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over detailed satellite imagery and 3D buildings of Al Mirfa, street minimap, camera view inset, simulated remote controller below" width="880"></a></p>
 
 The flight console opens with control granted. Before take-off, the **mission readiness** card checks the plan against a simulated permission (window, altitude ceiling, area, aircraft registration and camera clearance) and asks a mock UTM provider for clearance. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with the aircraft's own geofence and height limit, and automatic return home on low battery. Press **Patrol demo** for a 90-second patrol: clearance, take-off, beach strip, zoom, detection, return home. **It is a simulation: no commands reach an aircraft.**
+
+## Thermal: drone and satellite
+Two separate layers. Neither is presented as something it is not.
+
+**Mavic 3T thermal console (simulated).** Open [the flight console for UAV-06](https://abood.media/tatweer/demo/index.html?as=controller#/fleet/UAV-06/control), press **Patrol demo** or **Take off**, then switch the camera between **Visual, Thermal and Fusion**. You get White Hot, Black Hot, Ironbow and Rainbow palettes, fusion opacity, a split view, automatic gain with a temperature scale, a centre spot reading, a click-to-inspect spot reading and a "mark above 45 °C" isotherm. Warm bodies (the pilot and vehicle at launch, a cormorant roost, people, warm engines, small fires) are placed along the approved route. **Photo** then **Send for specialist review** files a staff-only *thermal anomaly* observation, marked synthetic. The image is a model, not a measurement: a 640 × 512 class sensor (the Mavic 3T's thermal resolution) over a simulated dawn scene, with each surface given a plausible temperature. Every reading is labelled *simulated*.
+
+**Satellite surface temperature (real).** On the [Map](https://abood.media/tatweer/demo/index.html?as=controller#/map), *Surface temperature (satellite)* adds live NASA GIBS tiles: VIIRS on NOAA-20 daily (750 m) or the MODIS Aqua 8-day composite (1 km). Each pixel is about 1 km, so it shows regional heat patterns (sabkha, desert, built-up land, coast), not individual objects. Gaps are cloud or missing passes. Imagery: NASA GIBS, NASA EOSDIS. Data: NASA LP DAAC / LANCE.
+
+**What thermal is good for here:** wildlife and roost counts at dawn or dusk, people or vehicles in protected areas at night, hot spots and small fires, and warm engines at the shore. **What it cannot reliably do on its own:** confirm an oil sheen, judge water quality, or find submerged animals (water hides body heat). Those stay with RGB review, sampling and specialists.
 
 ## UAE Regulatory Alignment & Government UTM Integration Roadmap
 
@@ -347,7 +356,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 120 tests: workflow rules, permissions, mission authorization, routing, escalation, the assistant, cost model
+node --test                                          # 123 tests: workflow rules, permissions, thermal, mission authorization, routing, escalation, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).

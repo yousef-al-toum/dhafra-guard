@@ -96,6 +96,15 @@ flowchart LR
 | `zones`, `crews`, `users`, `fleet` | The scenario: places, teams, people, aircraft and batteries | ids |
 | `activity` | Append-only log: time, actor, action, summary | every entity |
 
+## 3b. Thermal: drone and satellite
+Two separate layers. Neither is presented as something it is not.
+
+**Mavic 3T thermal console (simulated).** Open [the flight console for UAV-06](https://abood.media/tatweer/demo/index.html?as=controller#/fleet/UAV-06/control), press **Patrol demo** or **Take off**, then switch the camera between **Visual, Thermal and Fusion**. You get White Hot, Black Hot, Ironbow and Rainbow palettes, fusion opacity, a split view, automatic gain with a temperature scale, a centre spot reading, a click-to-inspect spot reading and a "mark above 45 °C" isotherm. Warm bodies (the pilot and vehicle at launch, a cormorant roost, people, warm engines, small fires) are placed along the approved route. **Photo** then **Send for specialist review** files a staff-only *thermal anomaly* observation, marked synthetic. The image is a model, not a measurement: a 640 × 512 class sensor (the Mavic 3T's thermal resolution) over a simulated dawn scene, with each surface given a plausible temperature. Every reading is labelled *simulated*.
+
+**Satellite surface temperature (real).** On the [Map](https://abood.media/tatweer/demo/index.html?as=controller#/map), *Surface temperature (satellite)* adds live NASA GIBS tiles: VIIRS on NOAA-20 daily (750 m) or the MODIS Aqua 8-day composite (1 km). Each pixel is about 1 km, so it shows regional heat patterns (sabkha, desert, built-up land, coast), not individual objects. Gaps are cloud or missing passes. Imagery: NASA GIBS, NASA EOSDIS. Data: NASA LP DAAC / LANCE.
+
+**What thermal is good for here:** wildlife and roost counts at dawn or dusk, people or vehicles in protected areas at night, hot spots and small fires, and warm engines at the shore. **What it cannot reliably do on its own:** confirm an oil sheen, judge water quality, or find submerged animals (water hides body heat). Those stay with RGB review, sampling and specialists.
+
 ## 4. What is new, and where to see it
 We do not build aircraft; the original work is in the software. The parts on their own are not new. What is new is one workflow that runs from detection to verified clean-up for one coastline, with the rules below in our own code. More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
@@ -109,6 +118,7 @@ We do not build aircraft; the original work is in the software. The parts on the
 | Crew escalation: a blocker from the phone, an answer from the supervisor | Field app, *Report a problem* | `TASK_BLOCKED`, `TASK_UNBLOCK` in [`store.js`](src/domain/store.js) |
 | Dhafra Intelligence: drafts missions from plain words, picks aircraft by capability, finds blockers and proposes fixes. Every record change waits for a person; it cannot submit, authorize or fly | [Mission planning](https://abood.media/tatweer/demo/index.html?as=controller#/plan) | [`intel.js`](src/domain/intel.js) |
 | Mission authorization lifecycle with 14 preflight checks and a launch gate | [Mission planning](https://abood.media/tatweer/demo/index.html?as=controller#/plan) | [`missionauth.js`](src/domain/missionauth.js) |
+| Fleet roles: Scout (Mini 3) for routine patrol, Survey (Mavic 3E), Thermal (Mavic 3T); the agent picks Scout first and says why | [Fleet](https://abood.media/tatweer/demo/index.html?as=controller#/fleet) | `scoutFirst` in [`agent.js`](src/domain/agent.js) |
 | Aircraft and battery health decide which drone may fly | [Fleet](https://abood.media/tatweer/demo/index.html?as=controller#/fleet) | [`fleet.js`](src/domain/fleet.js) |
 | Wildlife locations kept at zone level | [Wildlife](https://abood.media/tatweer/demo/index.html?as=controller#/wildlife) | [`wildlife.js`](src/ui/wildlife.js) |
 | The same loop runs with no drones at all, from phone reports | [Field app report](https://abood.media/tatweer/demo/field.html#/report) | [`store.js`](src/domain/store.js) |
@@ -128,7 +138,7 @@ python scripts/serve.py            # then open http://localhost:8080
 
 **Tests.**
 ```bash
-node --test                                           # 120 tests
+node --test                                           # 123 tests
 python -m unittest discover -s tests -p "test_*.py"   # 11 tests
 ```
 They cover the workflow rules, role permissions, mission authorization, routing and escalation, the assistant's policy limits, the benchmark and both cost models.
@@ -183,6 +193,8 @@ GCAA and EAD permission fees and real supplier quotes are kept as **missing**, n
 | Field app on phones, offline, shared state | Implemented | Used by testers on their own phones |
 | Dhafra Intelligence assistant | Implemented | Rules, no language model; human approval for every record change |
 | Maps, satellite imagery, weather | Live | OpenStreetMap, Sentinel-2, Esri imagery, a public weather service |
+| Satellite land-surface temperature | Live | NASA GIBS (VIIRS, MODIS), about 1 km per pixel |
+| Drone thermal view and readings | Simulated | A Mavic 3T class sensor model over a simulated scene; not measured temperature |
 | Tester sessions and feedback | Recorded | 12 people, anonymous |
 | Drone flights, telemetry, footage | Simulated | No aircraft is controlled; footage is AI-generated |
 | Flight authorization decisions | Simulated | A labelled mock provider; manual handoff to drones.gov.ae is the real route |
