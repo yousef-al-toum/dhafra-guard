@@ -8,6 +8,7 @@ import { can } from './permissions.js';
 import { healthOf } from './fleet.js';
 import { AIRCRAFT_TYPES } from './aircraft.js';
 import { dueStatus } from './attention.js';
+import { REGISTRY } from './missionauth.js';
 
 /** The agents and what each watches. */
 export const AGENTS = [
@@ -156,9 +157,11 @@ export function survey(s, nowMs = Date.now()) {
   }
   // Fleet: keep every zone surveyed at least daily, starting where work is open, with the healthiest ready drone.
   const DAY = 24 * 3600 * 1000;
+  // Only aircraft that could pass preflight screening: registered and broadcasting Remote ID.
+  const flyable = (id) => { const r = REGISTRY.aircraft?.[id]; return !r || (!!r.registration && r.rid === 'broadcasting'); };
   const fit = (s.fleet?.aircraft ?? [])
     .map((a) => ({ a, h: healthOf(s.fleet, a) }))
-    .filter(({ a, h }) => a.status === 'READY' && h.state !== 'grounded' && h.hoursToService > 1 && h.batteryMin >= 70)
+    .filter(({ a, h }) => a.status === 'READY' && h.state !== 'grounded' && h.hoursToService > 1 && h.batteryMin >= 70 && flyable(a.id))
     .sort((x, y) => (x.h.state === 'ok' ? 0 : 1) - (y.h.state === 'ok' ? 0 : 1) || y.h.batteryMin - x.h.batteryMin);
   const planned = new Set((s.missions ?? []).filter((m) => m.status === 'APPROVED').map((m) => `${m.target.kind}:${m.target.id}`));
   const last = (zid) => Math.max(0, ...(s.missions ?? []).filter((m) => m.target.kind === 'zone' && m.target.id === zid && m.completedAt).map((m) => Date.parse(m.completedAt)));

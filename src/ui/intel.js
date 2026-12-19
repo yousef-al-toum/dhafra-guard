@@ -55,8 +55,9 @@ export function intelButton(s) {
 /** One quiet line at the top of the page: the brief on the overview, the top suggestion elsewhere. */
 export function mountInline(view) {
   const main = document.getElementById('main');
-  if (!main || ['twin', 'agent'].includes(view) || (view === 'fleet' && route().sub === 'control')) return;
-  main.querySelector('.di-inline')?.remove();
+  main?.querySelector('.di-inline')?.remove();
+  // Only on working pages where a suggestion is about what is on screen; nowhere else.
+  if (!main || !['fleet', 'observations', 'cases', 'plan', 'wildlife', 'crews'].includes(view) || (view === 'fleet' && route().sub === 'control')) return;
   const s = getState();
   if (!mayAssist(s)) return;
   let inner = '';
@@ -64,7 +65,9 @@ export function mountInline(view) {
     const b = brief(s, { now: nowIso() });
     inner = `<span class="di-in-k">${ICON.mark}Today</span><span class="di-in-t">${b.lines.map((l) => `<a href="${l.href}" class="di-in-x ${l.tone ?? ''}"><b>${l.n}</b> ${esc(l.text)}</a>`).join('<i>·</i>')}</span><button type="button" class="di-in-b" data-di="open">Ask</button>`;
   } else {
-    const top = pageInsights(s, view).find((x) => x.mode !== 'monitor') ?? pageInsights(s, view)[0];
+    const own = { fleet: ['fleet:'], plan: ['auth:'], observations: ['incident:', 'dup:'], cases: ['assign:', 'escalate:', 'closure:'], crews: ['assign:'], wildlife: ['auth:sensor'] }[view] ?? [];
+    const mine = pageInsights(s, view).filter((x) => own.some((k) => x.key.startsWith(k)));
+    const top = mine.find((x) => x.mode !== 'monitor') ?? mine[0];
     if (!top) return;
     inner = `<span class="di-in-k">${ICON.mark}${MODES[top.mode].label}</span><span class="di-in-t"><b>${esc(top.title)}</b> <span class="muted">${esc(top.detail)}</span></span><button type="button" class="di-in-b" data-di="open" data-key="${esc(top.key)}">Review</button><button type="button" class="di-in-z" data-di="hide" data-key="${esc(top.key)}" aria-label="Dismiss" title="Dismiss">${ICON.x}</button>`;
   }

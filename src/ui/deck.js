@@ -116,7 +116,7 @@ function queueItems(s) {
 function noteFor(q) {
   if (q.k?.status === 'CLOSED') return `Closed as ${q.k.ref}. Kept for the record.`;
   if (q.k) return `${q.k.ref} is open (${q.k.status.replace(/_/g, ' ').toLowerCase()}). ${q.dets.length} region${q.dets.length === 1 ? '' : 's'} on the capture.`;
-  if (q.pending) return `${q.pending} of ${q.dets.length} marked region${q.dets.length === 1 ? '' : 's'} need${q.pending === 1 ? 's' : ''} a person to check: the AI was unsure.`;
+  if (q.pending) return `${q.pending} of ${q.dets.length} marked region${q.dets.length === 1 ? '' : 's'} need${q.pending === 1 ? 's' : ''} a person to check.`;
   return `${q.dets.length} region${q.dets.length === 1 ? '' : 's'} reviewed. Ready to open a case.`;
 }
 
@@ -149,7 +149,7 @@ export function viewDeck(s, feeds) {
       <div class="dk-qh"><b>${raw(ic('bell'))} Alerts</b><span>${items.length}</span></div>
       <div class="dk-tabs" role="tablist">${[['all', 'All', items.length], ['review', 'To check', count('review')], ['case', 'In a case', count('case')], ['closed', 'Closed', count('closed')]].map(([k, l, n]) => html`<button role="tab" data-dk-filter="${k}" aria-selected="${deck.filter === k}">${l} <i>${n}</i></button>`)}</div>
       <div class="dk-cards">${shown.map((q) => html`<article class="dk-card ${q.tone} ${deck.focus === q.o.id ? 'on' : ''}" data-dk-focus="${q.o.id}">
-        <div class="dk-card-top">${asset(q.o)?.src ? html`<img src="${asset(q.o).src}" alt="" loading="lazy">` : ''}<div><b>${q.o.title}</b><span class="dk-flag ${q.tone}">${q.k ? q.k.ref : q.pending ? 'AI unsure' : 'Reviewed'}</span><small>${fmtAgo(q.o.ingestedAt)} · ${q.o.id}</small></div></div>
+        <div class="dk-card-top">${asset(q.o)?.src ? html`<img src="${asset(q.o).src}" alt="" loading="lazy">` : ''}<div><b>${q.o.title}</b>${q.k ? html`<span class="dk-flag ${q.tone}">${q.k.ref}</span>` : ''}<small>${fmtAgo(q.o.ingestedAt)}</small></div></div>
         <dl><dt>${raw(ic('pin', 13))} Location</dt><dd>${byId(s.zones, q.o.zoneId)?.name ?? 'Al Mirfa coast'}</dd><dt>${raw(ic('tag', 13))} Cause</dt><dd>${causeOf(s, q.o)}</dd></dl>
         <p class="dk-note">${raw(ic('spark', 13))}<span>${noteFor(q)}</span></p>
         <div class="dk-card-act">${q.k ? html`<a class="btn sm" href="#/cases/${q.k.id}">Open ${q.k.ref}</a>` : html`<a class="btn sm primary" href="#/observations/${q.o.id}">Review capture</a>`}<button class="btn sm ghost" data-dk-focus="${q.o.id}" data-dk-zoom="1">Show on map</button></div>

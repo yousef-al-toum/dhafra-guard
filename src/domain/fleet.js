@@ -1,4 +1,4 @@
-// Drone fleet health: readiness from service hours, open issues, battery health and firmware.
+// Drone fleet health: readiness from service hours, open issues and battery health.
 
 export const STATUS_LABEL = { READY: 'Ready', IN_FLIGHT: 'In flight', CHARGING: 'Charging', MAINTENANCE: 'In maintenance', GROUNDED: 'Grounded' };
 
@@ -17,7 +17,6 @@ export function healthOf(fleet, a) {
   if (state !== 'grounded') {
     if (hoursToService <= 10) { state = 'caution'; reasons.push(`Service due in ${hoursToService} flight hours.`); }
     if (packs.some((b) => b.health < 80)) { state = 'caution'; reasons.push(`${packs.filter((b) => b.health < 80).length} battery pack(s) below 80% health.`); }
-    if (a.firmware !== fleet.latestFirmware) { state = 'caution'; reasons.push(`Firmware ${a.firmware}; ${fleet.latestFirmware} available.`); }
     if (a.issues.length) { state = 'caution'; reasons.push(a.issues[0].text); }
   }
   return { state, reasons, hoursToService, batteryMin, packs };

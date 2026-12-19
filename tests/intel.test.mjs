@@ -111,7 +111,7 @@ test('task records are audited; a public reporter cannot use the assistant', () 
   const id = r.data.taskId;
   s = go(s, { type: 'INTEL_TASK', task: { id, title: 'Draft a mission', status: 'done' } }).state;
   assert.equal(s.intel.tasks.find((t) => t.id === id).status, 'done');
-  assert.equal(s.activity.filter((e) => e.type === 'INTEL_TASK').length, 2);
+  assert.equal(s.activity.filter((e) => e.type === 'INTEL_TASK').length, 1); // only the settled outcome is audited
   const pub = fresh('usr_public');
   assert.equal(dispatch(pub, { type: 'INTEL_TASK', task: { title: 'x', status: 'done' } }, { now: NOW }).ok, false);
 });

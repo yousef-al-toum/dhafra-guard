@@ -462,7 +462,7 @@ test('fleet health: grounded drones cannot take missions until repaired and retu
   let s = as(fresh(), 'usr_controller');
   const f = s.fleet;
   assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-08')).state, 'grounded');
-  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-02')).state, 'caution'); // old firmware, worn pack
+  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-02')).state, 'caution'); // worn pack
   let r = dispatch(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-08', target: 'zone:zn_mirfa_public_beach' }, { now: at() });
   assert.equal(r.code, 'GROUNDED');
   r = dispatch(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-08', kind: 'return' }, { now: at() });

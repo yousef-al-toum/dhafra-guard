@@ -1525,7 +1525,6 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .ag-card-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ag-card h3 { margin: 8px 0 6px; font-size: 16px; font-weight: 600; }
 .ag-agent { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--dg-navy-700); }
-.ag-risk { text-transform: capitalize; }
 .ag-risk.ok, .ag-o.ok { background: var(--dg-ok-bg); color: var(--dg-ok); }
 .ag-risk.warn, .ag-o.warn { background: var(--dg-warn-bg); color: var(--dg-warn); }
 .ag-risk.bad, .ag-o.bad { background: var(--dg-crit-bg); color: var(--dg-crit); }

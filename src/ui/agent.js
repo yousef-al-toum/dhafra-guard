@@ -192,7 +192,7 @@ function proposalCard(p) {
   const risk = POLICY_TYPES[p.type]?.risk ?? 'medium';
   const choose = p.options.length > 1;
   return html`<article class="ag-card">
-    <div class="ag-card-h"><span class="ag-agent">${AGENTS.find((a) => a.id === p.agent)?.name}</span><span class="chip ag-risk ${RISK_TONE[risk]}">${risk} risk</span>${p.mode === 'blocked' ? html`<span class="chip ag-risk bad">Needs another role</span>` : ''}</div>
+    <div class="ag-card-h"><span class="ag-agent">${AGENTS.find((a) => a.id === p.agent)?.name}</span><span class="chip ag-risk ${RISK_TONE[risk]}">${risk[0].toUpperCase() + risk.slice(1)} risk</span>${p.mode === 'blocked' ? html`<span class="chip ag-risk bad">Needs another role</span>` : ''}</div>
     <h3>${p.title}</h3>
     <ul class="ag-ev">${p.evidence.map((e) => html`<li>${e}</li>`)}</ul>
     ${choose ? html`<div class="ag-opts" role="radiogroup" aria-label="Options">${p.options.map((o, i) => html`<label class="ag-opt"><input type="radio" name="opt-${p.id}" value="${o.id}" ${raw(i === 0 ? 'checked' : '')}><span><b>${o.label}</b>${o.recommended ? html`<em>Recommended</em>` : ''}<small>${o.detail ?? ''}</small></span></label>`)}</div>` : ''}

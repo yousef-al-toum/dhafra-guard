@@ -860,7 +860,9 @@ const HANDLERS = {
     if (t.refs) rec.refs = t.refs.slice(0, 10);
     if (t.note) rec.note = String(t.note).slice(0, 500);
     if (t.undo !== undefined) rec.undo = t.undo;
-    const event = logEvent(s, now, user.id, 'INTEL_TASK', rec.id, `Dhafra Intelligence: ${rec.title} (${rec.status}).`);
+    // Only settled outcomes are audited; drafts in progress and drafts closed without saving are not record changes.
+    const settled = ['done', 'failed', 'undone'].includes(rec.status) || (rec.status === 'rejected' && rec.note !== 'Closed without saving.');
+    const event = settled ? logEvent(s, now, user.id, 'INTEL_TASK', rec.id, `Dhafra Intelligence: ${rec.title} (${({ done: 'done', failed: 'failed', undone: 'undone', rejected: 'rejected' })[rec.status]}).`) : null;
     return { ok: true, event, data: { taskId: rec.id } };
   },
   // Dismiss (until = null) or snooze (until = ISO time) a note; show = true brings it back.

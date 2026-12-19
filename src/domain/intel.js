@@ -263,7 +263,7 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
   let plan = null, checks = [];
   if (pick && path) {
     plan = newPlan({ uav: pick.id, now, pilotId: pilot?.id ?? 'plt_01', maxAltM: altM });
-    Object.assign(plan, { title: `${purpose.split(':')[0].replace(' (thermal)', '')}, ${place.name}`, purpose, objective: text || plan.objective, path, launch, startUtc, durationMin });
+    Object.assign(plan, { title: `${purpose.split(':')[0].replace(' (thermal)', '')}, ${place.name}`, purpose, objective: `${purpose}, ${place.name}.`, path, launch, startUtc, durationMin });
     if (want === 'thermal') plan.camera = { ...plan.camera, kind: 'Thermal and RGB, wildlife at distance', privacy: 'No hovering over animals; sighting locations kept at protected-area level' };
     steps.push({ label: 'Checking known constraints', done: true });
     checks = screen(plan, { now, others: (s.authorizations ?? []).filter((r) => ['APPROVED', 'ACTIVE'].includes(effectiveStatus(r, now))).map((r) => r.plan) });

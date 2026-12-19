@@ -52,12 +52,12 @@ export function viewWildlife(s, id, user) {
     </section>
     <div class="review">
       <div class="card queue"><div class="filters"><b>Sightings</b><span class="muted small" style="margin-left:auto">${s.sightings.filter((x) => x.status === 'NEW').length} to review</span></div>
-        ${list.map((x) => { const a = byId(s.assets, x.evidenceAssetId); return html`<a class="queue-item" href="#/wildlife/${x.id}" aria-current="${x.id === sg?.id}">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}<span><div class="t">${x.title}</div><div class="m"><span class="mono">${x.id}</span>${statusChip(x.status === 'NEW' ? 'NEW' : x.status === 'REJECTED' ? 'REJECTED' : 'CLOSED', SIGHTING_LABEL[x.status])}<span>${byId(s.protectedAreas, x.areaId)?.name ?? ''}</span></div></span></a>`; })}</div>
+        ${list.map((x) => { const a = byId(s.assets, x.evidenceAssetId); return html`<a class="queue-item" href="#/wildlife/${x.id}" aria-current="${x.id === sg?.id}">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}<span><div class="t">${x.title}</div><div class="m">${statusChip(x.status === 'NEW' ? 'NEW' : x.status === 'REJECTED' ? 'REJECTED' : 'CLOSED', SIGHTING_LABEL[x.status])}<span>${byId(s.protectedAreas, x.areaId)?.name ?? ''}</span></div></span></a>`; })}</div>
       ${sg ? html`<div class="stack">
-        <div class="card"><div class="card-h"><h2>${sg.title}</h2><span class="meta mono">${sg.id}</span></div><div class="card-b" style="padding:10px">${sightingViewer(s, sg)}</div></div>
+        <div class="card"><div class="card-h"><h2>${sg.title}</h2></div><div class="card-b" style="padding:10px">${sightingViewer(s, sg)}</div></div>
         <div class="card"><div class="card-h"><h3>Where and how</h3></div><div class="card-b"><dl class="kv">
           <dt>Area</dt><dd><b>${area?.name}</b> <span class="muted small">· ${area?.region}</span><div class="note small" style="margin-top:6px">Exact location restricted. Region level only, to protect wildlife.</div></dd>
-          <dt>Survey</dt><dd>${mission ? html`<a href="#/aerial">${mission.ref}</a> · ${mission.title} · ${mission.uav}${mission.permit ? html` · permit ${mission.permit.ref}` : ''}` : 'Unknown'}</dd>
+          <dt>Survey</dt><dd>${mission ? html`<a href="#/aerial">${mission.ref}</a> · ${mission.title} · ${mission.uav}${mission.permit ? html` · ${mission.permit.ref}` : ''}` : 'Unknown'}</dd>
           <dt>Seen</dt><dd>${fmtTime(sg.eventTime)}</dd>
           <dt>Candidates</dt><dd>${sg.candidates.map((c) => html`<div>${byId(s.species, c.speciesId)?.common ?? humanise(c.label)} · ${c.count} counted on this frame</div>`)}</dd>
           <dt>Notes</dt><dd>${sg.notes}</dd>
