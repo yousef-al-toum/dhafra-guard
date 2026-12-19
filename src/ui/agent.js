@@ -239,33 +239,64 @@ function panelBody(id, plan, A) {
   return html`${list(s.items.filter((p) => !cfg.aside[p.id]))}${s.notes.length ? html`<div class="ag-notes">${s.notes.map((x) => html`<a class="ag-note ${x.tone}" href="${x.href}"><b>${x.title}</b><small>${x.evidence.join(' ')}</small></a>`)}</div>` : ''}`;
 }
 
+// Inbox layout: one line per item, the reason in plain words, one primary action. Detail folds away.
+const short = (t, n = 110) => { const x = String(t ?? '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1).replace(/[ ,.;:]+\S*$/, '')}…` : x; };
+function inboxRow(p) {
+  const agent = AGENTS.find((a) => a.id === p.agent)?.name ?? 'Agent';
+  const risk = POLICY_TYPES[p.type]?.risk ?? 'medium';
+  const choose = p.options.length > 1;
+  return html`<li class="ib-row" data-risk="${risk}">
+    <span class="ib-dot" aria-hidden="true"></span>
+    <div class="ib-main">
+      <div class="ib-title">${p.title}</div>
+      <div class="ib-why">${short(p.evidence[0])}</div>
+      <details class="ib-more"><summary>Details</summary>
+        <ul class="ib-ev">${p.evidence.map((e) => html`<li>${e}</li>`)}</ul>
+        ${choose ? html`<div class="ag-opts" role="radiogroup" aria-label="Options">${p.options.map((o, i) => html`<label class="ag-opt"><input type="radio" name="opt-${p.id}" value="${o.id}" ${raw(i === 0 ? 'checked' : '')}><span><b>${o.label}</b>${o.recommended ? html`<em>Recommended</em>` : ''}<small>${o.detail ?? ''}</small></span></label>`)}</div>` : ''}
+        <p class="ib-fine">If nobody acts: ${p.baseline.replace(/^No action:\s*/, '')}</p>
+        <p class="ib-fine">${agent} · ${risk} risk</p>
+      </details>
+    </div>
+    <div class="ib-act">${p.mode === 'blocked' ? html`<span class="ib-tag">Needs another role</span>` : html`<button class="btn primary sm" type="button" data-agent="approve" data-pid="${p.id}">Approve</button>`}
+      <button class="ib-x" type="button" data-agent="decline" data-pid="${p.id}" aria-label="Not now" title="Not now">Not now</button></div>
+  </li>`;
+}
+function autoRow(p) {
+  const at = pending.get(p.id);
+  const left = at ? Math.max(0, Math.ceil((at - Date.now()) / 1000)) : COUNTDOWN_S;
+  return html`<li class="ib-row auto"><span class="ag-spin" aria-hidden="true"></span>
+    <div class="ib-main"><div class="ib-title">${p.title}</div><div class="ib-why">Runs by itself in <b data-cd="${p.id}">${left} s</b> · ${short(p.evidence[0], 80)}</div></div>
+    <div class="ib-act"><button class="ib-x" type="button" data-agent="hold" data-pid="${p.id}">Stop</button></div></li>`;
+}
+
 export function viewAgent(s) {
   const plan = agentPlan(s);
-  const { html: cv, A, asks } = canvas(plan);
-  const ids = [...PIPE.map((p) => p.id), OUTCOME_N.id, ...AGENT_ROW.map((a) => a.id)];
-  if (!selected || !ids.includes(selected)) selected = plan.items.some((p) => p.mode === 'auto') ? 'execute' : asks ? 'approve' : 'hub';
-  const meta = [...PIPE, OUTCOME_N].find((p) => p.id === selected);
-  const agent = AGENTS.find((a) => a.id === selected);
-  const title = meta?.title ?? agent?.name;
-  const about = ABOUT[selected] ?? agent?.watches ?? '';
-  const body = panelBody(selected, plan, A);
-  const empty = !String(body?.toString?.() ?? body).replace(/<[^>]*>/g, '').trim();
+  const { html: cv } = canvas(plan);
+  const open = plan.items.filter((p) => !cfg.aside[p.id]);
+  const asks = open.filter((p) => p.mode === 'ask' || p.mode === 'blocked');
+  const autos = open.filter((p) => p.mode === 'auto');
+  const done = cfg.feed.filter((f) => ['auto', 'approved'].includes(f.outcome)).length;
   const aside = plan.items.filter((p) => cfg.aside[p.id]).length;
+  const summary = cfg.paused ? 'Paused. Nothing runs until you resume.'
+    : asks.length ? `${asks.length} ${asks.length === 1 ? 'step needs' : 'steps need'} your approval${autos.length ? `, ${autos.length} running on ${autos.length === 1 ? 'its' : 'their'} own` : ''}.`
+    : autos.length ? `All clear. ${autos.length} running on ${autos.length === 1 ? 'its' : 'their'} own.` : 'All clear. Nothing needs you right now.';
   return html`
-  ${pageHead({ title: 'Operations agent', sub: 'Six agents read drones, reports and sensors. They act on low-risk steps and bring the rest to you.',
-    actions: html`<span class="ag-status ${cfg.paused ? 'paused' : 'on'}"><span class="dot"></span>${cfg.paused ? 'Paused' : 'Running'}</span>
-      <button class="btn sm ${cfg.paused ? 'primary' : ''}" type="button" data-agent="${cfg.paused ? 'resume' : 'pause'}">${cfg.paused ? 'Resume' : 'Pause all'}</button>` })}
-  <div class="oc-wrap">
-    <aside class="card oc-panel"><div class="oc-panel-h" style="--c:${TINT[selected] ?? 'var(--dg-navy-800)'}"><span class="oc-ic">${raw(svgIcon(ICONS[selected] ?? ICONS.hub))}</span><div><h2>${title}</h2><small>${about}</small></div></div>
-      <div class="oc-panel-b">${empty ? html`<p class="ag-empty">Nothing here right now.</p>` : body}
-      ${aside ? html`<button class="ag-aside" type="button" data-agent="unaside">${aside} set aside. Show again</button>` : ''}</div></aside>
-  <section class="card fl-log"><div class="card-h"><h2>Decision log</h2><a class="meta" href="#/activity">Full audit log</a></div><div class="card-b">
-    ${cfg.feed.length ? html`<ol>${cfg.feed.slice(0, 10).map((f) => { const [label, tone] = OUTCOME[f.outcome] ?? [f.outcome, 'muted']; return html`<li><time>${new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span class="chip ag-o ${tone}">${label}</span><span>${f.title}${f.by && f.outcome !== 'auto' ? html` <small>by ${f.by}</small>` : ''}${f.note ? html` <small>${f.note}</small>` : ''}</span></li>`; })}</ol>` : html`<p class="ag-fine" style="margin:0">Steps the agents run, or that you approve, appear here and in the audit log.</p>`}
-  </div></section>
-  </div>
-  <h2 class="oc-how">How the agents work</h2>
-  <section class="oc-board">${raw(cv)}</section>
-  `;
+  <div class="ib">
+    <header class="ib-head">
+      <div><h1>Operations agent</h1><p class="ib-sum">${summary}${done ? html` <span class="ib-muted">${done} handled today.</span>` : ''}</p></div>
+      <div class="ib-ctl"><span class="ag-status ${cfg.paused ? 'paused' : 'on'}"><span class="dot"></span>${cfg.paused ? 'Paused' : 'Running'}</span>
+        <button class="btn sm ${cfg.paused ? 'primary' : ''}" type="button" data-agent="${cfg.paused ? 'resume' : 'pause'}">${cfg.paused ? 'Resume' : 'Pause'}</button></div>
+    </header>
+    ${asks.length ? html`<section class="ib-sec"><h2>Needs you</h2><ul class="ib-list">${asks.map(inboxRow)}</ul></section>` : ''}
+    ${autos.length ? html`<section class="ib-sec"><h2>Running on its own</h2><ul class="ib-list">${autos.map(autoRow)}</ul></section>` : ''}
+    ${!asks.length && !autos.length ? html`<div class="ib-empty">Nothing needs you right now. New drone captures, reports and sensor readings are checked as they arrive.</div>` : ''}
+    ${aside ? html`<button class="ib-link" type="button" data-agent="unaside">${aside} set aside · show again</button>` : ''}
+    <section class="ib-sec"><h2>Done</h2>
+      ${cfg.feed.length ? html`<ol class="ib-log">${cfg.feed.slice(0, 6).map((f) => { const [label] = OUTCOME[f.outcome] ?? [f.outcome]; return html`<li><time>${new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span>${f.title}</span><small>${label}${f.by && f.outcome !== 'auto' ? `, ${f.by}` : ''}</small></li>`; })}</ol><a class="ib-link" href="#/activity">Full audit log</a>` : html`<p class="ib-muted">What the agents run, or what you approve, shows here and in the audit log.</p>`}
+    </section>
+    <details class="ib-fold"><summary>Autonomy settings</summary>${panelBody('hub', plan, {})}<p class="ib-muted">Some steps always wait for a person: confirming detections, high-priority dispatch, flights over sensitive habitat, closing a case, permit flights.</p></details>
+    <details class="ib-fold"><summary>How the agents work</summary><section class="oc-board">${raw(cv)}</section></details>
+  </div>`;
 }
 
 /** Scales the fixed-size canvas to the width of its board, like a zoom-to-fit. */
@@ -285,6 +316,7 @@ export function bindAgent(rerender) {
     fitBound = true;
     window.addEventListener('resize', fitAgentCanvas);
     new MutationObserver(() => { if (document.querySelector('.oc-canvas')) fitAgentCanvas(); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('toggle', () => fitAgentCanvas(), true);
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('[data-agent]');
