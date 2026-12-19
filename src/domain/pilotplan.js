@@ -44,19 +44,19 @@ const sum = (xs) => xs.reduce((a, x) => a + x.aed, 0);
 const ceilAed = (x) => Math.ceil(x - 1e-9);
 
 /** Bare aircraft acquisition for 1 M3E + 1 M3T + n Mini 3. low: listed low / used prices. */
-export function aircraftCost(minis, { low = false } = {}) {
+export function aircraftCost(minis, { low = false, m3e = 1, m3t = 1 } = {}) {
   const t = low ? INPUTS.mavic3t.low : INPUTS.mavic3t.aed;
   const m = low ? INPUTS.mini3.low : INPUTS.mini3.aed;
-  return INPUTS.mavic3e.aed + t + m * minis;
+  return INPUTS.mavic3e.aed * m3e + t * m3t + m * minis;
 }
 
 /** Full scenario for 1 M3E + 1 M3T + n Mini 3. Rounding is for display only; totals are exact. */
-export function fleetScenario(minis = FLEETS.reference, { requestsPerSubmission = OPERATING.requestsPerSubmission, missionsPerYear = OPERATING.missionsPerYear } = {}) {
-  const I = INPUTS, aircraft = minis + 2;
-  const acq = aircraftCost(minis);
+export function fleetScenario(minis = FLEETS.reference, { requestsPerSubmission = OPERATING.requestsPerSubmission, missionsPerYear = OPERATING.missionsPerYear, m3e = 1, m3t = 1 } = {}) {
+  const I = INPUTS, aircraft = minis + m3e + m3t;
+  const acq = aircraftCost(minis, { m3e, m3t });
   const setupItems = [
     { label: 'Aircraft and standard controller kits', aed: acq, basis: 'calculated' },
-    { label: I.enterpriseSpares.label, aed: I.enterpriseSpares.aed, basis: I.enterpriseSpares.basis },
+    { label: I.enterpriseSpares.label, aed: I.enterpriseSpares.aed * (m3e + m3t) / 2, basis: I.enterpriseSpares.basis },
     { label: 'Patrol spares and batteries', aed: I.miniSpares.aed * minis, basis: 'assumption' },
     { label: I.rtk.label, aed: I.rtk.aed, basis: I.rtk.basis },
     { label: '4 Android field devices', aed: I.fieldDevice.aed * 4, basis: 'assumption' },

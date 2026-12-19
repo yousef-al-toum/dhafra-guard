@@ -145,10 +145,13 @@ async function render() {
   ]))}
 
   ${crit(5, 'Feasibility and impact', 15, 'Who would run it: a municipal operations team with its existing crews, environmental specialists for oil and wildlife, and an accredited drone operator. What it costs: below. Who benefits: crews, residents and visitors, and the wildlife on the shore.', `<div class="jg-cards">${C.econ ? cardHtml(C.econ) : ''}${C.bench ? cardHtml(C.bench) : ''}</div>
-    <h3 class="jg-h3">What the pilot would cost</h3><p class="jg-lede">Change the number of Mini 3 patrol drones; the figures come from the same model as the feasibility study (Revision 2). Every input is labelled listed, assumption or missing. Staff time is reassigned staff, not new cash.</p>
+    <h3 class="jg-h3">What the pilot would cost</h3><p class="jg-lede">Choose a plan and the number of each drone; the figures come from the same model as the feasibility study (Revision 2). Every input is labelled listed, assumption or missing. Staff time is reassigned staff, not new cash.</p>
     <div class="jg-calc">
       <form id="jg-calc-f" class="jg-calc-in">
-        <label>Mini 3 patrol drones, beside 1 Mavic 3E and 1 Mavic 3T <input name="minis" type="range" min="5" max="10" step="1" value="6"><output>6</output></label>
+        <label>Plan <select name="plan"><option value="fleet" selected>Own drone fleet (recommended)</option><option value="sat">Satellite and phones only (not advised)</option></select></label>
+        <label>DJI Mavic 3E, mapping and evidence <input name="m3e" type="range" min="0" max="3" step="1" value="1"><output>1</output></label>
+        <label>DJI Mavic 3T, thermal <input name="m3t" type="range" min="0" max="3" step="1" value="1"><output>1</output></label>
+        <label>DJI Mini 3, routine patrol <input name="minis" type="range" min="0" max="10" step="1" value="6"><output>6</output></label>
       </form>
       <div class="jg-calc-out" id="jg-calc-o"></div>
     </div>` + linkRow([
@@ -165,15 +168,28 @@ function bindCalc() {
   const out = document.getElementById('jg-calc-o');
   const k = (n) => `AED ${Math.round(n).toLocaleString('en-US')}`;
   const show = () => {
-    const r = fleetScenario(Number(f.minis.value));
-    f.minis.nextElementSibling.textContent = f.minis.value;
+    const sat = f.plan.value === 'sat';
+    for (const n of ['m3e', 'm3t', 'minis']) { f[n].disabled = sat; f[n].nextElementSibling.textContent = f[n].value; }
+    if (sat) {
+      const s = softwareFirst();
+      out.innerHTML = `<div><span>Aircraft</span><b>0</b></div>
+      <div><span>Setup</span><b>${k(s.setup)}</b><small>About AED 3,000 of it is equipment: a tablet and beach signs</small></div>
+      <div><span>90-day pilot envelope</span><b>${k(s.envelope90)}</b></div>
+      <div><span>Cash per year</span><b>${k(s.annualCash)}</b></div>
+      <div><span>3-year total</span><b>${k(s.tco3)}</b><small>${k(s.cash3)} of it cash; the rest is staff time</small></div>
+      <div><span>Cost per case</span><b>${k(s.perMission)}</b><small>${s.cases} cases a year</small></div>
+      <p class="jg-fine"><b>Not advised on its own.</b> The cheapest way to start: free Sentinel-2 imagery (10 m per pixel) and NASA surface temperature (about 1 km) point to hot spots, and the public and existing crews report and verify with phones. But a satellite pixel is larger than a bottle or a net, passes come every few days, and cloud and haze block the view. It can say where to look, not what is there, and it cannot check a clean-up. We recommend adding drones as soon as the first cases arrive.</p>`;
+      return;
+    }
+    const r = fleetScenario(Number(f.minis.value), { m3e: Number(f.m3e.value), m3t: Number(f.m3t.value) });
+    if (!r.aircraft) { out.innerHTML = '<p class="jg-fine">No aircraft selected. Choose at least one drone, or pick the satellite and phones plan.</p>'; return; }
     out.innerHTML = `<div><span>Aircraft</span><b>${r.aircraft}</b></div>
       <div><span>Setup</span><b>${k(r.setup)}</b><small>Includes 15% contingency</small></div>
       <div><span>90-day pilot envelope</span><b>${k(r.envelope90)}</b></div>
       <div><span>Cash per year</span><b>${k(r.annualCash)}</b></div>
       <div><span>3-year total</span><b>${k(r.tco3)}</b><small>${k(r.cash3)} of it cash; the rest is staff time</small></div>
       <div><span>Cost per mission</span><b>${k(r.perMission)}</b><small>${r.missionsPerYear} missions a year</small></div>
-      <p class="jg-fine">Not priced yet: GCAA operational permission and camera clearance fees, EAD permission fees, real supplier quotes and insurance quotes.</p>`;
+      <p class="jg-fine"><b>Recommended.</b> An owned fleet gives live, centimetre-level imagery on demand, with no wait for a satellite pass or clear skies. Satellites still choose where to fly. Not priced yet: GCAA operational permission and camera clearance fees, EAD permission fees, real supplier quotes and insurance quotes.</p>`;
   };
   f.addEventListener('input', show);
   show();
