@@ -98,6 +98,11 @@ async function render() {
       <div><span>The threat</span><p>Litter, lost fishing nets, tar and dumped waste that reach a long, remote shore and can sit there unnoticed.</p></div>
       <div><span>Our answer</span><p>Satellite imagery, both thermal and visual, tells us where to look. Drones show what is actually happening, at higher resolution and live. AI classifies and prioritises the findings. Dhafra Guard coordinates the response and verifies that the environmental problem has been resolved.</p></div>
     </div>
+    <div class="jg-three">
+      <div><span>Satellites: where to look</span><p>Sentinel-2 visual imagery (10 m per pixel) and NASA surface temperature (about 1 km) cover the whole region every few days and already sit on our map. Dhafra Guard can work on satellite imagery too, for wide-area screening of large dumps, oil sheens, habitat change and heat anomalies. At that resolution it cannot see a bottle or a net, so it is less precise than a drone: it points the drones, it does not replace them.</p></div>
+      <div><span>Drones: what is happening</span><p>Centimetre-level images, live and on demand. Our own trained models run on them: they find litter, set aside shells, rocks and seaweed, and spot people, vehicles and heat on thermal.</p></div>
+      <div><span>People: confirm and close</span><p>A reviewer confirms each finding, the case goes to the right crew, the crew cleans up with before and after photos, and a drone flies back to verify the site is clear.</p></div>
+    </div>
     <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser. All the proof in one file: <a href="${doc('JUDGES.md')}" target="_blank" rel="noopener">JUDGES.md</a>.</span>
   </header>
