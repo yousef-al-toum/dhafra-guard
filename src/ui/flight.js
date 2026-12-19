@@ -190,28 +190,17 @@ export function viewFlight(s, user, uavId) {
           <p class="fc-go" id="fcGo" data-go="0"></p>
           <ul class="fc-issues" id="fcIssues" hidden></ul>
           <div class="fc-row" id="fcrAct"></div>
-          <p class="fcr-sim">Simulated authorization from the mission planner. No government system is connected.</p>
         </div>
-        <div class="fc-card"><h3>Control</h3>
+        <div class="fc-card"><h3>Fly</h3>
           <p class="fc-auth" id="fcAuth" data-state="${viewOnly ? 'none' : 'mirror'}">${cloud ? 'Watching. Request control to fly from here.' : 'Phone app preview. The pilot flies with the RC-N2 and our app.'}</p>
-          <div class="fc-row">
-            ${cloud ? html`<button class="btn sm primary" data-fc="request" ${raw(viewOnly ? 'disabled' : '')}>Request control</button>` : html`<button class="btn sm primary" data-fc="preview" ${raw(viewOnly ? 'disabled' : '')}>Start app preview</button>`}
-            <button class="btn sm" data-fc="release" disabled>Release</button>
-            ${cloud ? html`<button class="btn sm ghost" data-fc="pilot" disabled title="What happens when the pilot on site takes back the aircraft">Pilot takes over</button>` : ''}
-          </div>
-        </div>
-        <div class="fc-card"><h3>Flight</h3>
+          ${cloud ? html`<button class="btn primary fc-take" data-fc="request" ${raw(viewOnly ? 'disabled' : '')}>Request control</button>` : html`<button class="btn primary fc-take" data-fc="preview" ${raw(viewOnly ? 'disabled' : '')}>Start app preview</button>`}
           <div class="fc-row">
             <button class="btn sm" data-fc="takeoff" disabled>Take off</button>
             <button class="btn sm" data-fc="land" disabled>Land</button>
-            <button class="btn sm" data-fc="rth" disabled>Return to home</button>
+            <button class="btn sm" data-fc="rth" disabled>Home</button>
+            <button class="btn sm" data-fc="release" disabled>Release</button>
           </div>
           <button class="btn danger fc-stop" data-fc="stop" disabled>Stop and hover</button>
-        </div>
-        <div class="fc-card"><h3>Auto mission</h3>
-          <label class="fc-slider">Route <select id="fcArea" disabled><option value="approved">Approved route (from the authorization)</option><option value="patrol">Beach patrol, 300 m strip</option><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
-          <div class="fc-row"><button class="btn sm primary" data-fc="auto" disabled>Fly auto survey</button></div>
-          <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>
         </div>
         <div class="fc-card"><h3>Camera</h3>
           <div class="fc-row fc-seg">${(CAMS[a.type] ?? CAMS.mini4pro).map(([k, l], i) => html`<button class="btn sm ${i === 0 ? 'on' : ''}" data-cam="${k}" data-label="${l}">${l}</button>`)}</div>
@@ -222,11 +211,16 @@ export function viewFlight(s, user, uavId) {
             <label class="fc-chk"><input type="checkbox" id="fcAI" checked> Thermal anomaly AI</label>
             <div class="fc-tai" id="fcTAI" aria-live="polite"></div>
           </div>` : ''}
-          <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
-          <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' || a.type === 'mini3' ? 4 : 8}" step="0.1" value="1" disabled></label>
           <div class="fc-row"><button class="btn sm" data-fc="photo" disabled>Photo</button><button class="btn sm" data-fc="record" disabled>Record</button></div>
         </div>
-        <div class="fc-card"><h3>Position</h3>
+        <details class="fc-card fc-more"><summary>More: survey route, gimbal, position</summary>
+          
+          <label class="fc-slider">Route <select id="fcArea" disabled><option value="approved">Approved route (from the authorization)</option><option value="patrol">Beach patrol, 300 m strip</option><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
+          <div class="fc-row"><button class="btn sm primary" data-fc="auto" disabled>Fly auto survey</button></div>
+          <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>
+        
+          <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
+          <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' || a.type === 'mini3' ? 4 : 8}" step="0.1" value="1" disabled></label>
           <svg class="fc-radar" viewBox="-110 -110 220 220" aria-label="Position relative to home">
             <circle r="100" class="fence"/><circle r="66" class="ring"/><circle r="33" class="ring"/>
             <text y="-103" class="lbl">N</text><text x="62" y="-70" class="lbl">400 m</text>
@@ -235,7 +229,7 @@ export function viewFlight(s, user, uavId) {
             <g id="fcAc"><path d="M0 -9 L6 7 L0 3 L-6 7 Z"/></g>
           </svg>
           <p class="fc-fine">Approved area, altitude and window come from the mission authorization (simulated). Aircraft settings: height limit ${LIMITS.altM} m, geofence ${LIMITS.fenceM} m. Wind limit ${t.maxWindMs} m/s, heat limit ${OPERATING_MAX_C} °C.</p>
-        </div>
+        </details>
       </aside>
     </div>
 
@@ -419,6 +413,7 @@ export function mountFlight() {
     set('request', !viewOnly && sim.auth === 'mirror');
     set('preview', !viewOnly && sim.auth === 'mirror');
     set('release', ctl);
+    for (const k of ['request', 'preview']) root.querySelectorAll(`[data-fc="${k}"]`).forEach((b) => { b.hidden = !viewOnly && sim.auth !== 'mirror'; });
     set('pilot', sim.auth === 'granted');
     const go = canActivate(auth(), iso()).ok;
     set('takeoff', ctl && go && ['ground', 'landing'].includes(sim.phase));
@@ -545,7 +540,7 @@ export function mountFlight() {
       const pr = $('.fc-pip').getBoundingClientRect(), fr = $('.fc-feed').getBoundingClientRect();
       det.innerHTML = aiFound.map((a) => `<div class="fc-tbox t-${a.cls}" style="left:${(pr.left - fr.left + a.x * pr.width).toFixed(0)}px;top:${(pr.top - fr.top + a.y * pr.height).toFixed(0)}px;width:${Math.max(14, a.w * pr.width).toFixed(0)}px;height:${Math.max(14, a.h * pr.height).toFixed(0)}px"><span>${esc(a.label)} · ${a.peak.toFixed(0)} °C · ${Math.round(a.confidence * 100)}%</span></div>`).join('');
       $('#fcTAI').innerHTML = aiFound.length
-        ? `<b>${aiFound.length} thermal anomal${aiFound.length === 1 ? 'y' : 'ies'}</b><ul>${aiFound.slice(0, 4).map((a) => `<li class="t-${a.cls}"><i></i>${esc(a.label)}<small>${esc(a.why)}. ${esc(a.action)}</small></li>`).join('')}</ul><small>${esc(THERMAL_DETECTOR.version)}, ${esc(THERMAL_DETECTOR.kind.toLowerCase())}, ${ms} ms.</small><button class="btn sm" data-fc="sendtai">Send for specialist review</button>`
+        ? `<b>${aiFound.length} thermal anomal${aiFound.length === 1 ? 'y' : 'ies'}</b><ul>${aiFound.slice(0, 3).map((a) => `<li class="t-${a.cls}" title="${esc(a.why)}. ${esc(a.action)}"><i></i>${esc(a.label)}<small>${esc(a.why)}. ${esc(a.action)}</small></li>`).join('')}</ul><small>${esc(THERMAL_DETECTOR.version)}, ${esc(THERMAL_DETECTOR.kind.toLowerCase())}, ${ms} ms.</small><button class="btn sm" data-fc="sendtai">Send for specialist review</button>`
         : `<b>No thermal anomaly</b><small>Nothing more than ${(res.threshold - res.background).toFixed(1)} °C above the ${res.background.toFixed(1)} °C background. ${esc(THERMAL_DETECTOR.version)}, ${ms} ms.</small>`;
       const key = [...new Set(aiFound.map((a) => a.cls))].sort().join(',');
       if (key && key !== aiSeen) log(`Thermal anomaly AI: ${aiFound.map((a) => `${a.label} (${a.peak.toFixed(0)} °C, ${Math.round(a.confidence * 100)}%)`).slice(0, 3).join('; ')}. A person confirms.`);

@@ -1787,3 +1787,20 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 @keyframes fcApPulse { 50% { box-shadow: 0 0 0 7px rgba(31,174,107,0); } }
 @media (prefers-reduced-motion: reduce) { .fc-ap::before { animation: none; } }
 .fc-therm[hidden], .fc-tread[hidden], .fc-tprov[hidden], .fc-therm-ctl[hidden], .fc-tai:empty { display: none !important; }
+.fc-take { width: 100%; justify-content: center; padding: 11px 14px; font-size: 14px; margin: 2px 0 8px; }
+.fc-more > summary { cursor: pointer; font: 600 12.5px/1.4 var(--font, inherit); color: var(--muted, #5b6770); list-style: none; }
+.fc-more > summary::-webkit-details-marker { display: none; }
+.fc-more > summary::before { content: "+ "; }
+.fc-more[open] > summary::before { content: "− "; }
+.fc-more[open] > summary { margin-bottom: 8px; }
+/* Flight console side panel: fits without scrolling. Full details sit in the mission plan and under "More". */
+.fc-side-panel .fcr-kv { display: none; }
+.fc-slider[hidden], .fc-fine[hidden] { display: none !important; }
+.fc-side-panel .fc-card { padding-top: 12px; padding-bottom: 12px; }
+.fc-side-panel .fc-auth { font-size: 12px; padding: 6px 10px; margin-bottom: 8px; }
+.fc-therm-ctl { display: grid; gap: 6px; margin-top: 8px; }
+.fc-therm-ctl .fc-slider { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.fc-therm-ctl .fc-slider select { width: auto; flex: 0 1 60%; padding: 3px 6px; font-size: 12px; }
+.fc-therm-ctl .fc-row { gap: 4px 12px; }
+.fc-tai li small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fc-take[hidden] { display: none !important; }

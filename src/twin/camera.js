@@ -23,7 +23,7 @@ export function presets(state, shoreDistance) {
   const flats = toward(centre('zn_mirfa_east_flats', [53.4688, 24.0921]), 4, new THREE.Vector3(600, 0, -700));
   const corniche = toward(centre('zn_mirfa_corniche_west', [53.4302, 24.0968]), 20, new THREE.Vector3(0, 0, -750));
   return {
-    overview: { label: 'Overview', target: new THREE.Vector3(900, 0, -1300), offset: new THREE.Vector3(-380, 2050, 3500) },
+    overview: { label: 'Overview', target: new THREE.Vector3(900, 0, -1650), offset: new THREE.Vector3(-160, 820, 1400) },
     beach: { label: 'Public beach', target: beach, offset: new THREE.Vector3(380, 1150, 2150) },
     flats: { label: 'East flats', target: flats, offset: new THREE.Vector3(-520, 1100, 1700) },
     corniche: { label: 'Corniche', target: corniche, offset: new THREE.Vector3(700, 1150, 2150) },
