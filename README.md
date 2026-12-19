@@ -42,7 +42,22 @@ If these hold, a shared, drone-first record should shorten the time from sightin
 Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mirfa): [`docs/PROBLEM.md`](docs/PROBLEM.md). What is new, and what is not: [`docs/NOVELTY.md`](docs/NOVELTY.md).
 
 ## The idea
-**Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded.
+**Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly the shore, our models flag litter, nets, oil sheen and wildlife, a person confirms, a crew cleans up, and a drone flies back to prove it.
+
+## How it works
+<p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
+<p align="center"><sub>The loop as it runs in the app, on demo data.</sub></p>
+
+| | Step | Who | What happens |
+|---|---|---|---|
+| <img src="docs/readme/icons/sense.svg" width="32" alt=""> | **Detect** | Drones and their on-board AI | Survey flights cover the shore lane by lane. The AI flags litter, nets, oil sheen and wildlife live, with a confidence for each, and raises an alert. Phone reports and sensors fill the gaps. |
+| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Check** | A coastal reviewer, only when needed | Scenario detections below 0.8 confidence, and every detection from our trained model, wait for a person to accept, relabel or reject. Anyone on the team can also raise, correct or add to what the AI found. |
+| <img src="docs/readme/icons/decide.svg" width="32" alt=""> | **Dispatch** | Automatic | A confident detection opens a case by itself, with an explained priority, a due time from the tide window and a suggested crew by capacity, distance and shift. The controller can override. |
+| <img src="docs/readme/icons/act.svg" width="32" alt=""> | **Clean** | Field crew | The people on the ground: accept, travel, arrive inside the site geofence, clean, add the after photo and quantities, on a phone that works offline. |
+| <img src="docs/readme/icons/verify.svg" width="32" alt=""> | **Verify** | Drone re-check and AI, then a person if unclear | A drone re-flies the site from the same angle and the AI compares before and after. The case closes, or goes back to the field. |
+| <img src="docs/readme/icons/learn.svg" width="32" alt=""> | **Learn** | Controller and data team | Recurring zones, time per step, fleet and sensor health feed the next patrol plan. |
+
+Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
 ## Established hardware. Our Operations and Intelligence.
 We do not build aircraft. The proposed pilot flies commercially available DJI drones, so the work goes into the software that turns flights into action: detection, mission orchestration, the digital twin, incident management, the assistant, regulatory readiness and ground-crew coordination. This means less engineering risk, existing supply chains, spare parts and maintenance, a shorter route to a pilot, less capital up front, and a fleet that can be standardised or changed later.
@@ -81,21 +96,6 @@ These are **prospective** stakeholders. None of them is a partner, customer or e
 | Department of Municipalities and Transport; TAMM | Programme owners; residents | Regional scale-up; a future route for public reports |
 
 Each case shows a proposed responsible authority with the reason (`src/domain/routing.js`).
-
-## How it works
-<p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
-<p align="center"><sub>The loop as it runs in the app, on demo data.</sub></p>
-
-| | Step | Who | What happens |
-|---|---|---|---|
-| <img src="docs/readme/icons/sense.svg" width="32" alt=""> | **Detect** | Drones and their on-board AI | Survey flights cover the shore lane by lane. The AI flags litter, nets, oil sheen and wildlife live, with a confidence for each, and raises an alert. Phone reports and sensors fill the gaps. |
-| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Check** | A coastal reviewer, only when needed | Scenario detections below 0.8 confidence, and every detection from our trained model, wait for a person to accept, relabel or reject. Anyone on the team can also raise, correct or add to what the AI found. |
-| <img src="docs/readme/icons/decide.svg" width="32" alt=""> | **Dispatch** | Automatic | A confident detection opens a case by itself, with an explained priority, a due time from the tide window and a suggested crew by capacity, distance and shift. The controller can override. |
-| <img src="docs/readme/icons/act.svg" width="32" alt=""> | **Clean** | Field crew | The people on the ground: accept, travel, arrive inside the site geofence, clean, add the after photo and quantities, on a phone that works offline. |
-| <img src="docs/readme/icons/verify.svg" width="32" alt=""> | **Verify** | Drone re-check and AI, then a person if unclear | A drone re-flies the site from the same angle and the AI compares before and after. The case closes, or goes back to the field. |
-| <img src="docs/readme/icons/learn.svg" width="32" alt=""> | **Learn** | Controller and data team | Recurring zones, time per step, fleet and sensor health feed the next patrol plan. |
-
-Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
 ## What we measured
 Every number below comes from a file in this repository that anyone can rerun.
