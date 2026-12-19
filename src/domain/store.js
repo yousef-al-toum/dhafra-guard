@@ -6,6 +6,7 @@
 // desktop and field views cannot bypass them by hiding or showing buttons.
 
 import { can } from './permissions.js';
+import { transition as authTransition, effectiveStatus } from './missionauth.js';
 import { computePriority } from './priority.js';
 import { canTransitionCase, canTransitionTask, ACTIVE_TASK_STATUSES } from './lifecycle.js';
 import { distanceM, isValidLonLat } from './geo.js';
@@ -149,8 +150,8 @@ export function createInitialState(fixture, now = fixture.meta.anchorTime) {
   s.session = { userId: 'usr_reviewer' };
   // Next free number after the scenario's own ids, so new records never collide.
   const after = (list, prefix) => 1 + Math.max(0, ...list.map((x) => Number(String(x.id).replace(prefix, '')) || 0));
-  s.counters = { case: 9, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1, mission: after(s.missions ?? [], 'msn_') };
-  s.missions ??= []; s.sightings ??= []; s.species ??= []; s.protectedAreas ??= [];
+  s.counters = { case: 9, event: 1, observation: after(s.observations, 'obs_'), asset: 1, detection: 1, mission: after(s.missions ?? [], 'msn_'), auth: 1 };
+  s.missions ??= []; s.authorizations ??= []; s.sightings ??= []; s.species ??= []; s.protectedAreas ??= [];
   for (const kase of s.cases) {
     if (!kase.priority) kase.priority = recomputePriority(s, kase, now);
     if (kase.priorityConfirmedBy && !kase.dueAt) {
@@ -838,6 +839,46 @@ const HANDLERS = {
     if (a.to === 'COMPLETE') m.completedAt = now;
     const event = logEvent(s, now, user.id, 'MISSION_PROGRESS', m.id, `${m.ref}: ${a.to === 'FLOWN' ? 'flight recorded (scenario replay)' : a.to.toLowerCase()}.`);
     return { ok: true, event };
+  },
+
+  /** Create a mission authorization draft (simulated lifecycle; see domain/missionauth.js). */
+  AUTH_CREATE(s, a, { now, user }) {
+    const g = guard(user, 'PLAN_MISSION', s);
+    if (g) return g;
+    const p = a.plan;
+    if (!p || !/^UAV-\d{2}$/.test(p.uav ?? '') || !Array.isArray(p.path) || p.path.length < 2) return fail('VALIDATION', 'A plan needs an aircraft and a flight path.');
+    s.authorizations ??= [];
+    s.counters.auth ??= 1;
+    const n = s.counters.auth;
+    const id = nextId(s, 'auth', 'auth_', 3);
+    const rec = { id, ref: `SIM-AUTH-${now.slice(0, 4)}-${String(n).padStart(4, '0')}`, uav: p.uav, status: 'DRAFT', simulated: true, plan: clone(p), screening: null, request: null, decision: null, flight: null,
+      createdAt: now, createdBy: user.id, history: [{ at: now, status: 'DRAFT', note: 'Draft created.', by: user.id }] };
+    s.authorizations.push(rec);
+    const event = logEvent(s, now, user.id, 'AUTH_DRAFT', id, `${rec.ref}: draft for ${p.uav}, ${p.title}.`);
+    return { ok: true, event, data: { authId: id } };
+  },
+
+  /** Move a mission authorization through its lifecycle. Every decision is simulated. */
+  AUTH_STEP(s, a, { now, user }) {
+    const g = guard(user, 'PLAN_MISSION', s);
+    if (g) return g;
+    const rec = byId(s.authorizations ?? [], a.authId);
+    if (!rec) return fail('NOT_FOUND', 'Authorization not found.');
+    const others = s.authorizations.filter((o) => o.id !== rec.id && ['APPROVED', 'ACTIVE'].includes(effectiveStatus(o, now))).map((o) => o.plan);
+    const r = authTransition(rec, a.step, { patch: a.patch, reason: a.reason, flight: a.flight, by: user.id }, { now, others });
+    if (!r.ok) return fail(r.code, r.error);
+    Object.assign(rec, r.rec);
+    // Keep the fleet's mission list in step: an approval plans the mission, completion closes it.
+    if (a.step === 'DECIDE' && rec.status === 'APPROVED' && !rec.missionId) {
+      const m = HANDLERS.PLAN_MISSION(s, { title: rec.plan.title, target: `zone:${a.zoneId ?? 'zn_mirfa_public_beach'}`, uav: rec.uav, purpose: `${rec.plan.purpose} (${rec.ref}, simulated)` }, { now, user });
+      if (m.ok) rec.missionId = m.data.missionId;
+    }
+    if (a.step === 'COMPLETE' && rec.missionId) {
+      HANDLERS.ADVANCE_MISSION(s, { missionId: rec.missionId, to: 'FLOWN' }, { now, user });
+      HANDLERS.ADVANCE_MISSION(s, { missionId: rec.missionId, to: 'COMPLETE' }, { now, user });
+    }
+    const event = logEvent(s, now, user.id, `AUTH_${a.step}`, rec.id, `${rec.ref}: ${r.note}`);
+    return { ok: true, event, data: { status: rec.status } };
   },
 
   /** A crew phone shares its position while navigating; geofence entries and exits are logged. */
