@@ -148,35 +148,40 @@ function renderShell(s) {
   const c = counts(s);
   const user = currentUser(s);
   const item = (view, label, count, attn) => html`<a class="nav-item" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(view)}<span class="label">${label}</span>${count ? html`<span class="count ${attn ? 'attn' : ''}">${count}</span>` : ''}</a>`;
+  const sub = (view, label, ic, count) => html`<a class="nav-item nav-sub" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${label}</span>${count ? html`<span class="count attn">${count}</span>` : ''}</a>`;
   const ext = (href, ic, label) => html`<a class="nav-item" href="${href}" target="_blank" rel="noopener">${icon(ic)}<span class="label">${label}</span><span class="ext" aria-hidden="true">↗</span></a>`;
   mount($('#nav'), html`
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
-    <div class="nav-section">Monitor</div>
     ${item('overview', 'Overview')}
     ${item('agent', 'Operations agent', agentAsks(s), agentAsks(s) > 0)}
-    ${item('aerial', 'Aerial operations')}
-    ${item('vision', 'Smart Vision lab')}
+    <div class="nav-section">Monitor</div>
+    ${item('map', 'Map')}
     ${item('twin', 'Digital twin')}
     ${item('observations', 'Detections', c.review, c.review > 0)}
-    ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
-    <a class="nav-item" href="#/fleet" ${raw(r.view === 'fleet' && r.sub !== 'control' ? 'aria-current="page"' : '')}>${icon('fleet')}<span class="label">Drone fleet</span>${(() => { const g = s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0; return g ? html`<span class="count">${g}</span>` : ''; })()}</a>
-    <div class="nav-group" role="group" aria-label="Drone fleet">
-      <a class="nav-item nav-sub" href="#/plan" ${raw(r.view === 'plan' ? 'aria-current="page"' : '')}>${icon('plan')}<span class="label">Mission planning</span>${(() => { const n = (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length; return n ? html`<span class="count attn">${n}</span>` : ''; })()}</a>
-      <a class="nav-item nav-sub nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
+    <div class="nav-group" role="group" aria-label="Detections">
+      ${sub('vision', 'Smart Vision lab', 'vision')}
     </div>
+    ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
-    ${item('map', 'Map')}
-    ${item('analytics', 'Analytics')}
-    <div class="nav-section">Act</div>
+    <div class="nav-section">Respond</div>
     ${item('cases', 'Cases', c.open, false)}
     ${item('crews', 'Crews')}
+    <div class="nav-section">Aircraft</div>
+    <a class="nav-item" href="#/fleet" ${raw(r.view === 'fleet' && r.sub !== 'control' ? 'aria-current="page"' : '')}>${icon('fleet')}<span class="label">Drone fleet</span>${(() => { const g = s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0; return g ? html`<span class="count">${g}</span>` : ''; })()}</a>
+    <div class="nav-group" role="group" aria-label="Drone fleet">
+      ${sub('plan', 'Mission planning', 'plan', (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length)}
+      <a class="nav-item nav-sub nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
+      ${sub('aerial', 'Aerial operations', 'aerial')}
+    </div>
+    <div class="nav-section">Insight</div>
+    ${item('analytics', 'Analytics')}
+    ${item('activity', 'Audit log')}
     <div class="nav-section">Screens</div>
     ${ext('wall.html', 'wall', 'Operations wall')}
     ${ext('field.html', 'field', 'Field app')}
-    <div class="nav-section">Trust</div>
+    <div class="nav-section">About</div>
     ${item('how', 'How it works')}
     ${item('sources', 'Sources')}
-    ${item('activity', 'Audit log')}
     <div class="nav-foot">Environment Agency style workflow for Al Dhafra coasts. Tatweer Edition 2 prototype.</div>`);
 
   mount($('#top'), html`
