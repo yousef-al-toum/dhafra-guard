@@ -9,7 +9,7 @@
 // - Fonts, icons, images: cache first.
 // App state lives in localStorage and syncs with scripts/serve.py when it is reachable.
 
-const VERSION = 'dg-field-v9';
+const VERSION = 'dg-field-v10';
 const SHELL = [
   'field.html',
   'manifest.webmanifest',
@@ -33,6 +33,7 @@ const SHELL = [
   'src/domain/route.js',
   'src/domain/fleet.js',
   'src/domain/store.js',
+  'src/domain/missionauth.js',
   'src/domain/lifecycle.js',
   'src/domain/permissions.js',
   'src/domain/priority.js',
