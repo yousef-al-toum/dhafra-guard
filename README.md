@@ -146,16 +146,6 @@ On the drone feeds, Smart Vision draws its layer live over the video: a shaded o
 ## Operations agent
 Six rule-based agents (vision, triage, dispatch, verify, fleet, deadlines) watch the live state and propose the next step, each with its evidence and what happens if nobody acts. You set each kind of step to Off, Ask me or Auto. Auto steps wait 12 seconds and can be stopped, Pause stops everything, and guardrails keep a person on high-priority work, sensitive habitat, possible oil and closing a case. Every step lands in the audit log, marked as run by the agent. No language model: the rules are written down and tested.
 
-## Dhafra Intelligence
-An assistant for operations staff, opened from **Intelligence** in the top bar (a side panel on desktop, a bottom sheet on a phone). It runs on written rules in the browser (`src/domain/intel.js`); **no language model is used**, and the panel says so.
-
-- **Mission drafts from a sentence.** It reads the task, place, day, time, altitude and duration, picks the aircraft by capability (a thermal or wildlife job gets the Mavic 3T, mapping gets the Mavic 3E, routine patrol a Mini 3) and fills every field. Each field shows its source: *From you*, *From app records*, *Simulated* or *Needs confirmation*, or *Missing* when nothing can be filled honestly.
-- **Readiness with corrections.** The same preflight checks as the planner, plus fleet health and sensor fit: missing aircraft registration, an expired pilot licence, altitude above the ceiling, a window that is too long, the wrong camera for the job. Each blocker comes with a proposed fix that a person applies.
-- **Internal readiness and external authorization stay apart.** Saving a draft makes a local mission record. Sending it goes only to the simulated provider, and every screen says the result is not a government decision. The assistant cannot submit to an authority, grant authorization or activate a flight: those actions are blocked in its policy table and tested.
-- **Proposed responsible authority** for each incident (municipal cleanliness, EAD, waste collection), with the reason, on the case and in escalation drafts. It is a proposal: no organisation is connected.
-- **Suggestions on each page,** labelled Monitor, Recommend or Assist: a replacement for a grounded aircraft, possible duplicate reports, a reviewed capture ready to become a case, the nearest free crew for a prioritised case, an escalation note for an overdue case, a closure report with before and after photos, and a daily brief on the overview. Each one shows its evidence and can be dismissed or snoozed, with undo.
-- **Approval before change.** Every record change shows what it will write and waits for Approve or Reject. It then runs through the same permission checks as a click and lands in the audit log, and the panel's Activity tab keeps each task with its time, who approved it and the result.
-
 ## In the command centre
 Click any screenshot to open that page in the live demo.
 
@@ -388,6 +378,16 @@ node --test                                          # 128 JavaScript tests (plu
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
+
+## Dhafra Intelligence
+An assistant for operations staff, opened from **Intelligence** in the top bar (a side panel on desktop, a bottom sheet on a phone). It runs on written rules in the browser (`src/domain/intel.js`); **no language model is used**, and the panel says so.
+
+- **Mission drafts from a sentence.** It reads the task, place, day, time, altitude and duration, picks the aircraft by capability (a thermal or wildlife job gets the Mavic 3T, mapping gets the Mavic 3E, routine patrol a Mini 3) and fills every field. Each field shows its source: *From you*, *From app records*, *Simulated* or *Needs confirmation*, or *Missing* when nothing can be filled honestly.
+- **Readiness with corrections.** The same preflight checks as the planner, plus fleet health and sensor fit: missing aircraft registration, an expired pilot licence, altitude above the ceiling, a window that is too long, the wrong camera for the job. Each blocker comes with a proposed fix that a person applies.
+- **Internal readiness and external authorization stay apart.** Saving a draft makes a local mission record. Sending it goes only to the simulated provider, and every screen says the result is not a government decision. The assistant cannot submit to an authority, grant authorization or activate a flight: those actions are blocked in its policy table and tested.
+- **Proposed responsible authority** for each incident (municipal cleanliness, EAD, waste collection), with the reason, on the case and in escalation drafts. It is a proposal: no organisation is connected.
+- **Suggestions on each page,** labelled Monitor, Recommend or Assist: a replacement for a grounded aircraft, possible duplicate reports, a reviewed capture ready to become a case, the nearest free crew for a prioritised case, an escalation note for an overdue case, a closure report with before and after photos, and a daily brief on the overview. Each one shows its evidence and can be dismissed or snoozed, with undo.
+- **Approval before change.** Every record change shows what it will write and waits for Approve or Reject. It then runs through the same permission checks as a click and lands in the audit log, and the panel's Activity tab keeps each task with its time, who approved it and the result.
 
 ## UAE Regulatory Alignment & Government UTM Integration Roadmap
 
