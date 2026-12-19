@@ -142,8 +142,8 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, c
     scene.add(m);
     return m;
   };
-  flat(new THREE.RingGeometry(fenceM - 4, fenceM + 4, 160), '#ff6b5a', 0.6, 0.85); // authorised area
-  if (ceilingM) flat(new THREE.RingGeometry(fenceM - 3, fenceM + 3, 160), '#ffcf4d', ceilingM, 0.55); // authorised ceiling, drawn at its height
+  if (fenceM) flat(new THREE.RingGeometry(fenceM - 4, fenceM + 4, 160), '#ff6b5a', 0.6, 0.85); // aircraft geofence
+  if (ceilingM && fenceM) flat(new THREE.RingGeometry(fenceM - 3, fenceM + 3, 160), '#ffcf4d', ceilingM, 0.55); // authorised ceiling, drawn at its height
   flat(new THREE.CircleGeometry(5, 40), '#155A43', 0.3); // home pad
   flat(new THREE.RingGeometry(5, 6.2, 40), '#ffffff', 0.35);
   const shadow = flat(new THREE.CircleGeometry(0.12 * SCALE, 28), '#000000', 0.45, 0.35);
@@ -177,7 +177,43 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, c
   ro.observe(el);
   resize();
 
+  // The approved 4D envelope from the mission authorization: area walls up to the approved ceiling,
+  // the planned path, and scenario zones (red: restricted; amber: fly at or above its top). Chase view only.
+  let envGroup = null;
+  function setEnvelope(env) {
+    if (envGroup) { scene.remove(envGroup); envGroup.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); envGroup = null; }
+    if (!env) return;
+    envGroup = new THREE.Group();
+    const wall = (pts, h0, h1, color, op) => {
+      const p = [];
+      for (let i = 0; i < pts.length; i++) {
+        const [e1, n1] = pts[i], [e2, n2] = pts[(i + 1) % pts.length];
+        p.push(e1, h0, -n1, e2, h0, -n2, e2, h1, -n2, e1, h0, -n1, e2, h1, -n2, e1, h1, -n1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      envGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })));
+    };
+    const loop = (pts, h, color, op = 0.95, closed = true) => {
+      const g = new THREE.BufferGeometry().setFromPoints(pts.map(([e, n]) => new THREE.Vector3(e, h, -n)));
+      envGroup.add(new (closed ? THREE.LineLoop : THREE.Line)(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })));
+    };
+    wall(env.area, 0.5, env.ceilM, '#5EE0B5', 0.09);
+    loop(env.area, 0.8, '#5EE0B5');
+    loop(env.area, env.ceilM, '#5EE0B5');
+    if (env.path) loop(env.path, Math.min(60, env.ceilM), '#ffffff', 0.7, false);
+    for (const z of env.zones ?? []) {
+      const c = z.kind === 'restricted' ? '#FF6B5A' : '#FFC24B';
+      wall(z.pts, 0.5, z.ceilM, c, z.kind === 'restricted' ? 0.16 : 0.12);
+      loop(z.pts, 0.9, c);
+      loop(z.pts, z.ceilM, c, 0.7);
+    }
+    envGroup.traverse((o) => o.layers.set(1));
+    scene.add(envGroup);
+  }
+
   return {
+    setEnvelope,
     /** sim: { e, n, alt, yaw (deg, compass), phase }; tilt: { pitch, roll } in -1..1 from the sticks. */
     update(sim, dt, tilt = { pitch: 0, roll: 0 }) {
       if (gone) return;

@@ -12,11 +12,13 @@ import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js'
 import { createSatCam } from './satcam.js';
 import { SOURCES, MISSIONS, recordedSource, liveSource } from './camsource.js';
 import { detectLitter, LITTERNET } from './litternet.js';
-import { act } from './persist.js';
+import { act, getState, subscribe } from './persist.js';
 import { toast } from './components.js';
 import { MAX_UPLOAD_BYTES } from '../domain/store.js';
-import { scenarioPermission, draftMission, validateMission, launchCheck, envelopeCheck, gst } from '../domain/flightauth.js';
-import { MockUtmProvider } from '../domain/utm.js';
+import { byId } from '../domain/store.js';
+import { canActivate, effectiveStatus, envelopeAlerts, STATUS_LABEL, gstTime, toLocal, fromLocal, boundaryOf, pathLengthM, REGISTRY, ZONES } from '../domain/missionauth.js';
+import { governing, createSurvey } from './planner.js';
+import { openAuthDoc, openFlightReport } from './authdoc.js';
 
 const CLIP = {
   'UAV-01': 'beach-survey-long', 'UAV-02': 'corniche-orbit-long', 'UAV-03': 'coast-golden-long',
@@ -56,7 +58,7 @@ const PIP_FILTER = { ir: 'grayscale(1) contrast(1.5) brightness(1.1) sepia(.6) h
 // The aircraft's own software settings (height limit and geofence), not a permission. What a flight
 // may do comes from the authorisation for that flight: see the mission readiness card.
 const LIMITS = { altM: 120, fenceM: 1500 };
-const AREA_M = 600, CEILING_M = 90; // the scenario's simulated permission
+const AREA_M = 600; // radar scale
 const ROUTES = {
   patrol: () => [[0, 70], [0, 190], [0, 300]],
 };
@@ -67,7 +69,6 @@ function routeFor(v) {
   for (let i = 0, x = -w / 2; x <= w / 2 + 1; i++, x += lane) wps.push(...(i % 2 ? [[x, 100 + d], [x, 100]] : [[x, 100], [x, 100 + d]]));
   return wps;
 }
-const hhmmGst = (d) => { const g = new Date(d.getTime() + 240 * 60000); return `${String(g.getUTCHours()).padStart(2, '0')}:${String(g.getUTCMinutes()).padStart(2, '0')}`; };
 const SPEED = { mini4pro: 12, mavic3e: 15, mavic3t: 15, mavic3m: 15 }; // normal-mode planning speeds, m/s
 
 export function viewFlight(s, user, uavId) {
@@ -94,6 +95,7 @@ export function viewFlight(s, user, uavId) {
         <div class="fc-world" id="fcWorld" role="img" aria-label="3D view of the aircraft over satellite imagery of Al Mirfa"></div>
         <figure class="fc-pip"><video id="fcVideo" muted loop playsinline autoplay preload="auto" poster="assets/media/video/${POSTER[a.id] ?? 'beach-survey'}.jpg" src="assets/media/video/${CLIP[a.id] ?? 'beach-survey-long'}.mp4"></video><canvas id="fcPipCv" width="480" height="270"></canvas><div class="fc-sat" aria-hidden="true"><canvas id="fcSatCv" width="768" height="768"></canvas><i class="fc-sat-haze"></i></div><figcaption>Camera · ${SPAWN[a.id]?.place ?? 'live view'}</figcaption></figure>
         <div class="fc-hud" aria-hidden="true">
+          <div class="fc-env" id="fcEnv" data-tone="warn"></div>
           <div class="fc-top"><span id="fcMode">On the ground</span><span id="fcGps">GPS 22 · RTK ${t.rtk ? 'fix' : 'n/a'}</span><span id="fcLink">Link good</span><span id="fcBat">Battery ${best}%</span><span id="fcTime">00:00</span></div>
           <svg class="fc-horizon" viewBox="-100 -60 200 120"><g id="fcHz"><line x1="-90" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="90" y2="0"/></g><path d="M-8 0h5l3 4 3-4h5" class="fc-x"/></svg>
           <div class="fc-side l"><small>ALT</small><b id="fcAlt">0.0</b><small>m</small></div>
@@ -141,24 +143,13 @@ export function viewFlight(s, user, uavId) {
       </div>
 
       <aside class="fc-side-panel">
-        <div class="fc-card fc-ready" id="fcReady"><h3>Mission readiness <span class="fc-chip" id="fcAuthChip" data-s="none">Authorization pending</span></h3>
-          <dl class="fc-kv">
-            <dt>Mission</dt><dd>Clean Coast patrol · ${SPAWN[a.id]?.place ?? 'Al Mirfa'}</dd>
-            <dt>Aircraft</dt><dd>${a.id} · reg SIM-REG-${a.id} · Remote ID SIM-RID-${a.id}</dd>
-            <dt>Operation</dt><dd>VLOS · within ${AREA_M} m of home</dd>
-            <dt>Window</dt><dd><input type="time" id="fcWinStart" aria-label="Window start, Gulf Standard Time"> GST, <select id="fcWinDur" aria-label="Window length"><option>20</option><option selected>40</option><option>60</option><option>90</option><option>150</option></select> min</dd>
-            <dt>Altitude</dt><dd>0 to <input type="number" id="fcAltMax" min="5" max="200" step="5" value="60" aria-label="Maximum altitude, metres above ground"> m AGL <small>ceiling ${CEILING_M} m (${Math.round(CEILING_M / 0.3048)} ft)</small></dd>
-            <dt>Airspace</dt><dd id="fcAirspace">Checking…</dd>
-            <dt>Weather</dt><dd>Wind 6 m/s, limit ${t.maxWindMs} m/s (scenario)</dd>
-            <dt>Camera</dt><dd>RGB survey of the shoreline (simulated clearance)</dd>
-          </dl>
+        <div class="fc-card fc-ready" id="fcReady">
+          <div class="fcr-h"><div><span class="fcr-k">Mission authorization</span><b id="fcrRef">Checking…</b></div><span class="pw-chip t-mute" id="fcrChip">None</span></div>
+          <div id="fcrBody"></div>
+          <p class="fc-go" id="fcGo" data-go="0"></p>
           <ul class="fc-issues" id="fcIssues" hidden></ul>
-          <p class="fc-go" id="fcGo" data-go="0">No-Go · request clearance</p>
-          <div class="fc-row"><button class="btn sm primary" data-fc="clear" ${raw(viewOnly ? 'disabled' : '')}>Request clearance</button><button class="btn sm" data-fc="report" disabled>Post-flight report</button></div>
-          <details class="fc-prov"><summary>Mock UTM (simulation) · real UTM integration pending</summary>
-            <p class="fc-fine">Clearances here are simulated records, not permissions. A real flight needs a permission issued through the authorised UAE service. Provider events for the demo:</p>
-            <div class="fc-row"><button class="btn sm ghost" data-fc="suspend">Simulate suspension</button><button class="btn sm ghost" data-fc="resume">Lift suspension</button><button class="btn sm ghost" data-fc="terminate">Simulate termination</button></div>
-          </details>
+          <div class="fc-row" id="fcrAct"></div>
+          <p class="fcr-sim">Simulated authorization from the mission planner. No government system is connected.</p>
         </div>
         <div class="fc-card"><h3>Control</h3>
           <p class="fc-auth" id="fcAuth" data-state="${viewOnly ? 'none' : 'mirror'}">${cloud ? 'Watching. Request control to fly from here.' : 'Phone app preview. The pilot flies with the RC-N2 and our app.'}</p>
@@ -177,7 +168,7 @@ export function viewFlight(s, user, uavId) {
           <button class="btn danger fc-stop" data-fc="stop" disabled>Stop and hover</button>
         </div>
         <div class="fc-card"><h3>Auto mission</h3>
-          <label class="fc-slider">Route <select id="fcArea" disabled><option value="patrol">Beach patrol, 300 m strip</option><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
+          <label class="fc-slider">Route <select id="fcArea" disabled><option value="approved">Approved route (from the authorization)</option><option value="patrol">Beach patrol, 300 m strip</option><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
           <div class="fc-row"><button class="btn sm primary" data-fc="auto" disabled>Fly auto survey</button></div>
           <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>
         </div>
@@ -195,7 +186,7 @@ export function viewFlight(s, user, uavId) {
             <g class="home"><circle r="5"/><text y="16">H</text></g>
             <g id="fcAc"><path d="M0 -9 L6 7 L0 3 L-6 7 Z"/></g>
           </svg>
-          <p class="fc-fine">Authorised area ${AREA_M} m from home, ceiling ${CEILING_M} m AGL (scenario permission, simulated). Aircraft settings: height limit ${LIMITS.altM} m, geofence ${LIMITS.fenceM} m. Wind limit ${t.maxWindMs} m/s, heat limit ${OPERATING_MAX_C} °C.</p>
+          <p class="fc-fine">Approved area, altitude and window come from the mission authorization (simulated). Aircraft settings: height limit ${LIMITS.altM} m, geofence ${LIMITS.fenceM} m. Wind limit ${t.maxWindMs} m/s, heat limit ${OPERATING_MAX_C} °C.</p>
         </div>
       </aside>
     </div>
@@ -242,137 +233,127 @@ export function mountFlight() {
   const flying = () => sim.phase !== 'ground';
   const inControl = () => sim.auth === 'granted' || sim.auth === 'preview';
 
-  // Flight governance: the plan, a simulated clearance from the mock UTM provider, the launch gate,
-  // envelope checks in flight and the post-flight report. Simulated records only: none of this
-  // makes a real flight legal.
+  // Flight governance: the authorization from the mission planner governs this aircraft. Take-off needs
+  // an approved, current and unchanged authorization, and activates it. In flight the position is checked
+  // against the approved envelope every second. Every decision is simulated: none of it makes a flight legal.
   const uav = root.dataset.uav, home = SPAWN[uav]?.at ?? FLIGHT_HOME;
-  const perm = { ...scenarioPermission(uav, home), area: { type: 'circle', center: [0, 0], radiusM: AREA_M, home }, ceilingM: CEILING_M };
-  const utm = new MockUtmProvider({ permissions: { [uav]: perm } });
-  let clearance = null, missionId = null, airborne = false, airspace = utm.airspace();
-  const trail = [], breaches = [], open = new Map(), scans = [], stats = { maxAlt: 0, maxDist: 0, start: null, end: null };
-  const audit = (msg) => { trail.push({ at: new Date().toISOString(), msg }); log(msg); };
-  {
-    const now = new Date();
-    $('#fcWinStart').value = hhmmGst(now);
-  }
-  function plan() {
-    const [hh, mm] = ($('#fcWinStart').value || hhmmGst(new Date())).split(':').map(Number);
-    const g = new Date(Date.now() + 240 * 60000); // today in GST
-    let start = Date.UTC(g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate(), hh, mm) - 240 * 60000;
-    if (start < Date.now() - 12 * 3600000) start += 86400000;
-    const dur = Number($('#fcWinDur').value) || 40;
-    return draftMission({ uav, zoneId: ZONE[uav], home, now: new Date(start).toISOString(), durationMin: dur, maxAltM: Number($('#fcAltMax').value) || 0, route: routeFor($('#fcArea').value) });
-  }
-  const CHIP = { none: 'Authorization pending', APPROVED: 'Simulated clearance', AMENDED: 'Simulated clearance', REJECTED: 'Rejected', SUSPENDED: 'Suspended', REVOKED: 'Revoked', EXPIRED: 'Expired', COMPLETED: 'Completed', TERMINATED: 'Terminated', SUPERSEDED: 'Superseded', CHANGED: 'Plan changed, revalidate', OUT: 'Outside authorized envelope' };
+  const iso = () => new Date().toISOString();
+  let airborne = false, envT = 0, trackT = 0, flight = null, envKey = '';
+  const open = new Map();
+  const auth = () => governing(getState(), uav);
+  const envAlt = () => Math.max(20, Math.min(55, (auth()?.plan.maxAltM ?? 60) - 5)); // fly 5 m under the approved ceiling
+  const pos = () => fromLocal([sim.e, sim.n], home);
+  const routeWps = (a) => (a ? a.plan.path.slice(1, -1).map((q) => toLocal(q, home).map((v) => Math.round(v))) : null);
+  const TONE = { APPROVED: 'ok', ACTIVE: 'ok', COMPLETED: 'ok', SCREENED: 'info', SUBMITTED: 'info', UNDER_REVIEW: 'info', REASSESS: 'warn', SUSPENDED: 'warn', EXPIRED: 'warn', SCREEN_FAILED: 'bad', REJECTED: 'bad', REVOKED: 'bad' };
+  const left = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)), sec = Math.max(0, Math.floor(ms / 1000) % 60); return `${m}:${String(sec).padStart(2, '0')}`; };
   function readiness() {
-    const now = new Date().toISOString(), p = plan();
-    if ((Date.parse(now) - Date.parse(airspace.fetchedAt)) / 60000 > 10) airspace = utm.airspace();
-    $('#fcAirspace').textContent = `${airspace.status} · ${airspace.source}, checked ${gst(airspace.fetchedAt)}`;
-    const lc = launchCheck(p, clearance, { now });
-    const issues = validateMission(p, perm, { now, airspace });
-    let state = clearance ? clearance.status : 'none';
-    if (clearance && ['APPROVED', 'AMENDED'].includes(state) && !lc.go && !airborne) state = /changed/.test(lc.why) ? 'CHANGED' : /ended|expired/.test(lc.why) ? 'EXPIRED' : state;
-    if (open.has('TERMINATED')) state = 'TERMINATED'; else if (open.size) state = 'OUT';
-    const chip = $('#fcAuthChip');
-    chip.textContent = CHIP[state] ?? state;
-    chip.dataset.s = state;
-    const list = $('#fcIssues');
-    const lines = [...open.values()].map((b) => `<li class="out">${esc(b.msg)} <button class="btn sm ghost" data-ack="${b.code}">Acknowledge</button></li>`)
-      .concat((clearance?.status === 'REJECTED' ? clearance.reasons : issues.map((i) => i.msg)).map((m) => `<li>${esc(m)}</li>`));
-    list.innerHTML = lines.join('');
-    list.hidden = !lines.length;
-    const go = $('#fcGo');
-    const ok = lc.go && !issues.length;
-    go.dataset.go = airborne ? (open.size ? '0' : '1') : ok ? '1' : '0';
-    go.textContent = airborne ? (open.size ? 'In flight · outside the authorised envelope' : 'In flight · inside the authorised envelope') : ok ? `Go · ${lc.why}` : `No-Go · ${issues.length && !clearance ? 'fix the plan, then request clearance' : lc.why}`;
-  }
-  function requestClearance() {
-    const p = plan();
-    const r = clearance && ['APPROVED', 'AMENDED', 'CHANGED'].includes(clearance.status) ? utm.amend(clearance.ref, p) : utm.submit(p);
-    clearance = r;
-    if (r.status === 'REJECTED') audit(`Clearance ${r.ref} rejected (simulated): ${r.reasons.join(' ')}`);
+    const a = auth(), t = iso(), st = a ? effectiveStatus(a, t) : null;
+    const c = canActivate(a, t);
+    $('#fcrRef').textContent = a ? a.ref : 'No authorization';
+    const chip = $('#fcrChip');
+    chip.className = `pw-chip t-${open.size ? 'bad' : TONE[st] ?? 'mute'}`;
+    chip.textContent = open.size ? 'Outside envelope' : a ? STATUS_LABEL[st] : 'None';
+    const d = a?.decision, p = a?.plan;
+    if (!a) $('#fcrBody').innerHTML = `<p class="fcr-empty">Take-off is locked until ${esc(uav)} has an approved mission authorization.</p>`;
     else {
-      audit(`Clearance ${r.ref} ${r.status === 'AMENDED' ? 'amended' : 'granted'} (simulated): ${gst(p.startUtc)} to ${gst(p.endUtc)}, 0 to ${p.maxAltM} m AGL, within ${AREA_M} m of home.`);
-      if (!missionId) {
-        const res = act({ type: 'PLAN_MISSION', title: `Clean Coast patrol: ${SPAWN[uav]?.place ?? 'Al Mirfa'}`, target: `zone:${ZONE[uav]}`, uav, purpose: `Clean Coast patrol (simulated clearance ${r.ref})` });
-        if (res.ok) { missionId = res.data.missionId; audit(`Mission recorded in the audit log (${missionId}).`); }
-      }
+      const to = Date.parse(d?.validTo ?? p.startUtc) , from = Date.parse(d?.validFrom ?? p.startUtc), n = Date.parse(t);
+      const pct = d?.validTo ? Math.max(0, Math.min(100, ((n - from) / (to - from)) * 100)) : 0;
+      const km2 = (() => { const b = boundaryOf(p).map((q) => toLocal(q, p.launch)); let A = 0; for (let k = 0; k < b.length; k++) { const [x1, y1] = b[k], [x2, y2] = b[(k + 1) % b.length]; A += x1 * y2 - x2 * y1; } return Math.abs(A / 2) / 1e6; })();
+      $('#fcrBody').innerHTML = `<div class="fcr-win"><div class="fcr-bar"><i style="width:${pct}%"></i></div><div class="fcr-wl"><span>${gstTime(d?.validFrom ?? p.startUtc)}</span><b>${d?.validTo ? (n < from ? `opens in ${left(from - n)}` : n <= to ? `${left(to - n)} left` : 'expired') : 'not authorised'}</b><span>${gstTime(d?.validTo ?? p.startUtc)} GST</span></div></div>
+        <dl class="fcr-kv"><dt>Envelope</dt><dd>0–${p.maxAltM} m AGL · ${esc(p.classification)} · ${km2.toFixed(2)} km²</dd><dt>Route</dt><dd>${p.path.length - 2} waypoints · ${(pathLengthM(p.path) / 1000).toFixed(2)} km</dd>
+        <dt>Pilot</dt><dd>${esc(REGISTRY.pilots.find((x) => x.id === p.pilotId)?.name ?? '—')}</dd>${d?.conditions ? `<dt>Conditions</dt><dd>${d.conditions.length} · <button type="button" class="linkish" data-fc="doc">read</button></dd>` : ''}</dl>`;
     }
-    readiness();
-    sync();
+    const go = $('#fcGo');
+    go.dataset.go = airborne ? (open.size ? '0' : '1') : c.ok ? '1' : '0';
+    go.textContent = airborne ? (open.size ? 'In flight · outside the approved envelope' : 'In flight · inside the approved envelope') : c.ok ? (st === 'ACTIVE' ? 'Go · mission active' : 'Go · take-off activates the authorization') : `No-Go · ${c.error}`;
+    const list = $('#fcIssues');
+    list.innerHTML = [...open.values()].map((b) => `<li class="out">${esc(b.msg)}${b.ackAt ? ' <small>acknowledged</small>' : ` <button class="btn sm ghost" data-ack="${b.code}">Acknowledge</button>`}</li>`).join('');
+    list.hidden = !open.size;
+    const btns = [];
+    if (!a || ['EXPIRED', 'REVOKED', 'CANCELLED', 'COMPLETED', 'REJECTED', 'ARCHIVED'].includes(st)) btns.push(`<button class="btn sm primary" data-fc="quickauth" ${viewOnly ? 'disabled' : ''}>Quick demo authorization</button>`);
+    btns.push(`<a class="btn sm" href="#/plan${a ? `/${a.id}` : ''}">${a ? 'Open mission plan' : 'Plan and authorize'}</a>`);
+    if (a?.status === 'COMPLETED') btns.push('<button class="btn sm" data-fc="report">Post-flight report</button>');
+    $('#fcrAct').innerHTML = btns.join('');
+    // the strip over the 3D view
+    const env = $('#fcEnv');
+    if (env) {
+      env.dataset.tone = open.size ? 'bad' : a && ['APPROVED', 'ACTIVE'].includes(st) ? 'ok' : 'warn';
+      env.innerHTML = a ? `<b>${esc(a.ref)}</b><span>${esc(STATUS_LABEL[st])}</span>${d?.validTo ? `<span>${Date.parse(t) <= Date.parse(d.validTo) ? `${left(Date.parse(d.validTo) - Date.parse(t))} left` : 'Window ended'}</span>` : ''}<span>Alt ${Math.round(sim.alt)} / ${p.maxAltM} m</span><span class="cmp">${open.size ? [...open.values()][0].msg : airborne ? 'Inside approved envelope' : 'On the ground'}</span>`
+        : '<b>No authorization</b><span>Take-off locked</span>';
+    }
+    // the approved envelope in the 3D view
+    const key = a ? `${a.id}:${JSON.stringify(p.path)}:${p.maxAltM}` : '';
+    if (world?.setEnvelope && key !== envKey) {
+      envKey = key;
+      world.setEnvelope(a ? { area: boundaryOf(p).map((q) => toLocal(q, home)), ceilM: p.maxAltM, path: p.path.map((q) => toLocal(q, home)), zones: ZONES.map((z) => ({ kind: z.kind, pts: z.poly.map((q) => toLocal(q, home)), ceilM: z.kind === 'restricted' ? 120 : z.minAltM })) } : null);
+    }
   }
   function gate() {
-    const lc = launchCheck(plan(), clearance, { now: new Date().toISOString() });
-    if (!lc.go) { toast(`No launch: ${lc.why}`, { error: true }); log(`Launch blocked: ${lc.why}`); }
-    return lc.go;
+    const a = auth(), c = canActivate(a, iso());
+    if (!c.ok) {
+      toast(`Take-off locked: ${c.error}`, { error: true, buttons: [{ label: a ? 'Open mission plan' : 'Plan and authorize', onClick: () => { location.hash = a ? `#/plan/${a.id}` : '#/plan'; } }] });
+      log(`Launch blocked: ${c.error}`);
+      return false;
+    }
+    if (!c.already) {
+      const r = act({ type: 'AUTH_STEP', authId: a.id, step: 'ACTIVATE' });
+      if (!r.ok) { toast(r.error, { error: true }); return false; }
+      log(`${a.ref} activated: approved envelope 0–${a.plan.maxAltM} m AGL until ${gstTime(a.decision.validTo)} GST (simulated).`);
+    }
+    return true;
   }
-  for (const id of ['fcWinStart', 'fcWinDur', 'fcAltMax', 'fcArea']) $(`#${id}`).addEventListener('input', () => { readiness(); sync(); });
+  function quickAuth() {
+    const id = createSurvey({ uav });
+    if (!id) return null;
+    for (const stp of ['SCREEN', 'SUBMIT', 'REVIEW', 'DECIDE']) {
+      const r = act({ type: 'AUTH_STEP', authId: id, step: stp });
+      if (!r.ok) { toast(r.error, { error: true }); return null; }
+    }
+    const a = byId(getState().authorizations, id);
+    if (a.status !== 'APPROVED') { toast(`${a.ref} was not approved. Open the plan to see why.`, { error: true }); return null; }
+    log(`${a.ref}: simulated authorization granted with ${a.decision.conditions.length} conditions (quick path; the planner shows each step).`);
+    readiness(); sync();
+    return a;
+  }
   $('#fcIssues').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ack]');
     if (!b) return;
     const br = open.get(b.dataset.ack);
-    if (br) { br.ackAt = new Date().toISOString(); audit(`Pilot acknowledged: ${br.msg}`); b.remove(); }
+    if (br) { br.ackAt = iso(); log(`Pilot acknowledged: ${br.msg}`); readiness(); }
   });
-  let envT = 0;
+  const unsubGov = subscribe(() => { if (!root.isConnected) { unsubGov(); return; } readiness(); sync(); });
   function govTick(dt) {
-    envT += dt;
-    if (flying() && !airborne) { airborne = true; stats.start = new Date().toISOString(); audit(`Airborne under ${clearance?.ref ?? 'no clearance'} (simulated).`); }
-    if (airborne) { stats.maxAlt = Math.max(stats.maxAlt, sim.alt); stats.maxDist = Math.max(stats.maxDist, Math.hypot(sim.e, sim.n)); }
+    envT += dt; trackT += dt;
+    if (flying() && !airborne) {
+      airborne = true;
+      flight = { start: iso(), end: null, maxAlt: 0, maxDist: 0, breaches: [], scans: [], track: [pos().map((v) => +v.toFixed(6))], battery: [Math.round(sim.bat), null], authId: auth()?.id ?? null };
+      log(`Airborne under ${auth()?.ref ?? 'no authorization'} (simulated).`);
+    }
+    if (airborne) {
+      flight.maxAlt = Math.max(flight.maxAlt, sim.alt);
+      flight.maxDist = Math.max(flight.maxDist, Math.hypot(sim.e, sim.n));
+      if (trackT > 1.5) { trackT = 0; flight.track.push(pos().map((v) => +v.toFixed(6))); if (flight.track.length > 800) flight.track.splice(1, 1); }
+    }
     if (envT < 1) return;
     envT = 0;
     if (airborne) {
-      const now = new Date().toISOString();
-      const found = envelopeCheck(plan(), perm, { e: sim.e, n: sim.n, alt: sim.alt }, { now });
-      for (const b of found) if (!open.has(b.code)) { const rec = { ...b, at: now }; open.set(b.code, rec); breaches.push(rec); audit(`Outside authorised envelope: ${b.msg}`); }
-      for (const code of [...open.keys()]) if (code !== 'TERMINATED' && !found.some((b) => b.code === code)) { open.delete(code); audit(`Back inside the authorised envelope (${code.toLowerCase()}).`); }
+      const a = auth(), t = iso();
+      const found = a ? envelopeAlerts(a, { lonlat: pos(), altM: sim.alt }, t) : [{ code: 'NOAUTH', msg: 'Flying without an authorization.' }];
+      const st = a ? effectiveStatus(a, t) : null;
+      if (st === 'SUSPENDED') found.push({ code: 'SUSPENDED', msg: 'Provider suspended the mission (simulated). Hold or land under approved procedures.' });
+      if (st === 'REVOKED') found.push({ code: 'REVOKED', msg: 'Authorization revoked (simulated). Land as soon as it is safe.' });
+      for (const b of found) if (!open.has(b.code)) { const r = { ...b, at: t }; open.set(b.code, r); flight.breaches.push(r); log(`Alert: ${b.msg}`); }
+      for (const code of [...open.keys()]) if (!found.some((b) => b.code === code)) { open.delete(code); log(`Back inside the approved envelope (${code.toLowerCase()}).`); }
       if (sim.phase === 'ground') {
-        airborne = false; open.clear(); stats.end = now;
-        utm.complete(clearance?.ref, { maxAlt: stats.maxAlt, breaches: breaches.length });
-        if (missionId) { act({ type: 'ADVANCE_MISSION', missionId, to: 'FLOWN' }); act({ type: 'ADVANCE_MISSION', missionId, to: 'COMPLETE' }); }
-        audit('Mission complete. The post-flight report is ready.');
-        root.querySelector('[data-fc="report"]').disabled = false;
+        airborne = false; open.clear();
+        flight.end = t; flight.battery[1] = Math.round(sim.bat);
+        if (a && ['ACTIVE', 'SUSPENDED', 'REVOKED'].includes(a.status)) {
+          const r = act({ type: 'AUTH_STEP', authId: a.id, step: 'COMPLETE', flight });
+          if (r.ok) { log(`${a.ref} complete. The post-flight report is ready.`); window.dispatchEvent(new CustomEvent('dg:completed', { detail: { authId: a.id } })); }
+        }
       }
     }
     readiness();
-  }
-  function reportText() {
-    const p = plan(), c = clearance;
-    const rows = [
-      `POST-FLIGHT COMPLIANCE REPORT (SIMULATION)`,
-      `Not a regulatory record. Clearances below come from the mock UTM provider in a demo.`,
-      ``,
-      `Aircraft: ${uav} · registration SIM-REG-${uav} · Remote ID SIM-RID-${uav}`,
-      `Mission: Clean Coast patrol, ${SPAWN[uav]?.place ?? 'Al Mirfa'}${missionId ? ` (${missionId})` : ''}`,
-      `Clearance: ${c ? `${c.ref}, ${c.status.toLowerCase()} (simulated)` : 'none'}`,
-      `Window: ${gst(p.startUtc)} to ${gst(p.endUtc)} (UTC ${p.startUtc.slice(11, 16)} to ${p.endUtc.slice(11, 16)})`,
-      `Planned envelope: 0 to ${p.maxAltM} m AGL, within ${AREA_M} m of home, VLOS. Authorised ceiling ${CEILING_M} m AGL.`,
-      `Flown: ${stats.start ? `${gst(stats.start)} to ${stats.end ? gst(stats.end) : 'in flight'}` : 'not flown'} · max altitude ${Math.round(stats.maxAlt)} m · max distance ${Math.round(stats.maxDist)} m`,
-      `Envelope breaches and notices: ${breaches.length ? breaches.length : 'none'}`,
-      ...breaches.map((b) => `  - ${gst(b.at)} ${b.msg}${b.ackAt ? ` (acknowledged ${gst(b.ackAt)})` : ' (not acknowledged)'}`),
-      `Detections logged for review: ${scans.length ? scans.join(', ') : 'none'}`,
-      ``,
-      `Event log:`,
-      ...trail.map((t) => `  ${gst(t.at)} ${t.msg}`),
-    ];
-    return rows.join('\n');
-  }
-  function showReport() {
-    let dlg = $('#fcRep');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'fcRep';
-      dlg.className = 'fc-rep';
-      dlg.innerHTML = '<h3>Post-flight compliance report (simulation)</h3><pre></pre><div class="fc-row"><button class="btn sm" data-r="dl">Download</button><button class="btn sm primary" data-r="close">Close</button></div>';
-      root.appendChild(dlg);
-      dlg.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-r]');
-        if (!b) return;
-        if (b.dataset.r === 'close') dlg.close();
-        else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dlg.querySelector('pre').textContent], { type: 'text/plain' })); a.download = `post-flight-${uav}.txt`; a.click(); }
-      });
-    }
-    dlg.querySelector('pre').textContent = reportText();
-    dlg.showModal();
   }
 
   function sync() {
@@ -382,7 +363,7 @@ export function mountFlight() {
     set('preview', !viewOnly && sim.auth === 'mirror');
     set('release', ctl);
     set('pilot', sim.auth === 'granted');
-    const go = launchCheck(plan(), clearance, { now: new Date().toISOString() }).go;
+    const go = canActivate(auth(), iso()).ok;
     set('takeoff', ctl && go && ['ground', 'landing'].includes(sim.phase));
     set('land', ctl && flying());
     set('rth', ctl && flying() && sim.phase !== 'rth');
@@ -418,30 +399,21 @@ export function mountFlight() {
     stop() { demo = null; sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
     auto() {
       if (!gate()) return;
-      const v = $('#fcArea').value, wps = routeFor(v); // survey lanes 60 m apart: about 70% side overlap at 60 m
-      const [w, d] = v === 'patrol' ? [0, 300] : v.split('x').map(Number);
-      sim.wps = wps; sim.wpi = 0; sim.target = Math.min(60, plan().maxAltM);
+      const v = $('#fcArea').value, wps = v === 'approved' ? routeWps(auth()) : routeFor(v); // survey lanes 60 m apart: about 70% side overlap at 60 m
+      const [w, d] = ['patrol', 'approved'].includes(v) ? [0, 300] : v.split('x').map(Number);
+      sim.wps = wps; sim.wpi = 0; sim.target = envAlt();
       if (sim.phase === 'ground') sim.autoAfterTakeoff = true;
       sim.phase = sim.phase === 'ground' ? 'takeoff' : 'auto';
       const km = wps.reduce((a, p, i) => a + (i ? Math.hypot(p[0] - wps[i - 1][0], p[1] - wps[i - 1][1]) : Math.hypot(p[0], p[1])), 0) / 1000;
       const min = (km * 1000) / Math.min(vmax, 10) / 60;
-      $('#fcAutoMsg').textContent = `${wps.length / 2} lanes, ${km.toFixed(1)} km, about ${Math.ceil(min)} min. Battery check passed.`;
-      log(`Auto ${v === 'patrol' ? 'patrol' : `survey planned: ${wps.length / 2} lanes over ${w} × ${d} m`}, ${km.toFixed(1)} km (simulated).`);
+      $('#fcAutoMsg').textContent = v === 'approved' ? `Approved route: ${wps.length} waypoints, ${km.toFixed(1)} km at ${envAlt()} m, about ${Math.ceil(min)} min.` : `${wps.length / 2} lanes, ${km.toFixed(1)} km, about ${Math.ceil(min)} min. Battery check passed.`;
+      log(`Auto ${v === 'approved' ? 'flight on the approved route' : v === 'patrol' ? 'patrol' : `survey planned: ${wps.length / 2} lanes over ${w} × ${d} m`}, ${km.toFixed(1)} km (simulated).`);
       sync();
     },
     scan() { scan(); },
-    clear() { requestClearance(); },
-    report() { showReport(); },
-    suspend() { if (!clearance) { toast('No clearance to suspend.'); return; } utm.suspend(clearance.ref); audit(`Provider suspended ${clearance.ref} (simulated). New launches blocked; the pilot holds or lands under approved procedures.`); readiness(); sync(); },
-    terminate() {
-      if (!clearance) { toast('No clearance to terminate.'); return; }
-      utm.terminate(clearance.ref);
-      open.set('TERMINATED', { code: 'TERMINATED', msg: `Provider terminated ${clearance.ref} (simulated). Land as the pilot decides under approved procedures.`, at: new Date().toISOString() });
-      breaches.push(open.get('TERMINATED'));
-      audit(`Termination notice for ${clearance.ref} (simulated). Acknowledgement required.`);
-      readiness(); sync();
-    },
-    resume() { if (!clearance || clearance.status !== 'SUSPENDED') return; utm.resume(clearance.ref); audit(`Suspension of ${clearance.ref} lifted (simulated).`); readiness(); sync(); },
+    quickauth() { quickAuth(); },
+    report() { const a = auth(); if (a) openFlightReport(getState(), a); },
+    doc() { const a = auth(); if (a) openAuthDoc(getState(), a); },
     patrol() { patrol(); },
     logscan() { logScan(); },
     photo() { cancelLanding(); log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`); flash(); },
@@ -473,11 +445,16 @@ export function mountFlight() {
     setCam(root.querySelector('[data-cam="wide"]') ?? root.querySelector('[data-cam]'));
     sim.gim = -90; $('#fcGimIn').value = -90; setZoom(1);
     if (['ground', 'landing'].includes(sim.phase)) {
-      $('#fcArea').value = 'patrol';
-      if (!launchCheck(plan(), clearance, { now: new Date().toISOString() }).go) requestClearance();
-      if (!gate()) { log('Patrol demo stopped: no valid clearance for this plan.'); return; }
+      $('#fcArea').value = 'approved';
+      if (!canActivate(auth(), iso()).ok) {
+        const a = auth();
+        toast(`The patrol needs an approved authorization. ${a ? canActivate(a, iso()).error : ''}`, { error: true, ms: 8000, buttons: [{ label: 'Quick demo authorization', onClick: () => { if (quickAuth()) patrol(); } }, { label: 'Open mission planning', onClick: () => { location.hash = a ? `#/plan/${a.id}` : '#/plan'; } }] });
+        log('Patrol demo waiting: no approved authorization for this aircraft.');
+        return;
+      }
+      if (!gate()) return;
     }
-    sim.wps = routeFor('patrol'); sim.wpi = 0; sim.target = Math.min(60, plan().maxAltM);
+    sim.wps = routeWps(auth()) ?? routeFor('patrol'); sim.wpi = 0; sim.target = envAlt();
     if (['ground', 'takeoff', 'landing'].includes(sim.phase)) { sim.phase = 'takeoff'; sim.autoAfterTakeoff = true; } else sim.phase = 'auto';
     demo = { stage: 'out', t: 0 };
     log('Patrol demo: climb to 60 m, fly the beach strip, inspect, scan, return home (simulated).');
@@ -568,6 +545,7 @@ export function mountFlight() {
       const found = await detectLitter(frame, { width: 1024 });
       const ms = Math.round(performance.now() - t0);
       showBoxes(frame, found);
+      window.dispatchEvent(new CustomEvent('dg:scan', { detail: { found: found.length } }));
       lastScan = { frame, found, src, ms };
       const res = $('#fcScanRes');
       res.hidden = false;
@@ -625,7 +603,8 @@ export function mountFlight() {
       const r2 = act({ type: 'ADD_MODEL_DETECTIONS', observationId: id, model: { id: LITTERNET.id, version: LITTERNET.version }, proposals: found.map((d) => ({ bbox: d.box.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000), score: d.score, label: 'litter' })) });
       if (!r2.ok) toast(r2.error ?? 'Saved the frame, but not the boxes.', { error: true });
     }
-    scans.push(id);
+    flight?.scans.push(id);
+    window.dispatchEvent(new CustomEvent('dg:logged', { detail: { id, found: found.length } }));
     log(`Logged ${id} for review.`);
     toast(`Logged ${id}${found.length ? ` with ${found.length} model find${found.length === 1 ? '' : 's'} to confirm` : ''}.`, { buttons: [{ label: 'Open it', onClick: () => { location.hash = `#/observations/${id}`; } }], ms: 8000 });
     $('#fcScanRes').hidden = true;
@@ -667,7 +646,7 @@ export function mountFlight() {
   if (!viewOnly) {
     sim.auth = cloud ? 'granted' : 'preview';
     log(cloud ? 'Demo start: the pilot approved control in DJI Pilot 2 (simulated). Heartbeat every second.' : 'Demo start: app preview running (simulated).');
-    log('Check the mission readiness card, then request clearance to launch.');
+    log(auth() && canActivate(auth(), iso()).ok ? `${auth().ref} is approved: take-off activates it.` : 'Take-off is locked until this aircraft has an approved mission authorization.');
     sync();
   }
 
@@ -684,7 +663,7 @@ export function mountFlight() {
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: AREA_M, ceilingM: CEILING_M, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), chase: $('.fc-chase'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); } }).catch((err) => {
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: 0, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), chase: $('.fc-chase'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); envKey = ''; readiness(); } }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
     if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';
@@ -722,7 +701,7 @@ export function mountFlight() {
     else if (sim.phase === 'landing' && inControl() && (L[0] || L[1] || R[0] || R[1])) { sim.phase = 'flying'; sim.vs = 0; log('Sticks moved: landing cancelled, manual control.'); sync(); }
     else if (sim.phase === 'landing') { sim.vs = sim.alt > 10 ? -3 : -1; if (sim.alt <= 0.05) { sim.phase = 'ground'; sim.alt = 0; sim.vs = 0; log('Landed. Motors stopped.'); sync(); } }
     else if (sim.phase === 'rth') {
-      if (sim.alt < Math.min(60, plan().maxAltM) - 1 && homeDist > 3) sim.vs = 4;
+      if (sim.alt < envAlt() - 1 && homeDist > 3) sim.vs = 4;
       else if (homeDist > 3) {
         sim.vs = 0;
         const sp = Math.min(vmax, homeDist);
