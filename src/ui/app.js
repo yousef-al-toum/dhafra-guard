@@ -173,8 +173,8 @@ function renderShell(s) {
   const navSection = (sec) => {
     const open = inSection(sec);
     const flat = sec.subs.length < 2 && sec.subs[0]?.[0] === sec.view;
-    const head = html`<a class="nav-item ${open && !flat ? 'nav-open' : ''}" href="#/${sec.view}" ${raw(open && flat ? 'aria-current="page"' : '')}>${icon(sec.ic)}<span class="label">${sec.label}</span>${!open && sec.count ? html`<span class="count ${sec.attn ? 'attn' : ''}">${sec.count}</span>` : ''}</a>`;
-    if (!open || flat) return head;
+    const head = html`<a class="nav-item ${open && !flat ? 'nav-open' : ''}" href="#/${sec.view}" ${raw(open && flat ? 'aria-current="page"' : '')}>${icon(sec.ic)}<span class="label">${sec.label}</span>${flat && !open && sec.count ? html`<span class="count ${sec.attn ? 'attn' : ''}">${sec.count}</span>` : ''}</a>`;
+    if (flat) return head; // every group stays expanded, so all screens are one click away
     const subs = sec.subs;
     return html`${head}<div class="nav-group" role="group" aria-label="${sec.label}">${subs.map(([v, l, ic, n]) => html`<a class="nav-item nav-sub" href="#/${v}" ${raw(here(v) ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${l}</span>${n ? html`<span class="count attn">${n}</span>` : ''}</a>`)}</div>`;
   };

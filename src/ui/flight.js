@@ -12,6 +12,7 @@ import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js'
 import { createSatCam } from './satcam.js';
 import { SOURCES, MISSIONS, recordedSource, liveSource } from './camsource.js';
 import { detectLitter, LITTERNET } from './litternet.js';
+import { detectThermalAnomalies, THERMAL_DETECTOR } from '../domain/thermaldetect.js';
 import { act, getState, subscribe } from './persist.js';
 import { toast } from './components.js';
 import { MAX_UPLOAD_BYTES } from '../domain/store.js';
@@ -67,6 +68,9 @@ function heatFor(yaw = 0, uav = '') {
     const at = (i, de = 0, dn = 0) => { const p = wp[Math.min(i, wp.length - 1)]; return { e: p[0] + de, n: p[1] + dn }; };
     // The pilot, observer and their vehicle at the launch point: in frame as soon as the aircraft climbs.
     out.push({ kind: 'person', e: 5, n: -4 }, { kind: 'person', e: 7, n: -3 }, { kind: 'engine', e: -7, n: 5, rot: 0.3 });
+    // Within the first frames: a heron and cormorant roost on the flats, a beach campfire left burning, a fishing boat's warm engine.
+    for (let i = 0; i < 12; i++) out.push({ kind: 'bird', e: 22 + Math.sin(i * 2.1) * 6, n: 16 + Math.cos(i * 1.3) * 4 });
+    out.push({ kind: 'fire', e: -24, n: -18 }, { kind: 'engine', e: 30, n: -22, rot: 1.1 }, { kind: 'person', e: 32, n: -19 });
     if (wp.length > 2) {
       const r1 = at(1, 6, -4), r2 = at(2, -8, 6), f = at(2, 18, -12), m = at(3, -10, -6);
       for (let i = 0; i < 14; i++) out.push({ kind: 'bird', e: r1.e + Math.sin(i * 2.3) * 9, n: r1.n + Math.cos(i * 1.7) * 6 });
@@ -134,7 +138,7 @@ export function viewFlight(s, user, uavId) {
           <div class="fc-side r"><small>SPD</small><b id="fcSpd">0.0</b><small>m/s</small></div>
           <div class="fc-bottom"><span id="fcHdg">HDG 000°</span><span id="fcDist">Home 0 m</span><span id="fcGim">Gimbal −90°</span><span id="fcZoom">1.0x</span><span class="fc-rec" id="fcRec" hidden>● REC</span></div>
           <div class="fc-therm" id="fcTherm" hidden><div class="fc-tbar" id="fcTBar"></div><div class="fc-tlbl"><span id="fcTHi">38 °C</span><span id="fcTMid">26</span><span id="fcTLo">14 °C</span></div></div>
-          <div class="fc-tread" id="fcTRead" hidden><b id="fcTCentre">-- °C</b><small>centre spot · simulated</small></div>
+          <div class="fc-tread" id="fcTRead" hidden><b id="fcTCentre">-- °C</b><small>centre spot</small></div>
           <div class="fc-tprov" id="fcTProv" hidden></div>
           <div class="fc-cam" id="fcCamLbl">${CAMS[a.type]?.[0]?.[1] ?? 'Wide'}</div>
           <div class="fc-compass"><div id="fcTape">${raw(tape())}</div><span class="fc-hdgv" id="fcHdgV">000</span></div>
@@ -146,9 +150,10 @@ export function viewFlight(s, user, uavId) {
         <div class="fc-rechud" id="fcRecHud" hidden><span id="fcRecName"></span><span class="fc-recbar"><i id="fcRecBar"></i></span><span id="fcRecT">00:00</span><small id="fcRecCredit"></small></div>
         <div class="fc-boxes" id="fcBoxes"></div>
         <div class="fc-tspots" id="fcTSpots"></div>
+        <div class="fc-tdet" id="fcTDet" aria-hidden="true"></div>
         <div class="fc-feedbar l">
           <div class="fc-tog" role="group" aria-label="View"><button class="on" data-view="chase" aria-pressed="true">3D view</button><button data-view="cam" aria-pressed="false">Camera</button></div>
-          ${viewOnly ? '' : html`<button class="fc-pill" data-fc="patrol" title="About 90 seconds: take off, fly the beach strip, stop over the shore, zoom in, scan, return home">Patrol demo</button>`}
+          ${viewOnly ? '' : html`<button class="fc-ap" id="fcAP" data-fc="aptoggle" title="Autopilot flies the approved patrol and detects as it goes. Take control at any time.">Take manual control</button>`}
         </div>
         <div class="fc-feedbar r">
           <div class="fc-tog" role="group" aria-label="Camera source">${SOURCES.map((x, i) => html`<button class="${i ? '' : 'on'}" data-src="${x.id}" title="${x.title}" aria-pressed="${i ? 'false' : 'true'}">${x.label}</button>`)}</div>
@@ -214,6 +219,8 @@ export function viewFlight(s, user, uavId) {
             <label class="fc-slider">Palette <select id="fcPal">${THERMAL_PALETTES.map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label>
             <label class="fc-slider" id="fcFuseL" hidden>Thermal over visual <input type="range" id="fcFuse" min="0.15" max="0.9" step="0.05" value="0.55"></label>
             <div class="fc-row"><label class="fc-chk"><input type="checkbox" id="fcSplit"> Split with visual</label><label class="fc-chk"><input type="checkbox" id="fcHot" checked> Mark above 45 °C</label></div>
+            <label class="fc-chk"><input type="checkbox" id="fcAI" checked> Thermal anomaly AI</label>
+            <div class="fc-tai" id="fcTAI" aria-live="polite"></div>
           </div>` : ''}
           <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
           <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' || a.type === 'mini3' ? 4 : 8}" step="0.1" value="1" disabled></label>
@@ -377,7 +384,7 @@ export function mountFlight() {
     if (flying() && !airborne) {
       airborne = true;
       flight = { start: iso(), end: null, maxAlt: 0, maxDist: 0, breaches: [], scans: [], track: [pos().map((v) => +v.toFixed(6))], battery: [Math.round(sim.bat), null], authId: auth()?.id ?? null };
-      log(`Airborne under ${auth()?.ref ?? 'no authorization'} (simulated).`);
+      log(`Airborne under ${auth()?.ref ?? 'no authorization'}.`);
     }
     if (airborne) {
       flight.maxAlt = Math.max(flight.maxAlt, sim.alt);
@@ -440,12 +447,12 @@ export function mountFlight() {
   const cancelLanding = () => { if (sim.phase === 'landing') { sim.phase = 'hover'; sim.vs = 0; log('Landing cancelled: holding altitude.'); sync(); } };
   const actions = {
     request() { sim.auth = 'requested'; log('Control requested from the pilot (simulated, not sent).'); sync(); setTimeout(() => { if (sim.auth === 'requested') { sim.auth = 'granted'; log('Pilot approved. Control session open, heartbeat every second.'); sync(); } }, 1600); },
-    preview() { sim.auth = 'preview'; log('App preview started (simulated).'); sync(); },
+    preview() { sim.auth = 'preview'; log('App preview started.'); sync(); },
     release() { sim.auth = 'mirror'; if (flying() && sim.phase !== 'rth') { sim.phase = 'hover'; } log('Control released. The aircraft hovers for the pilot.'); sync(); },
     pilot() { sim.auth = 'pilot'; sim.phase = flying() ? 'hover' : sim.phase; log('Pilot took over on the controller. Console commands stop at once.'); sync(); setTimeout(() => { if (sim.auth === 'pilot') { sim.auth = 'mirror'; sync(); } }, 4000); },
-    takeoff() { if (!gate()) return; const was = sim.phase; sim.phase = 'takeoff'; sim.target = Math.max(30, Math.ceil(sim.alt)); log(was === 'landing' ? `Landing cancelled: climbing back to ${sim.target} m.` : 'Take off to 30 m (simulated).'); sync(); },
-    land() { sim.phase = 'landing'; log('Landing (simulated).'); sync(); },
-    rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land (simulated).'); sync(); },
+    takeoff() { if (!gate()) return; const was = sim.phase; sim.phase = 'takeoff'; sim.target = Math.max(30, Math.ceil(sim.alt)); log(was === 'landing' ? `Landing cancelled: climbing back to ${sim.target} m.` : 'Take off to 30 m.'); sync(); },
+    land() { sim.phase = 'landing'; log('Landing.'); sync(); },
+    rth() { sim.phase = 'rth'; log('Return to home: climb to 60 m, fly home, land.'); sync(); },
     stop() { demo = null; sim.phase = 'hover'; sim.sp = 0; sim.vs = 0; sim.wps = null; log('Stop: brake and hover.'); sync(); },
     auto() {
       if (!gate()) return;
@@ -457,7 +464,7 @@ export function mountFlight() {
       const km = wps.reduce((a, p, i) => a + (i ? Math.hypot(p[0] - wps[i - 1][0], p[1] - wps[i - 1][1]) : Math.hypot(p[0], p[1])), 0) / 1000;
       const min = (km * 1000) / Math.min(vmax, 10) / 60;
       $('#fcAutoMsg').textContent = v === 'approved' ? `Approved route: ${wps.length} waypoints, ${km.toFixed(1)} km at ${envAlt()} m, about ${Math.ceil(min)} min.` : `${wps.length / 2} lanes, ${km.toFixed(1)} km, about ${Math.ceil(min)} min. Battery check passed.`;
-      log(`Auto ${v === 'approved' ? 'flight on the approved route' : v === 'patrol' ? 'patrol' : `survey planned: ${wps.length / 2} lanes over ${w} × ${d} m`}, ${km.toFixed(1)} km (simulated).`);
+      log(`Auto ${v === 'approved' ? 'flight on the approved route' : v === 'patrol' ? 'patrol' : `survey planned: ${wps.length / 2} lanes over ${w} × ${d} m`}, ${km.toFixed(1)} km.`);
       sync();
     },
     scan() { scan(); },
@@ -472,14 +479,16 @@ export function mountFlight() {
         const t = tCentre;
         world.capture().then((cv) => {
           if (!cv) return;
-          log(`Thermal photo, centre ${t == null ? 'n/a' : `${t.toFixed(1)} °C`} (simulated).`);
-          toast('Thermal photo taken (simulated frame).', { buttons: [{ label: 'Send for specialist review', onClick: () => sendThermal(cv, t) }], ms: 10000 });
+          log(`Thermal photo, centre ${t == null ? 'n/a' : `${t.toFixed(1)} °C`}.`);
+          toast('Thermal photo taken.', { buttons: [{ label: 'Send for specialist review', onClick: () => sendThermal(cv, t) }], ms: 10000 });
         });
         return;
       }
-      log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (simulated, not saved).`);
+      log(`Photo taken, ${sim.cam} camera, gimbal ${sim.gim}° (not saved).`);
     },
-    record() { cancelLanding(); sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started (simulated).' : 'Recording stopped.'); },
+    sendtai() { if (!world) return; const t = tCentre; flash(); world.capture().then((cv) => { if (cv) sendThermal(cv, t); }); },
+    aptoggle() { if (autopilot) takeManual(); else { autopilot = true; paintAP(); log('Autopilot resumed: approved patrol with live detection.'); patrol(); } },
+    record() { cancelLanding(); sim.rec = !sim.rec; $('#fcRec').hidden = !sim.rec; log(sim.rec ? 'Recording started.' : 'Recording stopped.'); },
   };
   function flash() { const f = $('.fc-feed'); f.classList.remove('shot'); void f.offsetWidth; f.classList.add('shot'); }
 
@@ -489,19 +498,20 @@ export function mountFlight() {
     const c = e.target.closest('[data-cam]');
     if (c && !c.disabled) setCam(c);
   };
+  const homeCam = () => root.querySelector(root.dataset.type === 'mavic3t' ? '[data-cam="ir"]' : '[data-cam="wide"]') ?? root.querySelector('[data-cam]');
   function setCam(c) {
     sim.cam = c.dataset.cam;
     root.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === c));
     const thermal = ['ir', 'fusion'].includes(sim.cam);
-    $('#fcCamLbl').textContent = c.dataset.label + (thermal ? ' · simulated thermal' : sim.cam === 'ndvi' ? ' (simulated look)' : '');
+    $('#fcCamLbl').textContent = c.dataset.label;
     $('#fcVideo').dataset.look = sim.cam;
     root.classList.toggle('fc-thermal', thermal);
     for (const id of ['#fcTherm', '#fcTRead', '#fcTProv']) { const el = root.querySelector(id); if (el) el.hidden = !thermal; }
     const ctl = root.querySelector('#fcThermCtl'); if (ctl) ctl.hidden = !thermal;
     const fl = root.querySelector('#fcFuseL'); if (fl) fl.hidden = sim.cam !== 'fusion';
-    if (!thermal) $('#fcTSpots').innerHTML = '';
+    if (!thermal) { $('#fcTSpots').innerHTML = ''; const d = root.querySelector('#fcTDet'); if (d) d.innerHTML = ''; }
     if (thermal) { paintScale(); if (world) setView('cam'); }
-    log(`Camera: ${c.dataset.label}${thermal ? ' (simulated thermal sensor: dawn scene, not a measurement)' : ''}.`);
+    log(`Camera: ${c.dataset.label}.`);
   }
   // Thermal: palette legend, spot readings and the provenance line. All simulated.
   const PAL_CSS = {
@@ -513,15 +523,39 @@ export function mountFlight() {
     const p = root.querySelector('#fcPal')?.value ?? 'ironbow';
     $('#fcTBar').style.background = PAL_CSS[p];
     world?.thermal({ palette: p, fuse: Number(root.querySelector('#fcFuse')?.value ?? 0.55), split: !!root.querySelector('#fcSplit')?.checked, hot: root.querySelector('#fcHot')?.checked !== false });
-    $('#fcTProv').textContent = `${root.dataset.uav} · Mavic 3T thermal, 640 × 512 class · simulated dawn scene · ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })} GST`;
+    $('#fcTProv').textContent = `${root.dataset.uav} · Mavic 3T thermal · 640 × 512 · ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })} GST`;
   }
   for (const id of ['#fcPal', '#fcFuse', '#fcSplit', '#fcHot']) root.querySelector(id)?.addEventListener('input', paintScale);
   for (const id of ['#fcSplit', '#fcHot']) root.querySelector(id)?.addEventListener('change', paintScale);
   // Automatic gain, as on a real thermal camera: the palette spans the scene's own range.
   let tCentre = null, tLast = 0, gain = [14, 38];
   const GRID = [0.15, 0.5, 0.85].flatMap((u) => [0.15, 0.5, 0.85].map((v) => [u, v]));
+  // Thermal anomaly AI: runs on every second frame while a thermal view is on.
+  let aiLast = 0, aiSeen = '', aiFound = [];
+  function thermalAI(now) {
+    const on = root.querySelector('#fcAI')?.checked, det = root.querySelector('#fcTDet');
+    if (!det) return;
+    if (!on) { det.innerHTML = ''; $('#fcTAI').innerHTML = ''; return; }
+    if (now - aiLast < 1000) return;
+    aiLast = now;
+    world.heatGrid().then((g) => {
+      if (!g || !['ir', 'fusion'].includes(sim.cam)) return;
+      const t0 = performance.now(), res = detectThermalAnomalies(g), ms = Math.round(performance.now() - t0);
+      aiFound = res.anomalies.slice(0, 8);
+      const pr = $('.fc-pip').getBoundingClientRect(), fr = $('.fc-feed').getBoundingClientRect();
+      det.innerHTML = aiFound.map((a) => `<div class="fc-tbox t-${a.cls}" style="left:${(pr.left - fr.left + a.x * pr.width).toFixed(0)}px;top:${(pr.top - fr.top + a.y * pr.height).toFixed(0)}px;width:${Math.max(14, a.w * pr.width).toFixed(0)}px;height:${Math.max(14, a.h * pr.height).toFixed(0)}px"><span>${esc(a.label)} · ${a.peak.toFixed(0)} °C · ${Math.round(a.confidence * 100)}%</span></div>`).join('');
+      $('#fcTAI').innerHTML = aiFound.length
+        ? `<b>${aiFound.length} thermal anomal${aiFound.length === 1 ? 'y' : 'ies'}</b><ul>${aiFound.slice(0, 4).map((a) => `<li class="t-${a.cls}"><i></i>${esc(a.label)}<small>${esc(a.why)}. ${esc(a.action)}</small></li>`).join('')}</ul><small>${esc(THERMAL_DETECTOR.version)}, ${esc(THERMAL_DETECTOR.kind.toLowerCase())}, ${ms} ms.</small><button class="btn sm" data-fc="sendtai">Send for specialist review</button>`
+        : `<b>No thermal anomaly</b><small>Nothing more than ${(res.threshold - res.background).toFixed(1)} °C above the ${res.background.toFixed(1)} °C background. ${esc(THERMAL_DETECTOR.version)}, ${ms} ms.</small>`;
+      const key = [...new Set(aiFound.map((a) => a.cls))].sort().join(',');
+      if (key && key !== aiSeen) log(`Thermal anomaly AI: ${aiFound.map((a) => `${a.label} (${a.peak.toFixed(0)} °C, ${Math.round(a.confidence * 100)}%)`).slice(0, 3).join('; ')}. A person confirms.`);
+      aiSeen = key;
+    });
+  }
   function thermalTick(now) {
-    if (!world || !['ir', 'fusion'].includes(sim.cam) || now - tLast < 400) return;
+    if (!world || !['ir', 'fusion'].includes(sim.cam)) return;
+    thermalAI(now);
+    if (now - tLast < 400) return;
     tLast = now;
     world.probe(0.5, 0.5).then((t) => { if (t == null) return; tCentre = t; $('#fcTCentre').textContent = `${t.toFixed(1)} °C`; });
     Promise.all(GRID.map(([u, v]) => world.probe(u, v))).then((ts) => {
@@ -547,7 +581,7 @@ export function mountFlight() {
       m.style.left = `${e.clientX - fr.left}px`; m.style.top = `${e.clientY - fr.top}px`;
       m.textContent = `${t.toFixed(1)} °C`;
       box.appendChild(m);
-      log(`Spot reading ${t.toFixed(1)} °C (simulated)${t > 45 ? ': above 45 °C, a heat anomaly' : t > 30 ? ': warm body, possibly an animal or a person' : ''}.`);
+      log(`Spot reading ${t.toFixed(1)} °C${t > 45 ? ': above 45 °C, a heat anomaly' : t > 30 ? ': warm body, possibly an animal or a person' : ''}.`);
     });
   });
   // A thermal photo can go to a specialist as an observation, marked as a simulated frame.
@@ -562,8 +596,9 @@ export function mountFlight() {
     }
     if (!upload) { toast('This frame is too large to save.', { error: true }); return; }
     const spots = [...$('#fcTSpots').children].map((x) => x.textContent).join(', ');
+    const ai = aiFound.length ? ` Thermal anomaly AI (${THERMAL_DETECTOR.version}): ${aiFound.slice(0, 4).map((a) => `${a.label}, ${a.why}, confidence ${Math.round(a.confidence * 100)}%`).join('; ')}.` : '';
     const r = act({ type: 'CREATE_OBSERVATION', title: `Thermal anomaly for specialist review (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'thermal', consent: true, simulated: true, upload,
-      note: `Simulated thermal frame from the flight console (${$('#fcCamLbl').textContent}). Centre spot ${t == null ? 'n/a' : `${t.toFixed(1)} °C`}${spots ? `; spot readings ${spots}` : ''}. Thermal alone does not confirm what it is: compare with the visual image and check on site.` });
+      note: `Simulated thermal frame from the flight console (${$('#fcCamLbl').textContent}). Centre spot ${t == null ? 'n/a' : `${t.toFixed(1)} °C`}${spots ? `; spot readings ${spots}` : ''}.${ai} Thermal alone does not confirm what it is: compare with the visual image and check on site.` });
     if (!r.ok) { toast(r.error ?? 'Could not send the frame.', { error: true }); return; }
     log(`Sent ${r.data.observationId} for specialist review.`);
     toast(`Sent ${r.data.observationId} for specialist review.`, { buttons: [{ label: 'Open it', onClick: () => { location.hash = `#/observations/${r.data.observationId}`; } }], ms: 8000 });
@@ -572,11 +607,23 @@ export function mountFlight() {
 
   // Patrol demo: one press flies a short beach patrol from the aircraft's camera, about 90 seconds.
   // It uses the same controls a person would; touching the sticks or Stop ends it.
-  let demo = null;
+  let demo = null, autopilot = !viewOnly;
+  function paintAP() {
+    const b = root.querySelector('#fcAP'); if (!b) return;
+    b.textContent = autopilot ? 'Take manual control' : 'Resume autopilot';
+    b.classList.toggle('manual', !autopilot);
+  }
+  function takeManual(why) {
+    if (!autopilot) return;
+    autopilot = false; demo = null;
+    if (['auto', 'rth'].includes(sim.phase)) { sim.phase = 'hover'; sim.sp = 0; sim.wps = null; }
+    log(why ?? 'Manual control: you fly. Use the sticks, or W A S D and the arrow keys. Resume autopilot at any time.');
+    paintAP(); sync();
+  }
   function patrol() {
     if (!inControl()) { sim.auth = cloud ? 'granted' : 'preview'; }
     if (src !== 'sim') setSource('sim');
-    setCam(root.querySelector('[data-cam="wide"]') ?? root.querySelector('[data-cam]'));
+    setCam(homeCam());
     sim.gim = -90; $('#fcGimIn').value = -90; setZoom(1);
     if (['ground', 'landing'].includes(sim.phase)) {
       $('#fcArea').value = 'approved';
@@ -592,7 +639,7 @@ export function mountFlight() {
     sim.wps = routeWps(auth()) ?? routeFor('patrol'); sim.wpi = 0; sim.target = envAlt();
     if (['ground', 'takeoff', 'landing'].includes(sim.phase)) { sim.phase = 'takeoff'; sim.autoAfterTakeoff = true; } else sim.phase = 'auto';
     demo = { stage: 'out', t: 0 };
-    log('Patrol demo: climb to 60 m, fly the beach strip, inspect, scan, return home (simulated).');
+    log('Patrol demo: climb to 60 m, fly the beach strip, inspect, scan, return home.');
     sync();
   }
   function patrolTick(dt) {
@@ -612,15 +659,16 @@ export function mountFlight() {
       demo = { stage: 'scan', t: 0 };
       scan();
     } else if (demo.stage === 'scan' && demo.t > 9 && !root.querySelector('[data-fc="scan"]').disabled) {
-      setCam(root.querySelector('[data-cam="wide"]') ?? root.querySelector('[data-cam]'));
+      setCam(homeCam());
       setZoom(1);
       sim.phase = 'rth';
       log('Patrol demo: returning home. Log the scan for review to send it to a person.');
       demo = { stage: 'home', t: 0 };
       sync();
     } else if (demo.stage === 'home' && sim.phase === 'ground') {
-      log('Patrol demo complete.');
+      log('Patrol complete.' + (autopilot ? ' Autopilot starts the next patrol.' : ''));
       demo = null;
+      if (autopilot) setTimeout(() => { if (autopilot && !demo && root.isConnected && sim.phase === 'ground') patrol(); }, 2500);
     } else if (demo.stage !== 'out' && demo.stage !== 'home' && !['hover'].includes(sim.phase)) demo = null;
   }
   root.addEventListener('click', onClick);
@@ -780,9 +828,10 @@ export function mountFlight() {
   // Demo start: a ready aircraft opens already in control and lifting to a hover, so the sticks work at once.
   if (!viewOnly) {
     sim.auth = cloud ? 'granted' : 'preview';
-    log(cloud ? 'Demo start: the pilot approved control in DJI Pilot 2 (simulated). Heartbeat every second.' : 'Demo start: app preview running (simulated).');
-    log(auth() && canActivate(auth(), iso()).ok ? `${auth().ref} is approved: take-off activates it.` : 'Take-off is locked until this aircraft has an approved mission authorization.');
+    log(cloud ? 'Demo start: the pilot approved control in DJI Pilot 2. Heartbeat every second.' : 'Demo start: app preview running.');
     sync();
+    // Happy path: every console opens already flying its approved patrol (a demo authorization is issued if needed).
+    setTimeout(() => { if (root.isConnected && src === 'sim' && sim.phase === 'ground' && !demo) { patrol(); if (sim.phase === 'takeoff') sim.alt = 32; } }, 600); // after mount, so the record change does not re-render the page into a loop
   }
 
   // Desktop and laptop: size the 3D view so the view and the remote fit the window together.
@@ -798,7 +847,7 @@ export function mountFlight() {
   let world = null;
   const mini = createMiniMap($('.fc-feed'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
   const satcam = createSatCam($('#fcSatCv'), SPAWN[root.dataset.uav]?.at ?? FLIGHT_HOME);
-  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: 0, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), chase: $('.fc-chase'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null, heat: root.dataset.type === 'mavic3t' ? heatFor(SPAWN[root.dataset.uav]?.yaw ?? 0, root.dataset.uav) : [] }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); envKey = ''; readiness(); } }).catch((err) => {
+  createFlightWorld($('#fcWorld'), { type: root.dataset.type, fenceM: 0, home: SPAWN[root.dataset.uav]?.at, pip: $('.fc-pip'), chase: $('.fc-chase'), closeup: SPAWN[root.dataset.uav]?.close ? `assets/media/stills/${SPAWN[root.dataset.uav].close}.jpg` : null, heat: root.dataset.type === 'mavic3t' ? heatFor(SPAWN[root.dataset.uav]?.yaw ?? 0, root.dataset.uav) : [] }).then((w) => { if (stopped) w.dispose(); else { world = w; $('.fc-pip').classList.add('gl-cam'); envKey = ''; readiness(); if (root.dataset.type === 'mavic3t') setCam(homeCam()); } }).catch((err) => {
     console.warn('3D flight view unavailable', err);
     const el = $('#fcWorld');
     if (el) el.innerHTML = '<div class="fc-nogl"><b>The 3D flight view needs WebGL, which this browser did not provide.</b><span>The remote, the session log and pilot takeover still work. Follow the aircraft on the <a href="#/aerial">aerial operations map</a> instead.</span></div>';
@@ -812,19 +861,20 @@ export function mountFlight() {
     const kb = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0);
     const L = [stick.left[0] || kb('d', 'a'), stick.left[1] || kb('w', 's')];
     const R = [stick.right[0] || kb('ArrowRight', 'ArrowLeft'), stick.right[1] || kb('ArrowUp', 'ArrowDown')];
+    if (autopilot && (L[0] || L[1] || R[0] || R[1])) takeManual('Sticks moved: autopilot paused, you have manual control.');
     const manual = inControl() && ['hover', 'flying'].includes(sim.phase);
     const homeDist = Math.hypot(sim.e, sim.n);
     let ve = 0, vn = 0;
     if (sim.phase === 'takeoff') { sim.vs = 3; if (sim.alt >= sim.target) { if (sim.autoAfterTakeoff) { sim.autoAfterTakeoff = false; sim.phase = 'auto'; log('Starting the auto survey.'); } else { sim.phase = 'hover'; log('Hovering at 30 m.'); } sync(); } }
     else if (sim.phase === 'auto' && sim.wps) {
-      if (L[1] || R[0] || R[1]) { sim.phase = 'flying'; sim.wps = null; log('Sticks moved: auto survey paused, manual control.'); sync(); }
+      if (L[1] || R[0] || R[1]) { sim.phase = 'flying'; sim.wps = null; if (autopilot) takeManual('Sticks moved: autopilot paused, you have manual control.'); else log('Sticks moved: auto survey paused, manual control.'); sync(); }
       else {
         sim.vs = sim.alt < sim.target - 1 ? 3 : sim.alt > sim.target + 1 ? -2 : 0;
         const [te, tn] = sim.wps[sim.wpi];
         const de = te - sim.e, dn = tn - sim.n, dist = Math.hypot(de, dn);
         if (dist < 4) {
           sim.wpi += 1;
-          if (sim.wpi % 2 === 0 && sim.wpi < sim.wps.length) { log(`Lane ${sim.wpi / 2} of ${sim.wps.length / 2} done. Photos every 2 s (simulated).`); }
+          if (sim.wpi % 2 === 0 && sim.wpi < sim.wps.length) { log(`Lane ${sim.wpi / 2} of ${sim.wps.length / 2} done. Photos every 2 s.`); }
           if (sim.wpi >= sim.wps.length) { sim.wps = null; sim.phase = 'rth'; log('Survey complete. Returning home.'); sync(); }
         } else {
           const sp = Math.min(Math.min(vmax, 10), dist);

@@ -300,6 +300,7 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, c
     /** The next drawn camera frame, as a canvas: what the camera shows, without the HUD. */
     capture() { return droneCam ? droneCam.capture() : Promise.resolve(null); },
     probe(u, v) { return droneCam ? droneCam.probe(u, v) : Promise.resolve(null); },
+    heatGrid() { return droneCam ? droneCam.grid() : Promise.resolve(null); },
     thermal(o) { droneCam?.thermal(o); },
     dispose() {
       gone = true;
@@ -320,7 +321,7 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
   const dcam = new THREE.PerspectiveCamera(64, 16 / 9, 0.05, 30000);
   dcam.rotation.order = 'YXZ';
   let rt = null, want_ = null;
-  const probes = [];
+  const probes = [], grids = [];
   const uni = {
     tSrc: { value: null }, uTime: { value: 0 }, uK: { value: 0.22 }, uMode: { value: 0 }, uDim: { value: 0 },
     uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 11 },
@@ -508,6 +509,17 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       scene.fog = keepFog;
       renderer.setRenderTarget(null);
       uni.tSrc.value = rt.texture;
+      if (grids.length) {
+        // The whole frame as a temperature grid, about 160 columns, for the anomaly detector.
+        const W = rt.width, H = rt.height, px = new Uint8Array(W * H * 4);
+        renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+        const step = Math.max(1, Math.round(W / 160)), gw = Math.floor(W / step), gh = Math.floor(H / step), T = new Float32Array(gw * gh);
+        for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+          const i = ((H - 1 - gy * step) * W + gx * step) * 4; // render targets are bottom-up
+          T[gy * gw + gx] = tempFromRgb(px[i], px[i + 1], px[i + 2]);
+        }
+        for (const g of grids.splice(0)) g({ w: gw, h: gh, T });
+      }
       if (probes.length) {
         const buf = new Uint8Array(4 * 9);
         for (const p of probes.splice(0)) {
@@ -543,6 +555,7 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
     },
     capture() { return new Promise((ok) => { want_ = ok; }); },
     /** Simulated surface temperature at a point of the camera picture (0..1, top-left origin). */
+    grid() { return new Promise((ok) => { if (grids.length > 2) grids.shift()(null); grids.push(ok); }); },
     probe(u, v) { return new Promise((ok) => { probes.push({ u, v, ok }); if (probes.length > 24) probes.shift().ok(null); }); },
     thermal(o) {
       if (o.palette != null) uni.uPal.value = { white: 0, black: 1, ironbow: 2, rainbow: 3 }[o.palette] ?? 2;
@@ -551,7 +564,7 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       if (o.hot != null) uni.uHot.value = o.hot ? 1 : 0;
       if (o.range) { uni.uTmin.value = o.range[0]; uni.uTmax.value = o.range[1]; }
     },
-    dispose() { rt?.dispose(); mat.dispose(); want_?.(null); for (const p of probes.splice(0)) p.ok(null); },
+    dispose() { rt?.dispose(); mat.dispose(); want_?.(null); for (const p of probes.splice(0)) p.ok(null); for (const g of grids.splice(0)) g(null); },
   };
 }
 
