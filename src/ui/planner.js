@@ -10,7 +10,7 @@ import { currentUser, byId } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import {
   STAGES, stageOf, STATUS_LABEL, REGISTRY, LIMITS, ZONES, WEATHER, TEMPLATES, LAUNCH, newPlan, boundaryOf, pathLengthM, reachM, energy,
-  risks, effectiveStatus, endOf, gstTime, gstDate, insidePoly, toLocal, blocking,
+  risks, effectiveStatus, endOf, gstTime, gstDate, insidePoly, toLocal, blocking, OFFICIAL_PORTAL,
 } from '../domain/missionauth.js';
 import { createPlanMap } from './planmap.js';
 import { openAuthDoc, openFlightReport } from './authdoc.js';
@@ -134,6 +134,15 @@ export function mountPlanner(id) {
   root.addEventListener('click', onClick);
   root.addEventListener('change', onField);
   root.addEventListener('input', onInput);
+  root.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-pw-ref]');
+    if (!f) return;
+    e.preventDefault();
+    const rec = byId(getState().authorizations ?? [], ui.id);
+    if (!rec) return;
+    const r = step(rec.id, 'RECORD_REF', { ref: new FormData(f).get('ref') });
+    if (!r.ok) toast(r.error, { error: true }); else toast('Reference recorded as entered. Dhafra Guard has not verified it.');
+  });
   bindIntegration(root);
   if (!window.__dgPlanEv) {
     window.__dgPlanEv = true;
@@ -352,13 +361,45 @@ function validity(rec, t) {
   return `<div class="pw-valid" data-valid><div class="bar"><i style="width:${pct}%"></i></div><div class="lbl"><span>${gstTime(d.validFrom)}</span><b>${msg}</b><span>${gstTime(d.validTo)} GST</span></div></div>`;
 }
 
+/** Plain-text application details for manual submission on the official portal. */
+function handoffText(rec) {
+  const p = rec.plan;
+  const ac = REGISTRY.aircraft[rec.uav] ?? {};
+  const pilot = REGISTRY.pilots.find((x) => x.id === p.pilotId);
+  const area = boundaryOf(p).map(([lon, lat]) => `${lat.toFixed(5)}, ${lon.toFixed(5)}`).join('; ');
+  return [
+    `Flight application details prepared by Dhafra Guard (${rec.ref}). Scenario data: check every value before submitting.`,
+    `Operator: ${REGISTRY.operator.name} (${REGISTRY.operator.ref})`,
+    `Aircraft: ${rec.uav}, ${ac.model ?? ''}, registration ${ac.registration ?? 'missing'}, Remote ID ${ac.remoteId ?? 'missing'}`,
+    `Pilot in command: ${pilot?.name ?? 'not set'}, licence ${pilot?.licence ?? 'missing'}`,
+    `Purpose: ${p.purpose}. ${p.objective ?? ''}`,
+    `Date and time: ${gstDate(p.startUtc)}, ${gstTime(p.startUtc)} to ${gstTime(endOf(p))} GST (${p.durationMin} min)`,
+    `Maximum altitude: ${p.maxAltM} m above ground; ${p.bvlos ? 'BVLOS' : 'within visual line of sight'}`,
+    `Operating area (lat, lon): ${area}`,
+    `Weather assessment: wind ${WEATHER.windKmh} km/h, gusts ${WEATHER.gustKmh}, visibility ${WEATHER.visKm} km (scenario forecast; check the official forecast)`,
+    `Camera use: ${p.camera?.use ? `${p.camera.kind}. ${p.camera.privacy ?? ''}` : 'none'}`,
+  ].join('\n');
+}
+
+function handoffSection(rec, st, canPlan) {
+  const h = rec.handoff;
+  const can = canPlan && ['SCREENED', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REASSESS'].includes(st);
+  return `<section class="pw-sec pw-handoff"><h3>Official route: ${esc(OFFICIAL_PORTAL.name)}</h3>
+    <p class="pw-note">${esc(OFFICIAL_PORTAL.note)}</p>
+    <ol class="pw-hand">
+      <li class="${h ? 'done' : ''}"><b>Prepare the application details</b><span>${h ? `Prepared ${gstTime(h.at)} GST.` : 'Operator, aircraft, pilot, area, altitude, time and purpose as plain text.'}</span>${can ? `<button type="button" class="btn sm" data-pw="handoff">${h ? 'Copy again' : 'Prepare and copy'}</button>` : ''}</li>
+      <li><b>Submit on the official platform</b><span>Done by the operator, signed in on the portal.</span><a class="btn sm ghost" href="${OFFICIAL_PORTAL.url}" target="_blank" rel="noopener">Open drones.gov.ae ↗</a></li>
+      <li class="${h?.ref ? 'done' : ''}"><b>Record the reference it gives you</b>${h?.ref ? `<span><span class="mono">${esc(h.ref)}</span>, entered ${gstTime(h.refAt)} GST. Not verified by Dhafra Guard.</span>` : '<span>Stored as entered, for the audit trail.</span>'}${h && canPlan ? `<form class="pw-ref" data-pw-ref><input name="ref" placeholder="Reference from the portal" aria-label="Official reference" autocomplete="off"><button class="btn sm">Save</button></form>` : ''}</li>
+    </ol></section>`;
+}
+
 function tabAuth(rec, st, t, canPlan) {
   const d = rec.decision;
   const track = [['SUBMITTED', 'Request sent to the mock UTM provider'], ['UNDER_REVIEW', 'Simulated authority reviewing'], ['DECISION', 'Decision']];
   const reached = (k) => rec.history.some((h) => h.status === k || (k === 'DECISION' && ['APPROVED', 'REJECTED'].includes(h.status)));
   const timeline = `<ol class="pw-track">${track.map(([k, l]) => `<li class="${reached(k) ? 'done' : ''}"><i></i><span>${l}</span><time>${(() => { const h = [...rec.history].reverse().find((x) => x.status === k || (k === 'DECISION' && ['APPROVED', 'REJECTED'].includes(x.status))); return h ? gstTime(h.at) : ''; })()}</time></li>`).join('')}</ol>`;
   const sim = '<p class="pw-simnote">Simulated decision by a mock provider. No government system is connected and this is not a permission to fly.</p>';
-  if (!rec.request) return `<div class="pw-blank"><h3>No request yet</h3><p>Pass screening, then submit. The mock UTM provider forwards it to a simulated authority, which approves with conditions or rejects.</p></div>${sim}`;
+  if (!rec.request) return `${handoffSection(rec, st, canPlan)}<div class="pw-blank"><h3>Simulated provider</h3><p>For the demo, submit to the mock UTM provider: a simulated authority approves with conditions or rejects. This stands in for the official decision and is never one.</p></div>${sim}`;
   let head = '';
   if (['APPROVED', 'ACTIVE', 'COMPLETED', 'SUSPENDED', 'EXPIRED'].includes(st) && d?.outcome === 'APPROVED') {
     head = `<div class="pw-grant t-${TONE[st]}"><div class="seal">${ICON[st === 'APPROVED' || st === 'ACTIVE' || st === 'COMPLETED' ? 'pass' : 'warn']}</div><div><span class="pw-kicker">Simulated authorization</span><h3>${esc(STATUS_LABEL[st])}</h3><p class="mono">${esc(rec.ref)} · decided ${gstTime(d.at)} GST</p></div></div>
@@ -377,7 +418,7 @@ function tabAuth(rec, st, t, canPlan) {
         ${st !== 'SUSPENDED' ? '<button type="button" class="btn sm" data-ev="SUSPEND">Suspend</button>' : '<button type="button" class="btn sm" data-ev="RESUME">Lift suspension</button>'}
         <button type="button" class="btn sm" data-ev="REVOKE">Revoke</button>${st === 'APPROVED' ? '<button type="button" class="btn sm" data-ev="EXPIRE">End validity now</button><button type="button" class="btn sm ghost" data-ev="CANCEL">Cancel request</button>' : ''}</div>
         <p class="pw-note">These stand in for messages a real provider would send. They are logged like any other step.</p></details>` : '';
-  return `${head}${timeline}${events}${sim}`;
+  return `${head}${timeline}${events}${handoffSection(rec, st, canPlan)}${sim}`;
 }
 
 function tabLog(s, rec) {
@@ -517,6 +558,13 @@ function onClick(e) {
   if (a === 'screen') { const r = step(rec.id, 'SCREEN'); if (!r.ok) toast(r.error, { error: true }); ui.tab = 'screen'; render(); return; }
   if (a === 'submit') { submit(rec); return; }
   if (a === 'toplan') { ui.tab = 'plan'; render(); return; }
+  if (a === 'handoff') {
+    const r = step(rec.id, 'HANDOFF');
+    if (!r.ok) { toast(r.error, { error: true }); return; }
+    const text = handoffText(byId(getState().authorizations, rec.id));
+    navigator.clipboard?.writeText(text).then(() => toast('Application details copied. Paste them into the official portal and check each value.'), () => toast('Prepared. Copy failed in this browser: open the authorization document instead.', { error: true }));
+    return;
+  }
   if (a === 'doc') { openAuthDoc(getState(), rec); return; }
   if (a === 'report') { openFlightReport(getState(), rec); return; }
   if (a === 'archive') { const r = step(rec.id, 'ARCHIVE'); if (!r.ok) toast(r.error, { error: true }); return; }

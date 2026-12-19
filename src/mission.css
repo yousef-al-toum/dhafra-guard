@@ -335,3 +335,12 @@ html.nav-collapsed .nav-group { margin-left: 0; padding-left: 0; border-left: 0;
 .nav-parent svg { color: var(--ink-3); flex: none; }
 html.nav-collapsed .nav-parent { display: none; }
 @media (max-width: 1024px) { .nav-parent { display: none; } .nav-group { margin: 0; padding: 0; border: 0; display: contents; } }
+.pw-handoff { margin-top: 12px; }
+.pw-hand { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: h; }
+.pw-hand li { counter-increment: h; display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.pw-hand li::before { content: counter(h); grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--font-ui); background: var(--line); color: var(--ink-2); }
+.pw-hand li.done::before { content: '✓'; background: #DDF2E6; color: #11593B; }
+.pw-hand b { font-size: 13px; } .pw-hand li > span { grid-column: 2; font-size: 12px; color: var(--ink-3); }
+.pw-hand .btn, .pw-hand form { grid-column: 3; grid-row: 1 / span 2; }
+.pw-ref { display: flex; gap: 6px; } .pw-ref input { width: 170px; border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 8px; font-size: 12.5px; }
+@media (max-width: 640px) { .pw-hand li { grid-template-columns: 22px 1fr; } .pw-hand .btn, .pw-hand form { grid-column: 2; grid-row: auto; } }

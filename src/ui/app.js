@@ -36,6 +36,7 @@ import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
+import { responsibleAuthority } from '../domain/routing.js';
 import { startTracks, TRACKED, LIVE } from './tracks.js';
 import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
 
@@ -786,6 +787,7 @@ function viewCase(s, id) {
       <div class="stack">
         <div class="card next-card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3></div><div class="card-b">${next}</div></div>
         ${taskCard}
+        ${(() => { const ra = responsibleAuthority(s, { caseId: k.id }); return ra ? html`<div class="card"><div class="card-h"><h3>Responsible authority</h3><span class="meta">Proposed</span></div><div class="card-b ra"><p class="ra-lead"><b>${ra.lead.name}</b><span>${ra.lead.remit}</span></p>${ra.support.length ? html`<p class="small">Also: ${ra.support.map((x) => x.name).join(', ')}</p>` : ''}<p class="small">${ra.why}</p><p class="small muted">${ra.note}</p></div></div>` : ''; })()}
         ${(k.previous ?? []).length ? html`<div class="card"><div class="card-h"><h3>Earlier closures</h3><span class="meta">${k.previous.length}</span></div><div class="card-b">${k.previous.map((p) => html`<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${humanise(p.outcome ?? 'closed')}</b> ${fmtTime(p.closedAt)} by ${byId(s.users, p.verification?.by)?.name ?? ''}<br><span class="muted">Reopened ${fmtTime(p.reopenedAt)} by ${byId(s.users, p.reopenedBy)?.name}: ${p.reason}</span></div>`)}</div></div>` : ''}
         <div class="card"><div class="card-h"><h3>Case history</h3></div><ul class="timeline">${events.map((e) => html`<li><span class="t">${fmtTime(e.at)}</span><span>${e.summary}<div class="who">${byId(s.users, e.actorId)?.name}</div></span></li>`)}</ul></div>
       </div>

@@ -25,6 +25,9 @@ export const STATUS_LABEL = {
 // ---------------------------------------------------------------- scenario data (simulated)
 
 /** Scenario registry: what an authority's records might say. Every reference is invented for the demo. */
+/** The official platform for drone flight requests. No API connection is confirmed: handoff is manual. */
+export const OFFICIAL_PORTAL = { name: 'UAE Drones (drones.gov.ae)', url: 'https://drones.gov.ae/', note: 'No API connection is confirmed. Dhafra Guard prepares the application details; a person submits them on the official platform and records the reference it returns. Dhafra Guard never issues or verifies an authorization.' };
+
 export const REGISTRY = {
   operator: { ref: 'SIM-UOA-0001', name: 'Dhafra Guard demo operator', validTo: '2027-06-30T20:00:00Z' },
   pilots: [
@@ -328,6 +331,22 @@ export function transition(recIn, type, a = {}, { now, others = [] } = {}) {
       const bad = blocking(rec.screening.checks);
       if (s === 'REASSESS' && !bad.length) { rec.amendment = true; return step('SCREENED', 'Modified plan screened; submit it as an amendment.'); }
       return bad.length ? step('SCREEN_FAILED', `${bad.length} issue${bad.length > 1 ? 's' : ''} to resolve: ${bad.map((b) => b.label.toLowerCase()).join(', ')}.`) : step('SCREENED', 'Preflight screening passed.');
+    }
+    // Manual route to the official platform: Dhafra Guard prepares the details, a person submits them on
+    // the official portal and records the reference it gave. No status changes and nothing is verified.
+    case 'HANDOFF': {
+      if (!['SCREENED', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REASSESS'].includes(s)) return err('STATE', 'Pass preflight screening before preparing the official application.');
+      rec.handoff = { at: now, by: a.by ?? null, portal: OFFICIAL_PORTAL.name, ref: rec.handoff?.ref ?? null, refAt: rec.handoff?.refAt ?? null };
+      rec.history.push({ at: now, status: rec.status, note: `Application details prepared for manual submission on ${OFFICIAL_PORTAL.name}.`, by: a.by ?? null });
+      return { ok: true, rec, note: `Application details prepared for manual submission on ${OFFICIAL_PORTAL.name}.` };
+    }
+    case 'RECORD_REF': {
+      if (!rec.handoff) return err('STATE', 'Prepare the official application first.');
+      const ref = String(a.ref ?? '').trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9\-\/ ]{2,39}$/.test(ref)) return err('VALIDATION', 'Enter the reference exactly as the official portal shows it (3 to 40 letters, numbers, dashes or slashes).');
+      Object.assign(rec.handoff, { ref, refAt: now, refBy: a.by ?? null });
+      rec.history.push({ at: now, status: rec.status, note: `Official reference ${ref} recorded by a person. Not verified by Dhafra Guard.`, by: a.by ?? null });
+      return { ok: true, rec, note: `Official reference ${ref} recorded by a person. Not verified by Dhafra Guard.` };
     }
     case 'SUBMIT':
       if (s !== 'SCREENED') return err('STATE', 'Run preflight screening and resolve every issue before submitting.');

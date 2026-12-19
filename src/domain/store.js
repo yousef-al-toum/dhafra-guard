@@ -900,7 +900,7 @@ const HANDLERS = {
     const rec = byId(s.authorizations ?? [], a.authId);
     if (!rec) return fail('NOT_FOUND', 'Authorization not found.');
     const others = s.authorizations.filter((o) => o.id !== rec.id && ['APPROVED', 'ACTIVE'].includes(effectiveStatus(o, now))).map((o) => o.plan);
-    const r = authTransition(rec, a.step, { patch: a.patch, reason: a.reason, flight: a.flight, by: user.id }, { now, others });
+    const r = authTransition(rec, a.step, { patch: a.patch, reason: a.reason, flight: a.flight, ref: a.ref, by: user.id }, { now, others });
     if (!r.ok) return fail(r.code, r.error);
     Object.assign(rec, r.rec);
     // Keep the fleet's mission list in step: an approval plans the mission, completion closes it.

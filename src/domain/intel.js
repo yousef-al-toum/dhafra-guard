@@ -9,6 +9,7 @@
 // Engine: fixed patterns on this device. No language model is connected. If one is added later it may
 // only fill `interpret()`'s structured output; the checks below stay deterministic and decide safety.
 
+import { responsibleAuthority } from './routing.js';
 import { AIRCRAFT_TYPES } from './aircraft.js';
 import { healthOf } from './fleet.js';
 import { byId, crewSuggestions, detectionsOf, caseOfObservation } from './store.js';
@@ -391,7 +392,7 @@ export function insights(s, { now = new Date().toISOString(), user = null } = {}
     if (!dets.length || dets.some((d) => d.reviewStatus === 'unreviewed')) continue;
     const kept = dets.filter((d) => ['accepted', 'corrected'].includes(d.reviewStatus));
     if (!kept.length) continue;
-    add({ key: `incident:${o.id}`, mode: 'assist', tone: 'info', scope: ['observations', 'cases', 'overview'], title: `Incident draft ready: ${o.title}`, detail: `${kept.length} reviewed region${kept.length === 1 ? '' : 's'}, ${zoneName(s, o.zoneId)}. Opening a case computes its priority.`, evidence: kept.slice(0, 3).map((d) => `${(d.label ?? d.kind ?? 'item').replace(/_/g, ' ')}: ${d.reviewStatus}`), actions: [{ id: 'case', label: 'Open the case', action: { type: 'CREATE_CASE', observationId: o.id }, actionId: 'incident.case' }, { id: 'open', label: 'See the capture', href: `#/observations/${o.id}` }] });
+    add({ key: `incident:${o.id}`, mode: 'assist', tone: 'info', scope: ['observations', 'cases', 'overview'], title: `Incident draft ready: ${o.title}`, detail: `${kept.length} reviewed region${kept.length === 1 ? '' : 's'}, ${zoneName(s, o.zoneId)}. Opening a case computes its priority.`, evidence: [...kept.slice(0, 3).map((d) => `${(d.label ?? d.kind ?? 'item').replace(/_/g, ' ')}: ${d.reviewStatus}`), (() => { const ra = responsibleAuthority(s, { observationId: o.id }); return ra ? `Proposed lead authority: ${ra.lead.name} (proposed routing, no agreement).` : null; })()].filter(Boolean), actions: [{ id: 'case', label: 'Open the case', action: { type: 'CREATE_CASE', observationId: o.id }, actionId: 'incident.case' }, { id: 'open', label: 'See the capture', href: `#/observations/${o.id}` }] });
   }
 
   for (const k of s.cases ?? []) {
@@ -444,8 +445,9 @@ export function escalationDraft(s, caseId, now = new Date().toISOString()) {
       `${k.ref} in ${zoneName(s, k.zoneId)} is ${d.text.toLowerCase()} (status: ${k.status.toLowerCase().replace(/_/g, ' ')}).`,
       crew ? `Assigned crew: ${crew.name}.` : 'No crew is assigned.',
       `Priority: ${k.priority?.override?.band ?? k.priority?.band ?? 'not set'}.`,
+      (() => { const ra = responsibleAuthority(s, { caseId }); return ra ? `Proposed lead: ${ra.lead.name}${ra.support.length ? `; also ${ra.support.map((x) => x.name).join(', ')}` : ''}. (Proposed routing; no agreement exists.)` : null; })(),
       'Requested: confirm a new completion time or reassign. Draft prepared by Dhafra Intelligence from the case record; review before sending.',
-    ].join('\n'),
+    ].filter(Boolean).join('\n'),
     sources: [`Case ${k.ref}`, 'Due time from the case record', crew ? `Crew ${crew.name}` : null].filter(Boolean),
   };
 }
