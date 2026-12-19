@@ -57,6 +57,9 @@ const fail = (code, error, extra = {}) => ({ ok: false, code, error, ...extra })
 
 export const byId = (list, id) => list.find((x) => x.id === id) ?? null;
 export const currentUser = (s) => byId(s.users, s.session.userId);
+
+/** Why a crew cannot finish a task. */
+export const BLOCKER_KINDS = { access: 'Cannot reach the site', unsafe: 'Unsafe, needs a specialist', too_big: 'More than this crew can handle', equipment: 'Missing equipment or vehicle', other: 'Something else' };
 export const caseOfObservation = (s, obsId) => s.cases.find((c) => c.observationIds.includes(obsId)) ?? null;
 export const detectionsOf = (s, obsId) => s.detections.filter((d) => d.observationId === obsId);
 export const taskOfCase = (s, caseId) => s.tasks.find((t) => t.caseId === caseId) ?? null;
@@ -988,6 +991,38 @@ const HANDLERS = {
   },
 
   /** Crew members add dated notes to a task (access, hazards, what was found). */
+  /** A crew cannot finish: it raises a blocker for its supervisor, with a category and a note. */
+  TASK_BLOCKED(s, a, { now, user }) {
+    const g = guard(user, 'PROGRESS_TASK', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task) return fail('NOT_FOUND', 'Task not found.');
+    if (user.crewId !== task.crewId) return fail('FORBIDDEN', 'This task belongs to another crew.');
+    if (task.status === 'completed') return fail('STATE', 'This task is already complete.');
+    if (!BLOCKER_KINDS[a.kind]) return fail('VALIDATION', 'Choose what is stopping the work.');
+    const bad = requireText(a.note, 5, 'What is happening');
+    if (bad) return bad;
+    task.blocker = { kind: a.kind, note: a.note.trim().slice(0, 400), at: now, by: user.id };
+    const kase = byId(s.cases, task.caseId);
+    const event = logEvent(s, now, user.id, 'TASK_BLOCKED', kase.id, `${kase.ref}: ${user.name} reports "${BLOCKER_KINDS[a.kind]}": ${task.blocker.note}`);
+    return { ok: true, event };
+  },
+  /** The supervisor answers a blocker: what was decided. The crew sees the answer in the field app. */
+  TASK_UNBLOCK(s, a, { now, user }) {
+    const g = guard(user, 'ASSIGN_CREW', s);
+    if (g) return g;
+    const task = byId(s.tasks, a.taskId);
+    if (!task?.blocker) return fail('NOT_FOUND', 'No open blocker on this task.');
+    const bad = requireText(a.note, 3, 'Decision');
+    if (bad) return bad;
+    task.blocker = { ...task.blocker, answer: a.note.trim().slice(0, 400), answeredAt: now, answeredBy: user.id, open: false };
+    task.blockers = [...(task.blockers ?? []), task.blocker];
+    const kase = byId(s.cases, task.caseId);
+    const event = logEvent(s, now, user.id, 'TASK_UNBLOCKED', kase.id, `${kase.ref}: ${user.name} answered the crew: ${task.blocker.answer}`);
+    task.blocker = null;
+    task.lastAnswer = task.blockers.at(-1);
+    return { ok: true, event };
+  },
   ADD_FIELD_NOTE(s, a, { now, user }) {
     const g = guard(user, 'ADD_FIELD_EVIDENCE', s);
     if (g) return g;

@@ -9,7 +9,7 @@ import { createMap } from '../ui/map.js';
 import { proposeRegions, DETECTOR } from '../ui/detector.js';
 import { mountNav, tripEstimate } from './nav.js';
 import { startAuth, getAuth, signOut, lockedUserId } from '../ui/auth.js';
-import { byId, currentUser, caseOfObservation, taskOfCase, REPORT_CATEGORIES } from '../domain/store.js';
+import { byId, currentUser, caseOfObservation, taskOfCase, REPORT_CATEGORIES, BLOCKER_KINDS } from '../domain/store.js';
 import { can } from '../domain/permissions.js';
 import { TASK_STATUSES, TASK_STATUS_LABEL, nextTaskStatus } from '../domain/lifecycle.js';
 import { notificationsFor, dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
@@ -437,7 +437,8 @@ function viewTask(s, id) {
         ${t.completionException ? html`<div>${icon('info')}<div><b>Completed without an after photo</b><span>${t.completionException}</span></div></div>` : ''}
         ${(t.notes ?? (t.fieldNotes ? [{ text: t.fieldNotes }] : [])).map((n) => html`<div>${icon('user')}<div><b>${n.by ? `${byId(s.users, n.by)?.name ?? 'Crew'} · ${fmtTime(n.at)}` : 'Field note'}</b><span>${n.text}</span></div></div>`)}
       </div>
-      ${mineCrew ? html`<button type="button" class="fx-btn ghost" data-note-task="${t.id}">${icon('note')} Add a note</button>` : ''}
+      ${t.blocker ? html`<div class="fx-block open">${icon('info')}<div><b>Waiting for the supervisor: ${BLOCKER_KINDS[t.blocker.kind]}</b><span>${t.blocker.note} · ${fmtTime(t.blocker.at)}</span></div></div>` : t.lastAnswer ? html`<div class="fx-block">${icon('user')}<div><b>Supervisor: ${byId(s.users, t.lastAnswer.answeredBy)?.name ?? ''} · ${fmtTime(t.lastAnswer.answeredAt)}</b><span>${t.lastAnswer.answer}</span></div></div>` : ''}
+      ${mineCrew ? html`<div class="fx-row2"><button type="button" class="fx-btn ghost" data-note-task="${t.id}">${icon('note')} Add a note</button>${t.status !== 'completed' && !t.blocker ? html`<button type="button" class="fx-btn ghost warn" data-block-task="${t.id}">${icon('info')} Report a problem</button>` : ''}</div>` : ''}
     </section>
   </main>
   <div class="fx-action" role="region" aria-label="Task action"><div class="fx-action-in">${action}</div></div>`;
@@ -942,6 +943,14 @@ async function onClick(e) {
   }
   const stepBtn = t.closest('#reportForm [data-step]');
   if (stepBtn) { goReportStep(Number(stepBtn.dataset.step)); return; }
+  const bt = t.closest('[data-block-task]');
+  if (bt) {
+    const v = await formDialog({ title: 'Report a problem', intro: 'Your supervisor is alerted at once and answers here. Keep everyone safe first.', fields: [
+      { name: 'kind', label: 'What is stopping the work?', type: 'select', options: Object.entries(BLOCKER_KINDS).map(([value, label]) => ({ value, label })), value: 'access' },
+      { name: 'note', label: 'What is happening', type: 'textarea', min: 5, hint: 'For example: tide is in, the access track is under water.' }], submitLabel: 'Send to supervisor' });
+    if (v) reportResult(act({ type: 'TASK_BLOCKED', taskId: bt.dataset.blockTask, kind: v.kind, note: v.note }), 'Sent. Your supervisor has been alerted.');
+    return;
+  }
   const nt = t.closest('[data-note-task]');
   if (nt) {
     const v = await formDialog({ title: 'Field note', fields: [{ name: 'text', label: 'Note', type: 'textarea', min: 3, hint: 'Access, hazards, what you found, anything the reviewer should know.' }], submitLabel: 'Save note' });

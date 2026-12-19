@@ -65,7 +65,7 @@ export function mountInline(view) {
     const b = brief(s, { now: nowIso() });
     inner = `<span class="di-in-k">${ICON.mark}Today</span><span class="di-in-t">${b.lines.map((l) => `<a href="${l.href}" class="di-in-x ${l.tone ?? ''}"><b>${l.n}</b> ${esc(l.text)}</a>`).join('<i>·</i>')}</span><button type="button" class="di-in-b" data-di="open">Ask</button>`;
   } else {
-    const own = { fleet: ['fleet:'], plan: ['auth:'], observations: ['incident:', 'dup:'], cases: ['assign:', 'escalate:', 'closure:'], crews: ['assign:'], wildlife: ['auth:sensor'] }[view] ?? [];
+    const own = { fleet: ['fleet:'], plan: ['auth:'], observations: ['incident:', 'dup:'], cases: ['blocked:', 'assign:', 'escalate:', 'closure:'], crews: ['blocked:', 'assign:'], wildlife: ['auth:sensor'] }[view] ?? [];
     const mine = pageInsights(s, view).filter((x) => own.some((k) => x.key.startsWith(k)));
     const top = mine.find((x) => x.mode !== 'monitor') ?? mine[0];
     if (!top) return;

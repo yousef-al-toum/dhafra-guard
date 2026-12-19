@@ -51,3 +51,20 @@ test('manual handoff: prepared after screening, reference recorded as entered, s
   assert.match(s.activity.at(-1).summary, /Not verified/);
   assert.equal(s.activity.at(-1).type, 'AUTH_RECORD_REF');
 });
+
+test('a crew raises a blocker; only a supervisor answers; the answer reaches the crew', () => {
+  let s = fresh();
+  const task = s.tasks.find((t) => t.status !== 'completed');
+  const lead = s.users.find((u) => u.crewId === task.crewId && u.role === 'FIELD_CREW_LEAD');
+  s = go(s, { type: 'SET_IDENTITY', userId: lead.id }).state;
+  assert.equal(dispatch(s, { type: 'TASK_BLOCKED', taskId: task.id, kind: 'nope', note: 'tide is in' }, { now: at() }).ok, false);
+  s = go(s, { type: 'TASK_BLOCKED', taskId: task.id, kind: 'access', note: 'Tide is in, track under water.' }).state;
+  assert.equal(byId(s.tasks, task.id).blocker.kind, 'access');
+  assert.equal(dispatch(s, { type: 'TASK_UNBLOCK', taskId: task.id, note: 'ok' }, { now: at() }).ok, false); // a crew lead cannot answer itself
+  s = go(s, { type: 'SET_IDENTITY', userId: 'usr_controller' }).state;
+  s = go(s, { type: 'TASK_UNBLOCK', taskId: task.id, note: 'Wait for low tide at 16:30.' }).state;
+  const t = byId(s.tasks, task.id);
+  assert.equal(t.blocker, null);
+  assert.equal(t.lastAnswer.answer, 'Wait for low tide at 16:30.');
+  assert.deepEqual(s.activity.slice(-2).map((e) => e.type), ['TASK_BLOCKED', 'TASK_UNBLOCKED']);
+});

@@ -37,6 +37,7 @@ import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
 import { insightsFor } from '../domain/assist.js';
 import { responsibleAuthority } from '../domain/routing.js';
+import { BLOCKER_KINDS } from '../domain/store.js';
 import { startTracks, TRACKED, LIVE } from './tracks.js';
 import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
 
@@ -730,7 +731,8 @@ function viewCase(s, id) {
     <div class="why">A weighted index to order work. It is not a calibrated probability of harm.</div>
   </div></div>`;
 
-  const taskCard = task ? html`<div class="card"><div class="card-h"><h3>Field task</h3><span class="meta mono">${task.id}</span></div><div class="card-b"><dl class="kv">
+  const blockCard = task?.blocker ? html`<div class="card blk-card"><div class="card-h"><h3>Crew needs a decision</h3><span class="meta">${fmtTime(task.blocker.at)}</span></div><div class="card-b"><p><b>${BLOCKER_KINDS[task.blocker.kind]}</b>: ${task.blocker.note}</p><p class="small muted">From ${byId(s.users, task.blocker.by)?.name ?? 'the crew'}, ${byId(s.crews, task.crewId)?.name ?? ''}.</p>${can(user, 'ASSIGN_CREW', s.roles).ok ? html`<button class="btn sm primary" data-action="answer-blocker" data-id="${task.id}">Answer the crew</button>` : ''}</div></div>` : '';
+  const taskCard = task ? html`<div class="card"><div class="card-h"><h3>Field task</h3></div><div class="card-b"><dl class="kv">
       <dt>Crew</dt><dd>${crew?.name}${crew?.members?.length ? html`<div class="small muted">${crew.members.map((m) => `${m.name} (${m.role.toLowerCase()})`).join(', ')}</div>` : ''}</dd>
       <dt>Status</dt><dd>${statusChip(task.status, TASK_STATUS_LABEL[task.status])}</dd>
       <dt>Assigned</dt><dd>${fmtTime(task.assignedAt)}</dd>
@@ -786,6 +788,7 @@ function viewCase(s, id) {
       <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card next-card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3></div><div class="card-b">${next}</div></div>
+        ${blockCard}
         ${taskCard}
         ${(() => { const ra = responsibleAuthority(s, { caseId: k.id }); return ra ? html`<div class="card"><div class="card-h"><h3>Responsible authority</h3><span class="meta">Proposed</span></div><div class="card-b ra"><p class="ra-lead"><b>${ra.lead.name}</b><span>${ra.lead.remit}</span></p>${ra.support.length ? html`<p class="small">Also: ${ra.support.map((x) => x.name).join(', ')}</p>` : ''}<p class="small">${ra.why}</p><p class="small muted">${ra.note}</p></div></div>` : ''; })()}
         ${(k.previous ?? []).length ? html`<div class="card"><div class="card-h"><h3>Earlier closures</h3><span class="meta">${k.previous.length}</span></div><div class="card-b">${k.previous.map((p) => html`<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><b>${humanise(p.outcome ?? 'closed')}</b> ${fmtTime(p.closedAt)} by ${byId(s.users, p.verification?.by)?.name ?? ''}<br><span class="muted">Reopened ${fmtTime(p.reopenedAt)} by ${byId(s.users, p.reopenedBy)?.name}: ${p.reason}</span></div>`)}</div></div>` : ''}
@@ -928,6 +931,11 @@ async function onAction(btn) {
   if (['export', 'export-csv', 'case-report'].includes(a)) {
     const ok = can(currentUser(s), 'EXPORT_DATA', s.roles);
     if (!ok.ok) { toast(ok.reason, { error: true, suggestion: ok.suggestion }); return; }
+  }
+  if (a === 'answer-blocker') {
+    const v = await formDialog({ title: 'Answer the crew', intro: 'The crew sees your answer in the field app. It is kept in the case history.', fields: [{ name: 'note', label: 'Decision', type: 'textarea', min: 3, hint: 'For example: wait for low tide at 16:30, or stop and leave the site; the sampling team will go instead.' }], submitLabel: 'Send answer' });
+    if (v) reportResult(act({ type: 'TASK_UNBLOCK', taskId: id, note: v.note }), 'Answer sent to the crew.');
+    return;
   }
   if (a === 'create-case') {
     const r = act({ type: 'CREATE_CASE', observationId: id });

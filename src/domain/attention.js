@@ -86,6 +86,7 @@ export function notificationsFor(s, user, nowMs = Date.now()) {
       if (!k) continue;
       const field = `field.html#/task/${t.id}`;
       if (t.status === 'assigned') push(`new:${t.id}`, ago(t.assignedAt), 'info', `New task ${k.ref}`, `${t.kind === 'sampling' ? 'Water sampling' : 'Clean-up'} at ${byId(s.zones, k.zoneId)?.name ?? 'the site'}.`, field);
+      if (t.lastAnswer) push(`ans:${t.id}:${t.lastAnswer.answeredAt}`, t.lastAnswer.answeredAt, 'info', `${k.ref}: answer from the supervisor`, t.lastAnswer.answer, field);
       if (t.returnedReason && t.status === 'in_progress') push(`ret:${t.id}:${t.returnedAt ?? ''}`, ago(t.returnedAt), 'warn', `${k.ref} returned by the reviewer`, t.returnedReason, field);
       const d = dueStatus(k, nowMs);
       if (d.state === 'overdue') push(`late:${t.id}`, k.dueAt, 'crit', `${k.ref} is overdue`, `${d.text}. ${k.dueReason ?? ''}`, field);
@@ -121,6 +122,12 @@ export function notificationsFor(s, user, nowMs = Date.now()) {
     }
   }
 
+  if (role === 'ENVIRONMENT_CONTROLLER') {
+    for (const t of s.tasks.filter((x) => x.blocker)) {
+      const k = byId(s.cases, t.caseId);
+      if (k) push(`blk:${t.id}:${t.blocker.at}`, t.blocker.at, 'crit', `${k.ref}: crew needs a decision`, t.blocker.note, `#/cases/${k.id}`);
+    }
+  }
   if (role === 'ENVIRONMENT_CONTROLLER') {
     for (const k of s.cases.filter((x) => x.status === 'PRIORITISED')) push(`assign:${k.id}`, ago(k.priorityConfirmedAt), 'info', `${k.ref} needs a crew`, `Priority confirmed. ${dueStatus(k, nowMs).text}.`, `#/cases/${k.id}`);
   }

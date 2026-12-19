@@ -376,6 +376,13 @@ export function insights(s, { now = new Date().toISOString(), user = null } = {}
     if (st === 'APPROVED' && r.decision?.validTo && Date.parse(r.decision.validTo) - nowMs < 2 * H) add({ key: `auth:expiring:${r.id}`, mode: 'monitor', tone: 'warn', scope: ['plan', 'fleet', 'overview'], title: `${r.ref} expires at ${gstTime(r.decision.validTo)} GST`, detail: 'After that the console will not activate it.', evidence: [], actions: [{ id: 'open', label: 'Open the plan', href: `#/plan/${r.id}` }] });
   }
 
+  // Crews: a blocker reported from the field waits for a supervisor's decision.
+  for (const t of (s.tasks ?? []).filter((x) => x.blocker)) {
+    const k = byId(s.cases, t.caseId);
+    if (!k) continue;
+    add({ key: `blocked:${t.id}:${t.blocker.at}`, mode: 'monitor', tone: 'bad', scope: ['cases', 'crews', 'overview'], title: `${k.ref}: the crew needs a decision`, detail: t.blocker.note, evidence: [`Reported ${gstTime(t.blocker.at)} GST by ${byId(s.users, t.blocker.by)?.name ?? 'the crew'}.`], actions: [{ id: 'open', label: 'Answer the crew', href: `#/cases/${k.id}` }] });
+  }
+
   // Detections: possible duplicates.
   for (const p of duplicatePairs(s)) {
     const kase = caseOfObservation(s, p.a.id) ?? caseOfObservation(s, p.b.id);
