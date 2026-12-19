@@ -34,11 +34,13 @@ export const REGISTRY = {
   ],
   aircraft: {
     'UAV-01': { model: 'DJI Mavic 3E', registration: 'SIM-REG-UAV-01', remoteId: 'SIM-RID-1581F5', rid: 'broadcasting', enduranceMin: 40, maxWindKmh: 43 },
-    'UAV-02': { model: 'DJI Mavic 3E', registration: 'SIM-REG-UAV-02', remoteId: 'SIM-RID-1581F6', rid: 'broadcasting', enduranceMin: 40, maxWindKmh: 43 },
-    'UAV-03': { model: 'DJI Mavic 3T', registration: 'SIM-REG-UAV-03', remoteId: 'SIM-RID-1581F7', rid: 'broadcasting', enduranceMin: 38, maxWindKmh: 43 },
-    'UAV-04': { model: 'DJI Mavic 3E', registration: 'SIM-REG-UAV-04', remoteId: 'SIM-RID-1581F8', rid: 'broadcasting', enduranceMin: 40, maxWindKmh: 43 },
-    'UAV-05': { model: 'DJI Mavic 3M', registration: 'SIM-REG-UAV-05', remoteId: null, rid: 'not reporting', enduranceMin: 38, maxWindKmh: 43 },
-    'UAV-06': { model: 'DJI Mini 4 Pro', registration: 'SIM-REG-UAV-06', remoteId: 'SIM-RID-1581FA', rid: 'broadcasting', enduranceMin: 30, maxWindKmh: 38 },
+    'UAV-02': { model: 'DJI Mini 3', registration: 'SIM-REG-UAV-02', remoteId: 'SIM-RID-1581F6', rid: 'broadcasting', enduranceMin: 28, maxWindKmh: 38 },
+    'UAV-03': { model: 'DJI Mini 3', registration: 'SIM-REG-UAV-03', remoteId: 'SIM-RID-1581F7', rid: 'broadcasting', enduranceMin: 28, maxWindKmh: 38 },
+    'UAV-04': { model: 'DJI Mini 3', registration: 'SIM-REG-UAV-04', remoteId: 'SIM-RID-1581F8', rid: 'broadcasting', enduranceMin: 28, maxWindKmh: 38 },
+    'UAV-05': { model: 'DJI Mini 3', registration: 'SIM-REG-UAV-05', remoteId: null, rid: 'not reporting', enduranceMin: 28, maxWindKmh: 38 },
+    'UAV-06': { model: 'DJI Mavic 3T', registration: 'SIM-REG-UAV-06', remoteId: 'SIM-RID-1581FA', rid: 'broadcasting', enduranceMin: 38, maxWindKmh: 43 },
+    'UAV-07': { model: 'DJI Mini 3', registration: null, remoteId: 'SIM-RID-1581FB', rid: 'broadcasting', enduranceMin: 28, maxWindKmh: 38 },
+    'UAV-08': { model: 'DJI Mini 3', registration: 'SIM-REG-UAV-08', remoteId: 'SIM-RID-1581FC', rid: 'broadcasting', enduranceMin: 28, maxWindKmh: 38 },
   },
 };
 
@@ -46,6 +48,7 @@ export const REGISTRY = {
 export const LAUNCH = {
   'UAV-01': [53.4638, 24.1119], 'UAV-02': [53.4810, 24.1003], 'UAV-03': [53.4867, 24.1019],
   'UAV-04': [53.4595, 24.1244], 'UAV-05': [53.4756, 24.1010], 'UAV-06': [53.4660, 24.1220],
+  'UAV-07': [53.4700, 24.1060], 'UAV-08': [53.4830, 24.1010],
 };
 
 /** Scenario limits that a simulated permission sets. Not general UAE rules. */

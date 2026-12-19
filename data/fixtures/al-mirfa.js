@@ -14,7 +14,7 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 23;
+export const FIXTURE_VERSION = 25; // 25: fleet Rev 2 (1 M3E, 1 M3T, 6 Mini 3)
 
 export const fixture = {
   meta: {
@@ -592,11 +592,13 @@ export const fixture = {
     latestFirmware: '2.4.1',
     aircraft: [
       { id: 'UAV-01', type: 'mavic3e', model: 'DJI Mavic 3E', serial: 'DG-M3E-0101', role: 'Clean Coast survey and mapping', status: 'READY', flightHours: 142.5, serviceEveryH: 150, lastServiceH: 0, lastServiceAt: '2026-11-20T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-13T06:35:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-11', 'BAT-12', 'BAT-13'], issues: [] },
-      { id: 'UAV-02', type: 'mini4pro', model: 'DJI Mini 4 Pro', serial: 'DG-M4P-0201', role: 'Scout, beach reports', status: 'CHARGING', flightHours: 98.2, serviceEveryH: 150, lastServiceH: 0, lastServiceAt: '2026-11-28T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:10:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-21', 'BAT-22'], issues: [] },
-      { id: 'UAV-03', type: 'mini4pro', model: 'DJI Mini 4 Pro', serial: 'DG-M4P-0301', role: 'Scout, re-checks', status: 'READY', flightHours: 61.0, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-12-01T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-12T12:50:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-31', 'BAT-32'], issues: [] },
-      { id: 'UAV-04', type: 'mavic3m', model: 'DJI Mavic 3M', serial: 'DG-M3M-0401', role: 'Marine Watch and farm pilot', status: 'READY', flightHours: 117.8, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-10-30T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-13T07:28:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-41', 'BAT-42'], issues: [{ id: 'iss-1', severity: 'minor', text: 'Gimbal vibration noted after MSN-014. Check dampers at next service.', at: '2026-12-13T07:35:00+04:00' }] },
-      { id: 'UAV-05', type: 'mavic3e', model: 'DJI Mavic 3E', serial: 'DG-M3E-0501', role: 'Biodiversity and long surveys', status: 'READY', flightHours: 205.4, serviceEveryH: 200, lastServiceH: 0, lastServiceAt: '2026-09-15T09:00:00+04:00', firmware: '2.4.0', lastFlightAt: '2026-12-13T06:40:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-51', 'BAT-52'], issues: [] },
-      { id: 'UAV-06', type: 'mavic3t', model: 'DJI Mavic 3T', serial: 'DG-M3T-0601', role: 'Wildlife counts, night checks', status: 'MAINTENANCE', flightHours: 88.9, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-11-10T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:55:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-61'], issues: [{ id: 'iss-2', severity: 'critical', text: 'Rear-left motor runs hot. Grounded until replaced.', at: '2026-12-13T06:10:00+04:00' }] },
+      { id: 'UAV-02', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0201', role: 'Patrol, beach reports', status: 'CHARGING', flightHours: 98.2, serviceEveryH: 150, lastServiceH: 0, lastServiceAt: '2026-11-28T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:10:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-21', 'BAT-22'], issues: [] },
+      { id: 'UAV-03', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0301', role: 'Patrol, re-checks', status: 'READY', flightHours: 61.0, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-12-01T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-12T12:50:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-31', 'BAT-32'], issues: [] },
+      { id: 'UAV-04', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0401', role: 'Patrol, nearshore Marine Watch', status: 'READY', flightHours: 117.8, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-10-30T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-13T07:28:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-41', 'BAT-42'], issues: [{ id: 'iss-1', severity: 'minor', text: 'Gimbal vibration noted after MSN-014. Check dampers at next service.', at: '2026-12-13T07:35:00+04:00' }] },
+      { id: 'UAV-05', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0501', role: 'Patrol, Marawah coast', status: 'READY', flightHours: 66.3, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-09-15T09:00:00+04:00', firmware: '2.4.0', lastFlightAt: '2026-12-13T06:40:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-51', 'BAT-52'], issues: [] },
+      { id: 'UAV-06', type: 'mavic3t', model: 'DJI Mavic 3T', serial: 'DG-M3T-0601', role: 'Thermal: wildlife counts, dawn and dusk checks', status: 'READY', flightHours: 88.9, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-11-10T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:55:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-61', 'BAT-62'], issues: [] },
+      { id: 'UAV-07', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0701', role: 'Patrol, reserve', status: 'READY', flightHours: 12.4, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-12-10T09:00:00+04:00', firmware: '2.4.1', lastFlightAt: '2026-12-11T07:20:00+04:00', registration: 'Pending (scenario)', batteries: ['BAT-71', 'BAT-72'], issues: [] },
+      { id: 'UAV-08', type: 'mini3', model: 'DJI Mini 3', serial: 'DG-MN3-0801', role: 'Patrol, East flats', status: 'MAINTENANCE', flightHours: 74.1, serviceEveryH: 120, lastServiceH: 0, lastServiceAt: '2026-11-10T09:00:00+04:00', firmware: '2.3.8', lastFlightAt: '2026-12-13T05:55:00+04:00', registration: 'Registered (scenario)', batteries: ['BAT-81'], issues: [{ id: 'iss-2', severity: 'critical', text: 'Rear-left motor runs hot. Grounded until replaced.', at: '2026-12-13T06:10:00+04:00' }] },
     ],
     batteries: [
       { id: 'BAT-11', health: 96, cycles: 41 }, { id: 'BAT-12', health: 91, cycles: 77 }, { id: 'BAT-13', health: 83, cycles: 132 },
@@ -604,10 +606,12 @@ export const fixture = {
       { id: 'BAT-31', health: 97, cycles: 22 }, { id: 'BAT-32', health: 95, cycles: 30 },
       { id: 'BAT-41', health: 79, cycles: 165 }, { id: 'BAT-42', health: 68, cycles: 241 },
       { id: 'BAT-51', health: 90, cycles: 58 }, { id: 'BAT-52', health: 86, cycles: 81 },
-      { id: 'BAT-61', health: 93, cycles: 44 },
+      { id: 'BAT-61', health: 93, cycles: 44 }, { id: 'BAT-62', health: 89, cycles: 70 },
+      { id: 'BAT-71', health: 99, cycles: 6 }, { id: 'BAT-72', health: 98, cycles: 8 },
+      { id: 'BAT-81', health: 90, cycles: 61 },
     ],
     log: [
-      { at: '2026-12-13T06:10:00+04:00', uav: 'UAV-06', text: 'Grounded: rear-left motor runs hot after MSN-011.', by: 'usr_controller' },
+      { at: '2026-12-13T06:10:00+04:00', uav: 'UAV-08', text: 'Grounded: rear-left motor runs hot after its last patrol.', by: 'usr_controller' },
       { at: '2026-12-01T09:00:00+04:00', uav: 'UAV-03', text: 'Scheduled service: props, gimbal calibration, firmware 2.4.1.', by: 'usr_controller' },
     ],
   },

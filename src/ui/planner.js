@@ -506,6 +506,7 @@ function onClick(e) {
   }
   const a = t.dataset.pw;
   if (!a) return;
+  t.closest("details.pw-menu")?.removeAttribute("open");
   if (a === 'new') { const id = createSurvey(); if (id) { ui.id = id; ui.tab = 'plan'; location.hash = `#/plan/${id}`; } return; }
   if (a === 'tour') { window.dispatchEvent(new CustomEvent('dg:tour', { detail: { open: true } })); return; }
   if (a === 'fit') { map?.fit(); return; }

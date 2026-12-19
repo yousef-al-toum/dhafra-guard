@@ -6,6 +6,7 @@
 /** Public dimensions (mm, unfolded, without props) and the parts that tell the models apart. */
 export const MODEL_SHAPES = {
   mini4pro: { body: [94, 64, 148], span: [373, 298], shell: '#D9DCDA', trim: '#2A2E2D', arms: 'mini', cams: ['rgb'], prop: 0.152 },
+  mini3: { body: [94, 64, 148], span: [373, 298], shell: '#D9DCDA', trim: '#2A2E2D', arms: 'mini', cams: ['rgb'], prop: 0.152 },
   mavic3e: { body: [100, 92, 222], span: [283, 347], shell: '#3A3E40', trim: '#16191A', arms: 'mavic', cams: ['wide', 'tele'], rtk: true, prop: 0.239 },
   mavic3t: { body: [100, 92, 222], span: [283, 347], shell: '#3A3E40', trim: '#16191A', arms: 'mavic', cams: ['wide', 'tele', 'thermal'], prop: 0.239 },
   mavic3m: { body: [100, 92, 222], span: [283, 347], shell: '#3A3E40', trim: '#16191A', arms: 'mavic', cams: ['rgb', 'ms', 'ms', 'ms', 'ms'], sunSensor: true, rtk: true, prop: 0.239 },

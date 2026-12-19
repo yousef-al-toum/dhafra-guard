@@ -1,5 +1,6 @@
-// Aircraft types in the Dhafra Guard fleet plan: a hybrid fleet of DJI Mavic 3
-// Enterprise aircraft for precise work and DJI Mini 4 Pro scouts.
+// Aircraft types in the Dhafra Guard fleet plan. Reference pilot (plan Rev 2, 19 Dec 2026):
+// one Mavic 3E for mapping, one Mavic 3T for thermal and wildlife work, and 5 to 10 DJI Mini 3
+// for routine RGB patrols. Mavic 3M and Mini 4 Pro stay as profiles for comparison only.
 // Figures come from the manufacturer specification pages (see `source`), copied
 // into the founder's drone reference pack on 15 Dec 2026. Planning costs are
 // planning figures, not quotations. Sortie times are conservative planning
@@ -34,6 +35,16 @@ export const AIRCRAFT_TYPES = {
     sensors: ['4 x 5 MP multispectral cameras', '20 MP RGB camera', 'Sunlight sensor on top'],
     uses: ['Farm vegetation indices with soil sensor ground truth', 'Never confirms water chemistry'],
     source: 'https://enterprise.dji.com/mavic-3-m/specs',
+  },
+  mini3: {
+    name: 'DJI Mini 3', short: 'Mini 3', role: 'Routine RGB patrol', klass: 'Consumer',
+    weightG: 248, maxFlightMin: 38, sortieMin: 28, maxWindMs: 10.7, rgbMp: 48, thermal: null, multispectral: null,
+    rtk: null, costAed: 1600,
+    link: 'msdk', control: 'DJI RC-N1 with an Android phone running our app on DJI Mobile SDK V5 (no DJI cloud API for this model)',
+    sensors: ['1/1.3-inch 48 MP camera, 4K video', '3-axis gimbal', 'Downward vision only: no forward or side obstacle sensing'],
+    uses: ['Routine beach patrols over open, approved areas', 'First look at reports and litter hot spots'],
+    limits: ['No obstacle avoidance ahead or to the sides: open areas only, with a person supervising', 'No thermal, no RTK'],
+    source: 'https://www.dji.com/mini-3/specs',
   },
   mini4pro: {
     name: 'DJI Mini 4 Pro', short: 'Mini 4 Pro', role: 'Scout', klass: 'Consumer',

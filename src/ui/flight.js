@@ -53,6 +53,7 @@ const CAMS = {
   mavic3t: [['wide', 'Wide'], ['tele', 'Tele'], ['ir', 'Thermal']],
   mavic3m: [['wide', 'RGB'], ['ndvi', 'NDVI view']],
   mini4pro: [['wide', 'Wide']],
+  mini3: [['wide', 'Wide']],
 };
 const PIP_FILTER = { ir: 'grayscale(1) contrast(1.5) brightness(1.1) sepia(.6) hue-rotate(-30deg) saturate(3)', ndvi: 'hue-rotate(80deg) saturate(2.2) contrast(1.2)' };
 // The aircraft's own software settings (height limit and geofence), not a permission. What a flight
@@ -69,7 +70,7 @@ function routeFor(v) {
   for (let i = 0, x = -w / 2; x <= w / 2 + 1; i++, x += lane) wps.push(...(i % 2 ? [[x, 100 + d], [x, 100]] : [[x, 100], [x, 100 + d]]));
   return wps;
 }
-const SPEED = { mini4pro: 12, mavic3e: 15, mavic3t: 15, mavic3m: 15 }; // normal-mode planning speeds, m/s
+const SPEED = { mini3: 10, mini4pro: 12, mavic3e: 15, mavic3t: 15, mavic3m: 15 }; // normal-mode planning speeds, m/s
 
 export function viewFlight(s, user, uavId) {
   const a = s.fleet?.aircraft.find((x) => x.id === uavId);
@@ -175,7 +176,7 @@ export function viewFlight(s, user, uavId) {
         <div class="fc-card"><h3>Camera</h3>
           <div class="fc-row fc-seg">${(CAMS[a.type] ?? CAMS.mini4pro).map(([k, l], i) => html`<button class="btn sm ${i === 0 ? 'on' : ''}" data-cam="${k}" data-label="${l}">${l}</button>`)}</div>
           <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
-          <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' ? 4 : 8}" step="0.1" value="1" disabled></label>
+          <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' || a.type === 'mini3' ? 4 : 8}" step="0.1" value="1" disabled></label>
           <div class="fc-row"><button class="btn sm" data-fc="photo" disabled>Photo</button><button class="btn sm" data-fc="record" disabled>Record</button></div>
         </div>
         <div class="fc-card"><h3>Position</h3>
@@ -196,7 +197,7 @@ export function viewFlight(s, user, uavId) {
     </div>
     <p class="fl-note">Simulated aircraft and video. ${cloud
       ? 'Live use would send stick and camera commands through DJI Cloud API remote control to DJI Pilot 2 on the pilot’s controller, only after the pilot approves, and stop the moment the pilot takes over.'
-      : 'The Mini 4 Pro has no DJI cloud link: live use runs in our phone app on DJI Mobile SDK V5, beside the RC-N2. The command centre would see its telemetry, not fly it.'}
+      : `The ${AIRCRAFT_TYPES[a.type]?.short ?? 'Mini'} has no DJI cloud link: live use runs in our phone app on DJI Mobile SDK V5, beside the ${a.type === 'mini3' ? 'RC-N1' : 'RC-N2'}. The command centre would see its telemetry, not fly it.`}
       Flights stay within the approved area, permits and local operator procedures.</p>
   </div>`;
 }

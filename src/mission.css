@@ -325,3 +325,9 @@
   .tour { right: 10px; bottom: 10px; left: 10px; display: flex; justify-content: flex-end; } .tour-card { width: 100%; max-height: 60vh; }
   .fc-env { top: 70px; font-size: 10px; } .fc-env > :nth-child(4) { display: none; }
 }
+
+/* Drone fleet sub-navigation */
+.nav-group { position: relative; margin: 1px 0 4px 21px; padding-left: 8px; border-left: 1px solid var(--line-2); display: grid; gap: 1px; }
+.nav a.nav-item.nav-sub { padding: 6px 10px; font-size: 13px; gap: 9px; }
+.nav a.nav-item.nav-sub svg { width: 15px; height: 15px; }
+html.nav-collapsed .nav-group { margin-left: 0; padding-left: 0; border-left: 0; }

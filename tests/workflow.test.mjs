@@ -461,16 +461,16 @@ test('fleet health: grounded drones cannot take missions until repaired and retu
   const { healthOf } = await import('../src/domain/fleet.js');
   let s = as(fresh(), 'usr_controller');
   const f = s.fleet;
-  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-06')).state, 'grounded');
+  assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-08')).state, 'grounded');
   assert.equal(healthOf(f, f.aircraft.find((a) => a.id === 'UAV-02')).state, 'caution'); // old firmware, worn pack
-  let r = dispatch(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-06', target: 'zone:zn_mirfa_public_beach' }, { now: at() });
+  let r = dispatch(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-08', target: 'zone:zn_mirfa_public_beach' }, { now: at() });
   assert.equal(r.code, 'GROUNDED');
-  r = dispatch(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'return' }, { now: at() });
+  r = dispatch(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-08', kind: 'return' }, { now: at() });
   assert.equal(r.code, 'STATE');
-  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'fix', issueId: 'iss-2', note: 'Motor replaced and test hover done' });
-  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-06', kind: 'return' });
-  s = run(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-06', target: 'zone:zn_mirfa_public_beach' });
-  assert.equal(s.missions.at(-1).uav, 'UAV-06');
+  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-08', kind: 'fix', issueId: 'iss-2', note: 'Motor replaced and test hover done' });
+  s = run(s, { type: 'FLEET_MAINTENANCE', uav: 'UAV-08', kind: 'return' });
+  s = run(s, { type: 'PLAN_MISSION', title: 'Night oryx count', uav: 'UAV-08', target: 'zone:zn_mirfa_public_beach' });
+  assert.equal(s.missions.at(-1).uav, 'UAV-08');
 });
 
 test('assistant: flags nearby reports, rough locations and the next step, with reasons', async () => {
