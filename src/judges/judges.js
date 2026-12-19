@@ -103,6 +103,11 @@ async function render() {
       <div><span>Drones: what is happening</span><p>Centimetre-level images, live and on demand. Our own trained models run on them: they find litter, set aside shells, rocks and seaweed, and spot people, vehicles and heat on thermal.</p></div>
       <div><span>People: confirm and close</span><p>A reviewer confirms each finding, the case goes to the right crew, the crew cleans up with before and after photos, and a drone flies back to verify the site is clear.</p></div>
     </div>
+    <div class="jg-three">
+      <div><span>Tier 1: satellite and phones</span><p>The most affordable start. Free open satellite imagery points to hot spots, the public reports through QR posters, and existing crews clean up and verify with the phones they already carry. No aircraft and no flight permissions.</p></div>
+      <div><span>Tier 2: add a drone pilot</span><p>One enterprise drone and two small scouts at Al Mirfa with trained pilots. Satellites still choose where to fly; drones confirm what is there and check the clean-up. Equipment in the AED 20,000 to 30,000 range.</p></div>
+      <div><span>Tier 3: own drone fleet (recommended)</span><p>A small fleet along the Al Dhafra coast. We recommend it: the authority does not depend on satellite revisit times or cloud cover, and gets centimetre-level, live imagery whenever it is needed. Full costing in FEASIBILITY.md.</p></div>
+    </div>
     <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser. All the proof in one file: <a href="${doc('JUDGES.md')}" target="_blank" rel="noopener">JUDGES.md</a>.</span>
   </header>
