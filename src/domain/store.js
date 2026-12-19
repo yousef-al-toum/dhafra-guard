@@ -46,6 +46,7 @@ export const REPORT_CATEGORIES = {
   oil_sheen: { label: 'Oil or sheen on the water', type: 'surface_sheen' },
   wildlife: { label: 'Injured or dead animal', type: 'wildlife_concern' },
   other: { label: 'Something else', type: 'shoreline_litter' },
+  thermal: { label: 'Thermal anomaly for a specialist', type: 'thermal_anomaly', staffOnly: true },
 };
 const photoMeta = (u) => ({ sha256: u.sha256 ?? null, originalBytes: u.originalBytes ?? null, takenAt: u.takenAt ?? null });
 const SOURCE_MODE_RANK = ['measured', 'human_annotation', 'replayed', 'published', 'model_output', 'synthetic', 'forecast', 'proposed'];
@@ -248,6 +249,7 @@ const HANDLERS = {
     const category = a.category ?? 'litter';
     if (!REPORT_CATEGORIES[category]) return fail('VALIDATION', 'Choose what kind of issue it is.');
     const staff = ['COASTAL_REVIEWER', 'ENVIRONMENT_CONTROLLER'].includes(user.role);
+    if (REPORT_CATEGORIES[category].staffOnly && !staff) return fail('FORBIDDEN', 'Only coastal staff can log this kind of observation.');
     if (!staff && a.consent !== true) return fail('CONSENT', 'Please confirm the photo and location can be used by the coastal team.');
     let coordinates = zone.centre;
     let precision = 'zone_centre';
@@ -296,6 +298,8 @@ const HANDLERS = {
       });
       sourceMode = 'measured';
       sourceId = 'src_field_upload';
+      // A frame from the simulated drone camera is a test picture, not a measurement.
+      if (a.simulated === true) { sourceMode = 'synthetic'; s.assets.at(-1).assetClass = 'SIMULATED'; s.assets.at(-1).caption = 'Frame from the simulated drone camera in the flight console.'; }
     }
     const id = nextId(s, 'observation', 'obs_', 3);
     s.observations.push({

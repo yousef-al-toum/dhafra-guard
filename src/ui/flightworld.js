@@ -106,7 +106,21 @@ async function groundTexture(THREE, home) {
   return t;
 }
 
-export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, ceilingM = 0, home = FLIGHT_HOME, pip = null, closeup = null, chase = null } = {}) {
+/** The same simulated temperature model as the thermal shader, from an sRGB pixel (0..255). */
+export function tempFromRgb(R, G, B) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const r = lin(R), g = lin(G), b = lin(B);
+  const ss = (a, z, x) => { const t = Math.max(0, Math.min(1, (x - a) / (z - a))); return t * t * (3 - 2 * t); };
+  if (r > 0.85 && g < 0.1) return 90 - 56 * b ** 0.4545;
+  const l = 0.299 * r + 0.587 * g + 0.114 * b;
+  const water = ss(0.02, 0.08, b - r) * ss(-0.06, 0, b - g);
+  const veg = ss(0, 0.03, g - r) * ss(0, 0.03, g - b) * (1 - water);
+  const dry = 19 + (0.45 - l) * 8;
+  const land = dry + (20.5 - dry) * veg;
+  return land + (23 + l * 2 - land) * water;
+}
+
+export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, ceilingM = 0, home = FLIGHT_HOME, pip = null, closeup = null, chase = null, heat = [] } = {}) {
   const [THREE, models] = await Promise.all([import('three'), import('./dronemodels.js')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -154,6 +168,22 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, c
   scene.add(drone);
   cam.layers.enable(1);
   const droneCam = pip ? createDroneCam(THREE, renderer, scene, el, pip, closeup) : null;
+  // Simulated heat signatures, seen only by the thermal sensor (layer 2). Colour codes the temperature.
+  const HEAT = {
+    bird: [() => new THREE.SphereGeometry(0.32, 10, 8), '#ff00ff', 0.3],
+    person: [() => new THREE.CylinderGeometry(0.26, 0.26, 1.7, 10), '#ff00ff', 0.85],
+    animal: [() => new THREE.BoxGeometry(1.3, 0.9, 0.5), '#ff00ff', 0.9],
+    engine: [() => new THREE.BoxGeometry(1.7, 0.9, 1.8), '#ff0060', 0.9],
+    fire: [() => new THREE.CylinderGeometry(0.9, 0.9, 0.12, 16), '#ff0000', 0.1],
+  };
+  for (const h of heat) {
+    const [geo, color, y] = HEAT[h.kind] ?? HEAT.person;
+    const m = new THREE.Mesh(geo(), new THREE.MeshBasicMaterial({ color, fog: false }));
+    m.position.set(h.e, y, -h.n);
+    m.rotation.y = h.rot ?? 0;
+    m.layers.set(2);
+    scene.add(m);
+  }
 
   const MAX = 4000, pts = new Float32Array(MAX * 3);
   const trailGeo = new THREE.BufferGeometry();
@@ -269,6 +299,8 @@ export async function createFlightWorld(el, { type = 'mavic3e', fenceM = 1500, c
     setView(v) { view = v; },
     /** The next drawn camera frame, as a canvas: what the camera shows, without the HUD. */
     capture() { return droneCam ? droneCam.capture() : Promise.resolve(null); },
+    probe(u, v) { return droneCam ? droneCam.probe(u, v) : Promise.resolve(null); },
+    thermal(o) { droneCam?.thermal(o); },
     dispose() {
       gone = true;
       droneCam?.dispose();
@@ -288,18 +320,20 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
   const dcam = new THREE.PerspectiveCamera(64, 16 / 9, 0.05, 30000);
   dcam.rotation.order = 'YXZ';
   let rt = null, want_ = null;
+  const probes = [];
   const uni = {
     tSrc: { value: null }, uTime: { value: 0 }, uK: { value: 0.22 }, uMode: { value: 0 }, uDim: { value: 0 },
     uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 11 },
     uCam: { value: new THREE.Vector2() }, uYaw: { value: 0 }, uHalf: { value: new THREE.Vector2(1, 1) }, uDetail: { value: 0 }, uJit: { value: new THREE.Vector2() }, uFlick: { value: 0 },
     tClose: { value: null }, uMix: { value: 0 }, uCz: { value: 1 },
+    uPal: { value: 2 }, uFuse: { value: 0.55 }, uSplit: { value: 0 }, uHot: { value: 1 }, uIso: { value: 45 }, uTmin: { value: 14 }, uTmax: { value: 38 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
       precision highp float;
-      uniform sampler2D tSrc, tClose; uniform float uMix, uCz, uTime, uK, uMode, uDim, uRadius, uYaw, uDetail, uFlick; uniform vec2 uSize, uCam, uHalf, uJit;
+      uniform sampler2D tSrc, tClose; uniform float uMix, uCz, uTime, uK, uMode, uDim, uRadius, uYaw, uDetail, uFlick, uPal, uFuse, uSplit, uHot, uIso, uTmin, uTmax; uniform vec2 uSize, uCam, uHalf, uJit;
       varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -312,6 +346,34 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
         p *= (1.0 - k * r2) / (1.0 - k * rMax2);
         p.x /= uSize.x / uSize.y;
         return p + 0.5;
+      }
+      // Simulated thermal scene. Not a measurement: a plausible surface temperature (deg C) for a
+      // December dawn survey at Al Mirfa (land cooler than the sea), estimated from what the surface is. Heat signatures are scene
+      // objects drawn in a reserved colour (pure red channel, blue encodes the temperature).
+      float tempOf(vec3 c) {
+        if (c.r > 0.85 && c.g < 0.1) return 90.0 - 56.0 * pow(c.b, 0.4545);
+        float l = dot(c, vec3(0.299, 0.587, 0.114));
+        float water = smoothstep(0.02, 0.08, c.b - c.r) * smoothstep(-0.06, 0.0, c.b - c.g);
+        float veg = smoothstep(0.0, 0.03, c.g - c.r) * smoothstep(0.0, 0.03, c.g - c.b) * (1.0 - water);
+        float dry = 19.0 + (0.45 - l) * 8.0; // darker, denser ground holds more of yesterday's heat
+        return mix(mix(dry, 20.5, veg), 23.0 + l * 2.0, water);
+      }
+      vec3 palette(float t, float p) {
+        if (p < 0.5) return vec3(t);
+        if (p < 1.5) return vec3(1.0 - t);
+        if (p < 2.5) {
+          vec3 a = mix(vec3(0.0, 0.0, 0.05), vec3(0.32, 0.0, 0.55), smoothstep(0.0, 0.25, t));
+          a = mix(a, vec3(0.78, 0.1, 0.45), smoothstep(0.2, 0.45, t));
+          a = mix(a, vec3(0.98, 0.45, 0.05), smoothstep(0.42, 0.68, t));
+          a = mix(a, vec3(1.0, 0.85, 0.2), smoothstep(0.65, 0.88, t));
+          return mix(a, vec3(1.0, 1.0, 0.92), smoothstep(0.86, 1.0, t));
+        }
+        vec3 a = mix(vec3(0.05, 0.0, 0.35), vec3(0.0, 0.35, 1.0), smoothstep(0.0, 0.2, t));
+        a = mix(a, vec3(0.0, 0.85, 0.85), smoothstep(0.18, 0.38, t));
+        a = mix(a, vec3(0.2, 0.9, 0.2), smoothstep(0.36, 0.55, t));
+        a = mix(a, vec3(1.0, 0.9, 0.0), smoothstep(0.53, 0.72, t));
+        a = mix(a, vec3(1.0, 0.2, 0.0), smoothstep(0.7, 0.9, t));
+        return mix(a, vec3(1.0, 0.92, 0.92), smoothstep(0.92, 1.0, t));
       }
       void main() {
         // rounded frame, matching the inset's corners
@@ -340,15 +402,31 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
           c *= 1.0 + ((grain - 0.5) * 0.32 + (ripple - 0.5) * 0.08) * uDetail;
         }
         float l = dot(c, vec3(0.299, 0.587, 0.114));
-        if (uMode > 1.5) { // NDVI look: greener ground reads green, bare ground red
+        vec3 vis = (mix(vec3(l), c, 1.12) - 0.5) * 1.07 + 0.5; // a little more saturation, like a drone colour profile
+        if (uMode > 1.5 && uMode < 2.5) { // NDVI look: greener ground reads green, bare ground red
           float v = clamp((c.g - c.r) * 4.0 + 0.45, 0.0, 1.0);
           c = mix(vec3(0.75, 0.15, 0.1), mix(vec3(0.95, 0.85, 0.25), vec3(0.1, 0.6, 0.2), smoothstep(0.4, 1.0, v)), smoothstep(0.0, 0.5, v));
-        } else if (uMode > 0.5) { // thermal look (ironbow) from brightness
-          float t = clamp(l * 1.25 - 0.1, 0.0, 1.0);
-          c = clamp(vec3(t * 1.8, t * t * 1.3, 0.55 * sin(t * 3.14159) + max(0.0, t - 0.8) * 3.0), 0.0, 1.0);
+        } else if (uMode > 0.5) { // simulated thermal: 640 x 512 class sensor, soft optics, sensor noise
+          vec2 cell = vec2(1.0 / 640.0, uSize.x / uSize.y / 640.0);
+          vec2 tu = (floor(bu / cell) + 0.5) * cell;
+          float T = 0.0, ws = 0.0;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            float w = (i == 0 && j == 0) ? 4.0 : 0.5;
+            T += tempOf(texture2D(tSrc, tu + vec2(float(i), float(j)) * cell * 1.3).rgb) * w; ws += w;
+          }
+          T /= ws;
+          T += (vnoise(tu * vec2(90.0, 70.0)) - 0.5) * 0.5;
+          T += (hash(floor(tu / cell) + fract(uTime * 17.0) * 31.0) - 0.5) * 0.12 * (uTmax - uTmin) / 8.0;
+          T += (hash(vec2(floor(tu.x / cell.x), 3.0)) - 0.5) * 0.06 * (uTmax - uTmin) / 8.0;
+          vec3 th = palette(clamp((T - uTmin) / (uTmax - uTmin), 0.0, 1.0), uPal);
+          float e = clamp(length(vec2(dFdx(l), dFdy(l))) * 5.0, 0.0, 1.0); // edge detail from the visible camera
+          th = clamp(th + ((uPal > 0.5 && uPal < 1.5) ? -1.0 : 1.0) * e * 0.14, 0.0, 1.0);
+          if (uHot > 0.5 && T > uIso) th = mix(th, uPal < 1.5 ? vec3(1.0, 0.16, 0.1) : vec3(0.1, 1.0, 0.45), 0.8 + 0.2 * sin(uTime * 6.0));
+          if (uMode > 2.5) th = mix(vis, th, uFuse);
+          c = (uSplit > 0.5 && vUv.x < 0.5) ? vis : th;
+          if (uSplit > 0.5 && abs(vUv.x - 0.5) * uSize.x < 1.5) c = vec3(1.0);
         } else {
-          c = mix(vec3(l), c, 1.12); // a little more saturation, like a drone colour profile
-          c = (c - 0.5) * 1.07 + 0.5;
+          c = vis;
         }
         vec2 v2 = vUv - 0.5;
         c *= 1.0 - smoothstep(0.4, 0.85, length(v2 * vec2(1.0, 0.8))) * 0.4; // lens vignette
@@ -404,7 +482,9 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       dcam.aspect = w / h;
       dcam.updateProjectionMatrix();
       uni.uK.value = zoom > 1.5 ? 0.06 : 0.22; // the tele lens is nearly rectilinear
-      uni.uMode.value = sim.cam === 'ir' ? 1 : sim.cam === 'ndvi' ? 2 : 0;
+      uni.uMode.value = sim.cam === 'ir' ? 1 : sim.cam === 'ndvi' ? 2 : sim.cam === 'fusion' ? 3 : 0;
+      dcam.layers.set(0);
+      if (uni.uMode.value === 1 || uni.uMode.value === 3) dcam.layers.enable(2); // heat signatures exist only for the thermal sensor
       uni.uDim.value = flying ? 0 : 0.18;
       uni.uTime.value = t;
       // the picture itself wobbles a little: slow drift plus fast gimbal micro-jitter
@@ -428,6 +508,16 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       scene.fog = keepFog;
       renderer.setRenderTarget(null);
       uni.tSrc.value = rt.texture;
+      if (probes.length) {
+        const buf = new Uint8Array(4 * 9);
+        for (const p of probes.splice(0)) {
+          const x = Math.max(1, Math.min(rt.width - 2, Math.round(p.u * rt.width))), y = Math.max(1, Math.min(rt.height - 2, Math.round((1 - p.v) * rt.height)));
+          renderer.readRenderTargetPixels(rt, x - 1, y - 1, 3, 3, buf);
+          let t = 0;
+          for (let i = 0; i < 9; i++) t += tempFromRgb(buf[i * 4], buf[i * 4 + 1], buf[i * 4 + 2]) * (i === 4 ? 2 : 1);
+          p.ok(t / 10);
+        }
+      }
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       renderer.setScissorTest(true);
@@ -452,7 +542,16 @@ function createDroneCam(THREE, renderer, scene, el, pip, closeup) {
       renderer.autoClear = auto;
     },
     capture() { return new Promise((ok) => { want_ = ok; }); },
-    dispose() { rt?.dispose(); mat.dispose(); want_?.(null); },
+    /** Simulated surface temperature at a point of the camera picture (0..1, top-left origin). */
+    probe(u, v) { return new Promise((ok) => { probes.push({ u, v, ok }); if (probes.length > 24) probes.shift().ok(null); }); },
+    thermal(o) {
+      if (o.palette != null) uni.uPal.value = { white: 0, black: 1, ironbow: 2, rainbow: 3 }[o.palette] ?? 2;
+      if (o.fuse != null) uni.uFuse.value = o.fuse;
+      if (o.split != null) uni.uSplit.value = o.split ? 1 : 0;
+      if (o.hot != null) uni.uHot.value = o.hot ? 1 : 0;
+      if (o.range) { uni.uTmin.value = o.range[0]; uni.uTmax.value = o.range[1]; }
+    },
+    dispose() { rt?.dispose(); mat.dispose(); want_?.(null); for (const p of probes.splice(0)) p.ok(null); },
   };
 }
 
