@@ -47,11 +47,11 @@ Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mi
 ## Established hardware. Our Operations and Intelligence.
 We do not build aircraft. The proposed pilot flies commercially available DJI drones, so the work goes into the software that turns flights into action: detection, mission orchestration, the digital twin, incident management, the assistant, regulatory readiness and ground-crew coordination. This means less engineering risk, existing supply chains, spare parts and maintenance, a shorter route to a pilot, less capital up front, and a fleet that can be standardised or changed later.
 
-| Aircraft (proposed pilot) | Job | How Dhafra Guard would connect | Limits |
-|---|---|---|---|
-| 1 × DJI Mavic 3 Enterprise (**Survey**) | Mapping, re-checks, RTK positioning | DJI Pilot 2; DJI Cloud API for telemetry and media | Cloud API support to confirm for the model and firmware |
-| 1 × DJI Mavic 3T (**Thermal**) | Thermal wildlife counts, dawn and dusk checks. 640 × 512 thermal, 12 μm, 30 Hz; spot and area temperature, -20 to 150 °C (High Gain), ±2 °C or ±2% (DJI specifications) | As the Mavic 3E | As above |
-| 5 to 10 × DJI Mini 3 (**Scout**) | Routine RGB patrol | A phone app built on DJI Mobile SDK V5 | No Cloud API or dock: no remote fleet control. Each flight needs a pilot with the phone app. Suitability and authorization to confirm |
+| Aircraft (proposed pilot) | Job | How Dhafra Guard would connect |
+|---|---|---|
+| 1 × DJI Mavic 3 Enterprise (**Survey**) | Mapping, re-checks, RTK positioning | DJI Pilot 2; DJI Cloud API for telemetry and media |
+| 1 × DJI Mavic 3T (**Thermal**) | Thermal wildlife counts, dawn and dusk checks. 640 × 512 thermal, 12 μm, 30 Hz; spot and area temperature, -20 to 150 °C (High Gain), ±2 °C or ±2% (DJI specifications) | As the Mavic 3E |
+| 5 to 10 × DJI Mini 3 (**Scout**) | Routine RGB patrol | A phone app built on DJI Mobile SDK V5 |
 
 None of these links runs in the demo: the flight console is a simulator and no commands reach an aircraft. Costs are in [the feasibility study](docs/FEASIBILITY.md) (Revision 2).
 
