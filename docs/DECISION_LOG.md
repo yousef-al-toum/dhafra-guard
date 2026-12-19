@@ -48,3 +48,9 @@ Each entry records a decision, why we made it, and its status. The newest entrie
 - Scan frame runs our on-device detector on the picture on screen; Log for review creates an observation with the model's boxes for a person to confirm. Notes say it is a test scenario.
 - Imagery: the Abu Dhabi government 30 cm service was checked. It allows browser access, but at Al Mirfa its sharpest working level is about 0.53 m per pixel, the same as the Esri imagery already used, and its usage terms are not stated. We kept Esri.
 - Not done: FFmpeg is not installed, so clips are used as downloaded (all already start playing before full download). No footage from YouTube, LinkedIn or paid stock.
+
+## D-039 (19 Dec): Mission planning workspace replaces the readiness form
+
+- The founder judged the regulatory UI too thin. Planning moved to its own map-first workspace (`#/plan`) with an eight-stage lifecycle, screening with fixes, simulated decisions with conditions, printable documents and an integration view.
+- The flight console keeps a compact summary and gates take-off on the stored authorization. The simulator, twin and detection are unchanged.
+- Every decision, registry record and zone is a scenario value and says so. No provider, authority or partner is connected or implied.
