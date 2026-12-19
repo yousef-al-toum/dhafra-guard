@@ -30,7 +30,7 @@ import { mountWeather } from './weather.js';
 import { viewHow } from './how.js';
 import { viewAgent, startAgent, bindAgent, agentAsks } from './agent.js';
 import { viewVisionLab, mountVisionLab } from './visionlab.js';
-import { viewAgro } from './agro.js';
+// Farms (pilot) is hidden for now (founder, 19 Dec); src/ui/agro.js stays for later.
 import { driftCard, mountDrift } from './driftview.js';
 import { sensorAlerts } from '../domain/sensors.js';
 import { healthOf } from '../domain/fleet.js';
@@ -118,7 +118,7 @@ const ICON = {
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { plan: 'Mission planning', overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)', agent: 'Operations agent', vision: 'Smart Vision lab' };
+const VIEW_TITLE = { plan: 'Mission planning', overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agent: 'Operations agent', vision: 'Smart Vision lab' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 // Collapsible menu: remembered on this device.
@@ -163,7 +163,6 @@ function renderShell(s) {
     ${item('plan', 'Mission planning', (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length, true)}
     <a class="nav-item nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
     ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
-    ${item('agro', 'Farms (pilot)')}
     ${item('map', 'Map')}
     ${item('analytics', 'Analytics')}
     <div class="nav-section">Act</div>
@@ -884,7 +883,7 @@ function render() {
   if (view === 'plan' && plannerLive(id ?? null) && main.querySelector('#pw')) return; // the planner updates itself
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
+  const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
   if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' || view === 'plan' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
