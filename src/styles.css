@@ -1840,3 +1840,8 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .ib-fold > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: #3c4852; }
 .ib-fold[open] > summary { margin-bottom: 12px; }
 @media (max-width: 640px) { .ib-row { grid-template-columns: 10px 1fr; } .ib-act { grid-column: 2; } .ib-head { flex-direction: column; } }
+.ib-flow { margin: 26px 0; background: #fff; border: 1px solid var(--line, #e4e7ea); border-radius: 16px; padding: 18px 18px 6px; }
+.ib-flow-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.ib-flow-h h2 { margin: 0; font-size: 18px; }
+.ib-flow-h span { color: var(--muted, #6b7680); font-size: 13.5px; }
+.ib-flow .oc-board { border: 0; background: none; margin: 0; }

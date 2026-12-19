@@ -291,11 +291,13 @@ export function viewAgent(s) {
     ${autos.length ? html`<section class="ib-sec"><h2>Running on its own</h2><ul class="ib-list">${autos.map(autoRow)}</ul></section>` : ''}
     ${!asks.length && !autos.length ? html`<div class="ib-empty">Nothing needs you right now. New drone captures, reports and sensor readings are checked as they arrive.</div>` : ''}
     ${aside ? html`<button class="ib-link" type="button" data-agent="unaside">${aside} set aside · show again</button>` : ''}
+  </div>
+  <section class="ib-flow"><div class="ib-flow-h"><h2>Agent workflow, live</h2><span>Six agents between the sources and your decision. Counts update as they work.</span></div><div class="oc-board">${raw(cv)}</div></section>
+  <div class="ib">
     <section class="ib-sec"><h2>Done</h2>
       ${cfg.feed.length ? html`<ol class="ib-log">${cfg.feed.slice(0, 6).map((f) => { const [label] = OUTCOME[f.outcome] ?? [f.outcome]; return html`<li><time>${new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span>${f.title}</span><small>${label}${f.by && f.outcome !== 'auto' ? `, ${f.by}` : ''}</small></li>`; })}</ol><a class="ib-link" href="#/activity">Full audit log</a>` : html`<p class="ib-muted">What the agents run, or what you approve, shows here and in the audit log.</p>`}
     </section>
     <details class="ib-fold"><summary>Autonomy settings</summary>${panelBody('hub', plan, {})}<p class="ib-muted">Some steps always wait for a person: confirming detections, high-priority dispatch, flights over sensitive habitat, closing a case, permit flights.</p></details>
-    <details class="ib-fold"><summary>How the agents work</summary><section class="oc-board">${raw(cv)}</section></details>
   </div>`;
 }
 
