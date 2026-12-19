@@ -22,7 +22,7 @@ const CLIPS = [
 const THERMAL = [
   { id: 'hituav-test-1', label: 'Night, people on a sports field' },
   { id: 'hituav-test-7', label: 'Night, group of people' },
-  { id: 'hituav-test-3', label: 'Night, parked cars' },
+  { id: 'hituav-test-3', label: 'Night, footpath and car park edge' },
   { id: 'hituav-test-2', label: 'Day, road with cars' },
   { id: 'hituav-test-4', label: 'Day, bicycles and people' },
   { id: 'hituav-test-5', label: 'Night, bicycle racks' },
