@@ -14,10 +14,11 @@ const getJson = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.jso
 
 const STEPS = [
   { n: 1, t: 'Watch the agents run the loop', d: 'Six rule-based agents propose the next step. Low-risk steps run after a stoppable countdown; the rest wait for you.', href: 'index.html?as=controller#/agent', cta: 'Open the operations agent' },
-  { n: 2, t: 'Run our litter detector', d: 'Our own trained model, running in your browser. Try a drone clip, your camera, or any photo. Press Log as observation.', href: 'index.html?as=controller#/vision', cta: 'Open Smart Vision lab' },
+  { n: 2, t: 'Run our three AI models', d: 'Litter detector, natural-object filter (shells and rocks set aside) and thermal detector, all trained by us and running in your browser. Switch Visible and Thermal. Press Log as observation.', href: 'index.html?as=controller#/vision', cta: 'Open Smart Vision lab' },
   { n: 3, t: 'Review what it found', d: 'Accept, relabel or reject each box. A case opens with an explained priority and a suggested crew.', href: 'index.html?as=reviewer#/observations', cta: 'Open detections' },
   { n: 4, t: 'Be the crew, on your phone', d: 'Accept the task, arrive on site, add the after photo. Watch the desktop update.', href: 'field.html?as=crew', cta: 'Open the field app', qr: true },
-  { n: 5, t: 'See it on the wall', d: 'The control-room view of the same live system.', href: 'wall.html', cta: 'Open the operations wall' },
+  { n: 5, t: 'Fly the thermal drone', d: 'A simulated Mavic 3T patrol: readiness checks, simulated clearance, take-off, thermal AI on screen. Press Patrol demo for one click.', href: 'index.html?as=controller#/fleet/UAV-06/control', cta: 'Open the flight console' },
+  { n: 6, t: 'See it on the wall', d: 'The control-room view of the same live system.', href: 'wall.html', cta: 'Open the operations wall' },
 ];
 
 const REAL = [
