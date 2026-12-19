@@ -9,6 +9,14 @@ const TILE = 256;
 const MIN_Z = 9;
 const MAX_Z = 17;
 const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+// Real satellite land-surface temperature from NASA GIBS (live tiles, about 1 km, max native zoom 7).
+// Shown stretched at closer zooms: each coloured block is one satellite pixel, not drone detail.
+export const LST_LAYERS = {
+  viirs: { id: 'VIIRS_NOAA20_Land_Surface_Temp_Day', label: 'Daily, VIIRS NOAA-20 (750 m)', daysBack: 1 },
+  modis8: { id: 'MODIS_Aqua_L3_Land_Surface_Temp_8Day_Day', label: '8-day, MODIS Aqua (1 km)', date: '2026-12-01', legend: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Land_Surface_Temp_H.png' },
+};
+export const lstDate = (k) => LST_LAYERS[k]?.date ?? new Date(Date.now() - (LST_LAYERS[k]?.daysBack ?? 1) * 86400e3).toISOString().slice(0, 10);
+const LST_URL = (k, z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${LST_LAYERS[k].id}/default/${lstDate(k)}/GoogleMapsCompatible_Level7/${z}/${y}/${x}.png`;
 
 function project([lon, lat], z) {
   const scale = TILE * 2 ** z;
@@ -41,7 +49,7 @@ export const PIN_ICONS = {
   dot: '<circle cx="12" cy="12" r="4" fill="#fff"/>',
 };
 
-export function createMap(container, { center, zoom = 14, markers = [], onSelect = () => {}, selectedId = null, overlays = null }) {
+export function createMap(container, { center, zoom = 14, markers = [], onSelect = () => {}, selectedId = null, overlays = null, lst = null }) {
   let view = { center, zoom };
   let extra = overlays ?? { lines: [], circles: [] };
   let items = markers;
@@ -52,6 +60,7 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
   container.classList.add('dgmap');
   container.innerHTML = `
     <div class="dgmap-tiles" aria-hidden="true"></div>
+    <div class="dgmap-lst" aria-hidden="true"></div>
     <svg class="dgmap-svg" aria-hidden="true"></svg>
     <div class="dgmap-markers"></div>
     <div class="dgmap-controls">
@@ -88,6 +97,18 @@ export function createMap(container, { center, zoom = 14, markers = [], onSelect
       }
     }
     tilesEl.innerHTML = tiles;
+    const lstEl = container.querySelector('.dgmap-lst');
+    if (lst && LST_LAYERS[lst]) {
+      const lz = Math.min(z, 7), k = 2 ** (z - lz), T = TILE * k, nl = 2 ** lz;
+      let out = '';
+      for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + w) / T); tx++) {
+        for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + h) / T); ty++) {
+          if (ty < 0 || ty >= nl) continue;
+          out += `<img alt="" draggable="false" src="${LST_URL(lst, lz, ((tx % nl) + nl) % nl, ty)}" style="left:${Math.round(tx * T - x0)}px;top:${Math.round(ty * T - y0)}px;width:${T}px;height:${T}px">`;
+        }
+      }
+      lstEl.innerHTML = out;
+    } else lstEl.innerHTML = '';
     for (const img of tilesEl.querySelectorAll('img')) {
       img.addEventListener('load', () => { tileLoads++; updateStatus(); }, { once: true });
       img.addEventListener('error', () => { tileErrors++; img.remove(); updateStatus(); }, { once: true });

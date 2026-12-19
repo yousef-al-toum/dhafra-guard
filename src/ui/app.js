@@ -9,7 +9,7 @@ import { intelButton, mountIntel, mountInline } from './intel.js';
 import { MISSIONS } from './camsource.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc, pageHead } from './dom.js';
-import { createMap, PIN_ICONS } from './map.js';
+import { createMap, PIN_ICONS, LST_LAYERS, lstDate } from './map.js';
 import {
   modeChip, statusChip, bandChip, evidenceViewer, actionButton, toast, formDialog, reportResult,
   assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, MODE_LABEL, provChip, labelFields, resolveLabel, locationPanel, bindCopy, bindMediaFallback, bindLightbox, placeLine, dueChip, seenIds, markSeen,
@@ -51,7 +51,7 @@ const ui = {
   activityFilter: 'all',
   feed: null,
   caseZone: '', caseBand: '', caseCrew: '',
-  layers: { cases: true, obs: true, crews: true, habitats: true },
+  layers: { cases: true, obs: true, crews: true, habitats: true }, lst: '',
 };
 let mapInstance = null;
 
@@ -462,6 +462,8 @@ function onMapSelect(id) {
 function viewMap(s) {
   return html`<div class="page-head"><div><h1>Map</h1><div class="sub">Real geography around Al Mirfa. Scenario locations are approximate; dashed circles show location uncertainty.</div></div>
     <div class="actions layer-toggles">${[['cases', 'Cases'], ['obs', 'Detections'], ['crews', 'Crews'], ['habitats', 'Habitats']].map(([k, l]) => html`<label class="small"><input type="checkbox" data-layer="${k}" ${raw(ui.layers[k] ? 'checked' : '')}> ${l}</label>`)}<label class="small"><input type="checkbox" id="showClosed" ${raw(ui.showClosed ? 'checked' : '')}> Closed cases</label></div></div>
+    <div class="lst-bar"><label class="small">Surface temperature (satellite) <select data-lst>${[['', 'Off'], ...Object.entries(LST_LAYERS).map(([k, v]) => [k, v.label])].map(([k, l]) => html`<option value="${k}" ${raw(ui.lst === k ? 'selected' : '')}>${l}</option>`)}</select></label>
+      ${ui.lst ? html`<span class="small muted">${LST_LAYERS[ui.lst].label}, ${lstDate(ui.lst)}. Real satellite land-surface temperature, about 1 km per pixel: regional context, not drone thermal detail. Gaps are cloud or no data. Imagery: NASA GIBS, NASA EOSDIS; data: NASA LP DAAC / LANCE.</span>${LST_LAYERS[ui.lst].legend ? html`<img class="lst-legend" src="${LST_LAYERS[ui.lst].legend}" alt="Colour scale for MODIS land-surface temperature">` : html`<span class="small muted">Colours: cooler blue to hotter red.</span>`}` : ''}</div>
     <div class="card"><div id="bigMap" style="height:calc(100vh - 200px);min-height:420px;border-radius:10px 10px 0 0"></div>
     <div class="map-legend">${raw([['oil', 'Oil sheen (needs sampling)', 'lg-oil'], ['litter', 'Litter', 'lg-obs'], ['net', 'Fishing net', 'lg-obs'], ['drum', 'Drum or container', 'lg-obs'], ['case', 'Case: red high, amber medium, green low', 'lg-case'], ['truck', 'Crew base', 'lg-crew']].map(([k, t, c]) => `<span><b class="lg-ic ${c}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICONS[k]}</svg></b>${t}</span>`).join(''))}<span><i class="lg-hab wet"></i>Mangrove wetland</span><span><i class="lg-hab res"></i>Protected area (drone permit)</span>
     <span class="muted">Basemap: OpenStreetMap contributors, live tiles. Coastline checked against OSM (retrieved Dec 2026). Pins: scenario positions.</span></div></div>`;
@@ -900,7 +902,8 @@ function render() {
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect,
-      overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null });
+      overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null, lst: mapEl.id === 'bigMap' ? ui.lst : null });
+    if (mapEl.id === 'bigMap' && ui.lst) mapInstance.setView(MIRFA_CENTER, 11);
   }
   if (view === 'aerial') startTracks();
   gateActions(s);
@@ -1278,6 +1281,7 @@ function bind() {
     } else if (e.target.id === 'atype') { ui.activityFilter = e.target.value; render(); }
     else if (e.target.id === 'showClosed') { ui.showClosed = e.target.checked; render(); }
     else if (e.target.dataset.layer) { ui.layers[e.target.dataset.layer] = e.target.checked; render(); }
+    else if (e.target.matches('[data-lst]')) { ui.lst = e.target.value; render(); }
     else if (e.target.dataset.casefield) { ui[e.target.dataset.casefield] = e.target.value; render(); }
   });
   window.addEventListener('hashchange', () => { ui.focusDet = null; ui.drawing = false; render(); $('#main').scrollTop = 0; });

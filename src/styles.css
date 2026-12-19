@@ -1756,3 +1756,8 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .fc-thermal .fc-feed .fc-pip { cursor: crosshair; }
 .fc-therm-ctl { display: grid; gap: 8px; margin: 2px 0 8px; }
 .fc-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.dgmap-lst { position: absolute; inset: 0; pointer-events: none; opacity: .62; mix-blend-mode: multiply; }
+.dgmap-lst img { position: absolute; image-rendering: pixelated; }
+.lst-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -4px 0 10px; }
+.lst-bar select { margin-left: 6px; }
+.lst-legend { height: 34px; max-width: 360px; background: #fff; border-radius: 4px; }
