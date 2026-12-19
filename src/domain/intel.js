@@ -23,6 +23,7 @@ export const ENGINE = Object.freeze({
 
 /** Field provenance states shown on every drafted value. */
 export const STATUS = Object.freeze({
+  request: { label: 'From you', tone: 'ok' },
   record: { label: 'From app records', tone: 'ok' },
   simulated: { label: 'Simulated', tone: 'info' },
   confirm: { label: 'Needs confirmation', tone: 'warn' },
@@ -202,7 +203,7 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
   // Place.
   const placeRef = overrides.place ?? req.place?.value ?? null;
   const place = placeOf(s, placeRef);
-  if (place) fields.push(field('place', 'Location', place.name, req.place?.broad && !overrides.place ? 'confirm' : 'record', req.place?.broad && !overrides.place ? `"${req.place.said}" matched to the main survey zone. Confirm the area.` : `Zone record matched to "${overrides.place ? 'your choice' : req.place.said}".`));
+  if (place) fields.push(field('place', 'Location', place.name, req.place?.broad && !overrides.place ? 'confirm' : 'request', req.place?.broad && !overrides.place ? `"${req.place.said}" matched to the main survey zone. Confirm the area.` : `Zone record matched to "${overrides.place ? 'your choice' : req.place.said}".`));
   else fields.push(field('place', 'Location', null, 'missing', 'The request names no known zone or protected area.'));
 
   // Time: the request's words, otherwise a stated default that needs confirmation.
@@ -213,10 +214,10 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
   const startHm = hm ?? (want === 'thermal' ? '06:55' : '07:30');
   let startUtc = gstToUtc(day.y, day.m, day.d, startHm);
   if (Date.parse(startUtc) < Date.parse(now) - 60000 && !dayV) { const d = new Date(Date.UTC(day.y, day.m, day.d + 1)); startUtc = gstToUtc(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), startHm); }
-  fields.push(field('date', 'Date', gstDate(startUtc), dayV ? 'record' : 'confirm', dayV ? (overrides.day ? 'Set by you.' : `From the request: "${req.day.said}".`) : 'The request gave no day. Proposed the next possible one.'));
-  fields.push(field('start', 'Start', `${gstTime(startUtc)} GST`, hm && !req.time?.word ? 'record' : 'confirm', hm ? (req.time?.word ? `"${req.time.said}" read as ${startHm} GST, after sunrise ${WEATHER.sunrise} (scenario). Confirm.` : `From the request: "${req.time?.said ?? startHm}".`) : `No time given. ${want === 'thermal' ? 'Thermal work is best soon after sunrise' : 'Morning, before the heat'}: ${startHm} GST. Confirm.`));
+  fields.push(field('date', 'Date', gstDate(startUtc), dayV ? 'request' : 'confirm', dayV ? (overrides.day ? 'Set by you.' : `From the request: "${req.day.said}".`) : 'The request gave no day. Proposed the next possible one.'));
+  fields.push(field('start', 'Start', `${gstTime(startUtc)} GST`, (hm && !req.time?.word) || overrides.time ? 'request' : 'confirm', overrides.time ? 'Set by you.' : hm ? (req.time?.word ? `"${req.time.said}" read as ${startHm} GST, after sunrise ${WEATHER.sunrise} (scenario). Confirm.` : `From the request: "${req.time?.said ?? startHm}".`) : `No time given. ${want === 'thermal' ? 'Thermal work is best soon after sunrise' : 'Morning, before the heat'}: ${startHm} GST. Confirm.`));
   const durationMin = overrides.durationMin ?? req.durationMin?.value ?? 40;
-  fields.push(field('duration', 'Duration', `${durationMin} min`, req.durationMin || overrides.durationMin ? 'record' : 'confirm', req.durationMin ? `From the request: "${req.durationMin.said}".` : 'Default survey window of 40 min. Confirm.'));
+  fields.push(field('duration', 'Duration', `${durationMin} min`, req.durationMin || overrides.durationMin ? 'request' : 'confirm', overrides.durationMin ? 'Set by you.' : req.durationMin ? `From the request: "${req.durationMin.said}".` : 'Default survey window of 40 min. Confirm.'));
 
   // Aircraft.
   steps.push({ label: 'Checking aircraft availability', done: true });
@@ -224,8 +225,8 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
   const asked = overrides.uav ?? req.uav?.value ?? null;
   const pick = asked ? ranked.find((r) => r.id === asked) : ranked.find((r) => r.ok) ?? null;
   const sensorNote = want === 'thermal' ? 'The job needs a thermal camera' : want === 'mapping' ? 'The job needs a mapping camera' : 'Routine RGB patrol';
-  if (pick) fields.push(field('aircraft', 'Aircraft', `${pick.id} · ${pick.model}`, pick.ok ? 'record' : 'confirm', `${sensorNote}. ${pick.reasons[0]}${pick.ok ? '' : ` Not ready: ${pick.blockers.join(' ')}`}`, { options: ranked.map((r) => ({ id: r.id, label: `${r.id} · ${r.short}`, ok: r.ok })) }));
-  else fields.push(field('aircraft', 'Aircraft', null, 'missing', `${sensorNote}, and no ready aircraft has it. ${ranked.filter((r) => r.fit !== 'no').map((r) => `${r.id}: ${r.blockers.join(' ')}`).join(' ') || 'None in the fleet.'}`, { options: ranked.map((r) => ({ id: r.id, label: `${r.id} · ${r.short}`, ok: r.ok })) }));
+  if (pick) fields.push(field('aircraft', 'Aircraft', `${pick.id} · ${pick.model}`, pick.ok ? 'record' : 'confirm', `${sensorNote}. ${pick.reasons[0]}${pick.ok ? '' : ` Not ready: ${pick.blockers.join(' ')}`}`, { options: ranked.map((r) => ({ id: r.id, label: `${r.id} · ${r.short}`, ok: r.ok, why: r.fit === 'no' ? ({ thermal: 'no thermal camera', mapping: 'no mapping camera' }[want] ?? 'wrong sensor') : r.blockers[0]?.replace(/[.:].*$/, '').toLowerCase() })) }));
+  else fields.push(field('aircraft', 'Aircraft', null, 'missing', `${sensorNote}, and no ready aircraft has it. ${ranked.filter((r) => r.fit !== 'no').map((r) => `${r.id}: ${r.blockers.join(' ')}`).join(' ') || 'None in the fleet.'}`, { options: ranked.map((r) => ({ id: r.id, label: `${r.id} · ${r.short}`, ok: r.ok, why: r.fit === 'no' ? ({ thermal: 'no thermal camera', mapping: 'no mapping camera' }[want] ?? 'wrong sensor') : r.blockers[0]?.replace(/[.:].*$/, '').toLowerCase() })) }));
 
   // Pilot: first licensed pilot with a licence valid past the window.
   steps.push({ label: 'Checking operator and pilot records', done: true });
@@ -239,7 +240,7 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
 
   // Altitude.
   const altM = overrides.altM ?? req.altM?.value ?? 60;
-  fields.push(field('altitude', 'Altitude', `0 to ${altM} m AGL`, req.altM || overrides.altM ? 'record' : 'confirm', req.altM ? `From the request: "${req.altM.said}".` : `Proposed 60 m: under the ${LIMITS.ceilingM} m scenario ceiling and at the 60 m roost buffer minimum. Confirm.`));
+  fields.push(field('altitude', 'Altitude', `0 to ${altM} m AGL`, req.altM || overrides.altM ? 'request' : 'confirm', overrides.altM ? 'Set by you.' : req.altM ? `From the request: "${req.altM.said}".` : `Proposed 60 m: under the ${LIMITS.ceilingM} m scenario ceiling and at the 60 m roost buffer minimum. Confirm.`));
 
   // Route.
   let path = null, launch = null, routeNote = '';
@@ -251,7 +252,7 @@ export function draftMission(s, text, { now = new Date().toISOString(), override
 
   // Purpose and sensor.
   const purpose = req.task?.value === 'wildlife' ? 'Wildlife survey (thermal)' : req.task?.value === 'sheen' ? 'Marine Watch: possible sheen' : req.task?.value === 'recheck' ? 'Clean-up verification re-check' : req.task?.value === 'mapping' ? 'Mapping survey' : 'Environmental survey: coastal litter';
-  fields.push(field('purpose', 'Purpose', purpose, req.task ? 'record' : 'confirm', req.task ? `From the request: "${req.task.said}".` : 'No task named; assumed a litter survey. Confirm.'));
+  fields.push(field('purpose', 'Purpose', purpose, req.task ? 'request' : 'confirm', req.task ? `From the request: "${req.task.said}".` : 'No task named; assumed a litter survey. Confirm.'));
   if (req.task?.value === 'sheen') fields.push(field('sensorNote', 'Sensor note', 'RGB first, sample before any oil claim', 'record', 'Thin sheens can look like water in thermal. Imagery flags; only sampling confirms.'));
 
   // Weather snapshot.

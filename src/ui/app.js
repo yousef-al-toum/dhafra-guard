@@ -5,6 +5,7 @@ import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSy
 import { viewFlight, mountFlight, flightLive } from './flight.js';
 import { viewPlanner, mountPlanner, plannerLive } from './planner.js';
 import { mountTour } from './tour.js';
+import { intelButton, mountIntel, mountInline } from './intel.js';
 import { MISSIONS } from './camsource.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc, pageHead } from './dom.js';
@@ -194,6 +195,7 @@ function renderShell(s) {
       <div class="search-results" id="qres" role="listbox"></div></div>
     <div class="spacer"></div>
     <span class="sync-pill" id="syncPill" role="status"></span>
+    ${raw(intelButton(s))}
     ${bellButton(s, user)}
     <span class="clock" id="clock" aria-label="Local time, Gulf Standard Time"></span>
     ${identityControls(s, user)}`);
@@ -589,7 +591,7 @@ function viewObservations(s, id) {
         </dl><div class="why">${source?.note}</div></div></div>
       </div>
       <div class="stack side">
-        <div class="card assist"><div class="card-h"><h3>Assistant</h3><span class="meta">Rule-based, explains itself</span></div><div class="card-b">${insightsFor(s, obs).map((n) => html`<div class="ins ${n.tone}"><b>${n.title}</b><span>${n.why}</span>${n.action ? (n.action.act === 'go' ? html`<a class="btn sm" href="${n.action.href}">${n.action.label}</a>` : n.action.act === 'link' ? html`<button class="btn sm" data-action="link-dup" data-id="${obs.id}" data-case="${n.action.caseId}">${n.action.label}</button>` : html`<button class="btn sm" data-action="${n.action.act}" data-id="${obs.id}">${n.action.label}</button>`) : ''}</div>`)}</div></div>
+        <div class="card assist"><div class="card-h"><h3>Dhafra Intelligence</h3><span class="meta">Rules on this device, each one explained</span></div><div class="card-b">${insightsFor(s, obs).map((n) => html`<div class="ins ${n.tone}"><b>${n.title}</b><span>${n.why}</span>${n.action ? (n.action.act === 'go' ? html`<a class="btn sm" href="${n.action.href}">${n.action.label}</a>` : n.action.act === 'link' ? html`<button class="btn sm" data-action="link-dup" data-id="${obs.id}" data-case="${n.action.caseId}">${n.action.label}</button>` : html`<button class="btn sm" data-action="${n.action.act}" data-id="${obs.id}">${n.action.label}</button>`) : ''}</div>`)}</div></div>
         <div class="card"><div class="card-h"><h3>Annotations</h3><span class="meta">${accepted} accepted · ${unreviewed} to review</span></div><div class="card-b tight">${annotations}</div></div>
         <div class="card"><div class="card-h"><h3>Decision</h3></div><div class="card-b" style="display:grid;gap:10px">
           ${kase ? html`<div class="note">Part of <a href="#/cases/${kase.id}">${kase.ref}</a> (${CASE_STATUS_LABEL[kase.status]}).</div>` : ''}
@@ -888,6 +890,7 @@ function render() {
   const { view, id, sub } = route();
   const main = $('#main');
   mountTour();
+  mountIntel();
   if (view === 'fleet' && sub === 'control' && flightLive(id, currentUser(s)?.id)) return; // keep the running flight; the console updates itself
   if (view === 'plan' && plannerLive(id ?? null) && main.querySelector('#pw')) return; // the planner updates itself
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
@@ -912,6 +915,7 @@ function render() {
   if (dEl) driftInstance = mountDrift(dEl);
   const locEl = $('#locMap');
   if (locEl) locMapInstance = mountLocationMap(locEl);
+  mountInline(view);
   document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;
 }
 
