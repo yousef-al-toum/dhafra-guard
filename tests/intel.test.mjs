@@ -26,7 +26,7 @@ test('reads a plain request into task, place, day and time, saying which words m
 test('litter request becomes a populated draft with a source and status on every field', () => {
   const s = fresh();
   const d = draftMission(s, 'Prepare a coastal litter survey at Al Mirfa tomorrow morning.', { now: NOW });
-  for (const x of d.fields) { assert.ok(x.source, `${x.key} has a source`); assert.ok(['record', 'simulated', 'confirm', 'missing'].includes(x.status)); }
+  for (const x of d.fields) { assert.ok(x.source, `${x.key} has a source`); assert.ok(['request', 'record', 'simulated', 'confirm', 'missing'].includes(x.status)); }
   assert.equal(f(d, 'place').status, 'confirm'); // "Al Mirfa" is broad
   assert.equal(f(d, 'date').value, '20 Dec 2026');
   assert.equal(f(d, 'start').value, '07:30 GST');
