@@ -176,7 +176,7 @@ function fleetPlan(f) {
   const hours = rows.reduce((x, r) => x + (r.n * 3 * r.t.sortieMin) / 60, 0);
   return html`<section class="fl-card"><div class="fl-card-h">${icon('route', 16)}<b>Fleet plan</b><span>3 batteries per aircraft, conservative sorties</span></div>
     <table class="grid fl-fleetplan"><thead><tr><th>Type</th><th>Role</th><th>In this fleet</th><th>Sortie</th><th>Hours before recharge</th><th>Connection</th><th>Planning cost each</th></tr></thead>
-    <tbody>${rows.map(({ t, n }) => html`<tr><td><b>${t.short}</b></td><td>${t.role}</td><td>${n}</td><td>${t.sortieMin} min</td><td>${((n * 3 * t.sortieMin) / 60).toFixed(2)} h</td><td>${LINKS[t.link].label}</td><td>${t.costAed ? `AED ${t.costAed.toLocaleString('en-US')}` : 'On request'}</td></tr>`)}</tbody>
+    <tbody>${rows.map(({ t, n }) => html`<tr><td><b>${t.short}</b>${t.tag ? html` <em class="fl-tag t-${t.tag.toLowerCase()}">${t.tag}</em>` : ''}</td><td>${t.role}</td><td>${n}</td><td>${t.sortieMin} min</td><td>${((n * 3 * t.sortieMin) / 60).toFixed(2)} h</td><td>${LINKS[t.link].label}</td><td>${t.costAed ? `AED ${t.costAed.toLocaleString('en-US')}` : 'On request'}</td></tr>`)}</tbody>
     <tfoot><tr><td colspan="4"><b>Total</b></td><td><b>${hours.toFixed(2)} h</b></td><td colspan="2">Not continuous coverage: aircraft land to swap and charge.</td></tr></tfoot></table>
   </section>`;
 }
@@ -213,7 +213,7 @@ export function viewFleet(s, user, selId) {
     <div class="fl-car">
       <button class="fl-car-btn" data-fl-scroll="-1" aria-label="Scroll left">‹</button>
       <div class="fl-track" role="tablist" aria-label="Aircraft">${rows.map((r) => html`<a role="tab" href="#/fleet/${r.a.id}" aria-selected="${r === sel}" class="fl-item ${r === sel ? 'on' : ''}">
-        <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span></div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Check due' : 'Grounded')}</div>
+        <div class="top"><div><b>${r.a.id}</b><span>${r.a.model}</span>${AIRCRAFT_TYPES[r.a.type]?.tag ? html`<em class="fl-tag t-${AIRCRAFT_TYPES[r.a.type].tag.toLowerCase()}">${AIRCRAFT_TYPES[r.a.type].tag}</em>` : ''}</div>${pill(TONE[r.h.state], r.h.state === 'ok' ? 'Healthy' : r.h.state === 'caution' ? 'Check due' : 'Grounded')}</div>
         <div class="pic" data-thumb="${kindOf(r.a)}"><span class="bat ${batTone(r.best)}" title="Battery health of the best pack (capacity left), not charge">${icon('battery', 13)} ${r.best}% health</span></div>
         <div class="foot"><span>${r.a.role}</span><span class="st ${STATUS_TONE[r.st] ?? 'ok'}"><i></i>${STATUS_LABEL[r.st] ?? r.st}</span></div></a>`)}</div>
       <button class="fl-car-btn" data-fl-scroll="1" aria-label="Scroll right">›</button>

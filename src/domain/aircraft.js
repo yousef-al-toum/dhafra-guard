@@ -10,7 +10,7 @@ export const OPERATING_MAX_C = 40; // manufacturer operating ceiling; it matters
 
 export const AIRCRAFT_TYPES = {
   mavic3e: {
-    name: 'DJI Mavic 3E', short: 'Mavic 3E', role: 'Precision survey and mapping', klass: 'Enterprise',
+    name: 'DJI Mavic 3E', short: 'Mavic 3E', tag: 'Survey', role: 'Precision survey and mapping', klass: 'Enterprise',
     weightG: 915, maxFlightMin: 45, sortieMin: 35, maxWindMs: 12, rgbMp: 20, thermal: null, multispectral: null,
     rtk: 'optional module', costAed: 11800,
     link: 'cloud', control: 'DJI RC Pro Enterprise with DJI Pilot 2, connected to our server through DJI Cloud API',
@@ -19,7 +19,7 @@ export const AIRCRAFT_TYPES = {
     source: 'https://enterprise.dji.com/mavic-3-enterprise/specs',
   },
   mavic3t: {
-    name: 'DJI Mavic 3T', short: 'Mavic 3T', role: 'Thermal screening', klass: 'Enterprise',
+    name: 'DJI Mavic 3T', short: 'Mavic 3T', tag: 'Thermal', role: 'Thermal screening', klass: 'Enterprise',
     weightG: 920, maxFlightMin: 45, sortieMin: 35, maxWindMs: 12, rgbMp: 48, thermal: '640 x 512', multispectral: null,
     rtk: 'optional module', costAed: null,
     link: 'cloud', control: 'DJI RC Pro Enterprise with DJI Pilot 2, connected to our server through DJI Cloud API',
@@ -37,7 +37,7 @@ export const AIRCRAFT_TYPES = {
     source: 'https://enterprise.dji.com/mavic-3-m/specs',
   },
   mini3: {
-    name: 'DJI Mini 3', short: 'Mini 3', role: 'Routine RGB patrol', klass: 'Consumer',
+    name: 'DJI Mini 3', short: 'Mini 3', tag: 'Scout', role: 'Routine RGB patrol', klass: 'Consumer',
     weightG: 248, maxFlightMin: 38, sortieMin: 28, maxWindMs: 10.7, rgbMp: 48, thermal: null, multispectral: null,
     rtk: null, costAed: 1600,
     link: 'msdk', control: 'DJI RC-N1 with an Android phone running our app on DJI Mobile SDK V5 (no DJI cloud API for this model)',

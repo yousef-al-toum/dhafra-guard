@@ -117,7 +117,7 @@ export function viewFlight(s, user, uavId) {
   return html`<div class="fc" id="fc" data-uav="${a.id}" data-user="${user?.id ?? ''}" data-type="${a.type}" data-cloud="${cloud ? 1 : 0}" data-viewonly="${viewOnly ? 1 : 0}" data-battery="${best}" data-speed="${SPEED[a.type] ?? 12}" data-flight="${t.maxFlightMin}">
     <div class="fc-head">
       <a class="fc-back" href="#/fleet/${a.id}">‹ Fleet</a>
-      <div><h1>Flight console <span>${a.id} · ${t.name}</span></h1>
+      <div><h1>Flight console <span>${a.id} · ${t.name}</span>${t.tag ? html`<em class="fl-tag t-${t.tag.toLowerCase()}">${t.tag}</em>` : ''}</h1>
         <p>${link.label} · ${cloud ? 'remote control with the pilot’s approval' : 'mirrors the pilot’s phone app'}</p></div>
       <span class="fc-sim" title="Simulated flight: no commands reach a real aircraft">Simulation</span>
     </div>

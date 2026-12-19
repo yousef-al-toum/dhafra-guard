@@ -158,11 +158,13 @@ export function survey(s, nowMs = Date.now()) {
   // Fleet: keep every zone surveyed at least daily, starting where work is open, with the healthiest ready drone.
   const DAY = 24 * 3600 * 1000;
   // Only aircraft that could pass preflight screening: registered and broadcasting Remote ID.
+  const scoutFirst = (a) => ({ Scout: 0, Survey: 1, Thermal: 2 })[AIRCRAFT_TYPES[a.type]?.tag] ?? 1;
   const flyable = (id) => { const r = REGISTRY.aircraft?.[id]; return !r || (!!r.registration && r.rid === 'broadcasting'); };
   const fit = (s.fleet?.aircraft ?? [])
     .map((a) => ({ a, h: healthOf(s.fleet, a) }))
     .filter(({ a, h }) => a.status === 'READY' && h.state !== 'grounded' && h.hoursToService > 1 && h.batteryMin >= 70 && flyable(a.id))
-    .sort((x, y) => (x.h.state === 'ok' ? 0 : 1) - (y.h.state === 'ok' ? 0 : 1) || y.h.batteryMin - x.h.batteryMin);
+    // Routine surveys go to Scout aircraft first; Survey (mapping) and Thermal aircraft are kept for the work only they can do.
+    .sort((x, y) => scoutFirst(x.a) - scoutFirst(y.a) || (x.h.state === 'ok' ? 0 : 1) - (y.h.state === 'ok' ? 0 : 1) || y.h.batteryMin - x.h.batteryMin);
   const planned = new Set((s.missions ?? []).filter((m) => m.status === 'APPROVED').map((m) => `${m.target.kind}:${m.target.id}`));
   const last = (zid) => Math.max(0, ...(s.missions ?? []).filter((m) => m.target.kind === 'zone' && m.target.id === zid && m.completedAt).map((m) => Date.parse(m.completedAt)));
   const busy = (zid) => s.cases.filter((k) => k.zoneId === zid && ACTIVE.includes(k.status)).length + s.observations.filter((o) => o.zoneId === zid && o.status === 'NEW').length;
@@ -172,11 +174,12 @@ export function survey(s, nowMs = Date.now()) {
     .sort((x, y) => overdue(y.id) - overdue(x.id) || busy(y.id) - busy(x.id) || last(x.id) - last(y.id));
   stale.slice(0, fit.length ? 2 : 0).forEach((z, i) => {
     const { a, h } = fit[i % fit.length];
+    const why = AIRCRAFT_TYPES[a.type]?.tag === 'Scout' ? 'A Scout aircraft is enough for a routine RGB survey; the Mavic 3T stays free for thermal work.' : `No other Scout aircraft passes the readiness checks, so ${a.id} covers it.`;
     const ago = last(z.id) ? `${Math.round((nowMs - last(z.id)) / 3600000)} h ago` : 'never in this scenario';
     proposals.push({
       id: `plan_survey:${z.id}`, agent: 'fleet', type: 'plan_survey', ref: z.name, zoneId: z.id,
       title: `Survey ${z.name} with ${a.id}`,
-      evidence: [`Last survey here: ${ago}.${overdue(z.id) ? ' Over the 72 h coverage limit.' : ''} ${busy(z.id)} open item${busy(z.id) === 1 ? '' : 's'} in this zone.`, `${a.id} (${AIRCRAFT_TYPES[a.type]?.name ?? a.type}) is ready: battery health ${h.batteryMin}%, ${h.hoursToService} flight hours to its next service.`],
+      evidence: [`Last survey here: ${ago}.${overdue(z.id) ? ' Over the 72 h coverage limit.' : ''} ${busy(z.id)} open item${busy(z.id) === 1 ? '' : 's'} in this zone.`, `${a.id} (${AIRCRAFT_TYPES[a.type]?.name ?? a.type}, ${AIRCRAFT_TYPES[a.type]?.tag ?? 'aircraft'}) is ready: battery health ${h.batteryMin}%, ${h.hoursToService} flight hours to its next service.`, why],
       action: { type: 'PLAN_MISSION', title: `Clean Coast survey: ${z.name}`, target: `zone:${z.id}`, uav: a.id, purpose: 'Clean Coast survey' },
       options: [{ id: 'run', label: 'Plan the flight', recommended: true }],
       baseline: `No action: new litter in ${z.name} waits for a public report.`,

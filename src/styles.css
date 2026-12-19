@@ -1761,3 +1761,7 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .lst-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -4px 0 10px; }
 .lst-bar select { margin-left: 6px; }
 .lst-legend { height: 34px; max-width: 360px; background: #fff; border-radius: 4px; }
+.fl-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font: 600 10.5px/1.5 var(--font, inherit); font-style: normal; letter-spacing: .02em; vertical-align: middle; background: #E6EEF2; color: #24465A; }
+.fl-tag.t-thermal { background: #FBE6DA; color: #8A3410; }
+.fl-tag.t-survey { background: #E3ECF8; color: #1F4E8C; }
+.fl-tag.t-scout { background: #E2F1EA; color: #1E6646; }
