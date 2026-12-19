@@ -140,7 +140,7 @@ python scripts/serve.py            # then open http://localhost:8080
 
 **Tests.**
 ```bash
-node --test                                           # 128 tests
+node --test                                           # 128 JavaScript tests (plus 11 Python tests)
 python -m unittest discover -s tests -p "test_*.py"   # 11 tests
 ```
 They cover the workflow rules, role permissions, mission authorization, routing and escalation, the assistant's policy limits, the benchmark and both cost models.

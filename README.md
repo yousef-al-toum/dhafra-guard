@@ -89,7 +89,7 @@ Each case shows a proposed responsible authority with the reason (`src/domain/ro
 | | Step | Who | What happens |
 |---|---|---|---|
 | <img src="docs/readme/icons/sense.svg" width="32" alt=""> | **Detect** | Drones and their on-board AI | Survey flights cover the shore lane by lane. The AI flags litter, nets, oil sheen and wildlife live, with a confidence for each, and raises an alert. Phone reports and sensors fill the gaps. |
-| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Check** | A coastal reviewer, only when needed | Detections below 0.8 confidence wait for a person to accept, relabel or reject. Anyone on the team can also raise, correct or add to what the AI found. |
+| <img src="docs/readme/icons/review.svg" width="32" alt=""> | **Check** | A coastal reviewer, only when needed | Scenario detections below 0.8 confidence, and every detection from our trained model, wait for a person to accept, relabel or reject. Anyone on the team can also raise, correct or add to what the AI found. |
 | <img src="docs/readme/icons/decide.svg" width="32" alt=""> | **Dispatch** | Automatic | A confident detection opens a case by itself, with an explained priority, a due time from the tide window and a suggested crew by capacity, distance and shift. The controller can override. |
 | <img src="docs/readme/icons/act.svg" width="32" alt=""> | **Clean** | Field crew | The people on the ground: accept, travel, arrive inside the site geofence, clean, add the after photo and quantities, on a phone that works offline. |
 | <img src="docs/readme/icons/verify.svg" width="32" alt=""> | **Verify** | Drone re-check and AI, then a person if unclear | A drone re-flies the site from the same angle and the AI compares before and after. The case closes, or goes back to the field. |
@@ -104,7 +104,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 |---|---|---|
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. The trade-off: at 25 a day the average item waits about 8 minutes longer and the slowest 10% about 38 minutes longer | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
-| It can start with no drones | AED 3,000 to start (a tablet and beach signs); a reference pilot with 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 (Rev 2) | [Feasibility](docs/FEASIBILITY.md) |
+| It can start with no drones | AED 3,000 in equipment (a tablet and beach signs), AED 31,000 fully budgeted setup with set-up work included; a reference pilot with 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 (Rev 2) | [Feasibility](docs/FEASIBILITY.md) |
 | People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
@@ -119,14 +119,14 @@ The on-board AI. It watches every frame of a patrol and calls what it sees, live
 | Litter, nets, tar, tyres | Real-time object detection |
 | Oil sheen | Surface segmentation |
 | Wildlife, one animal or a whole herd | Wildlife classes, with a head count |
-| How sure it is | 0.8 or more opens a case by itself; below that, a person decides |
+| How sure it is | Planned on-board rule: 0.8 or more opens a case; below that, a person decides first. Every detection from our trained model goes to a person to confirm before a crew is sent |
 | Its own mistakes | Every correction becomes training data |
 
-Edge only: drone, field computer or browser. Images never leave the device.
+Detection runs on the edge: drone, field computer or browser. An image is uploaded only when someone logs it as evidence.
 
 On the drone feeds, Smart Vision draws its layer live over the video: a shaded outline that follows an oil sheen as it drifts, nets caught in mangrove roots, and a steady head count for an oryx herd or a dugong pair. Counts and outlines from an uncalibrated model always go to a person to confirm.
 
-**Our own litter detector.** We trained it for this project and it runs in your browser (ONNX Runtime Web), so images never leave the device. On drone photos from flights it never saw in training, 86% of its boxes are litter and it finds 64% of the items (AP50 0.69). On Al Dhafra wildlife footage with no litter it raises 0.34 false alarms per frame. Its scores are not yet calibrated for this coast, so a person checks every find. Results, data and limits: [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md). Training code: [`ml/`](ml/).
+**Our own litter detector.** We trained it for this project and it runs in your browser (ONNX Runtime Web), so detection needs no server; an image is uploaded only if you log it as evidence. On drone photos from flights it never saw in training, 86% of its boxes are litter and it finds 64% of the items (AP50 0.69). On Al Dhafra wildlife footage with no litter it raises 0.34 false alarms per frame. Its scores are not yet calibrated for this coast, so a person checks every find. Results, data and limits: [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md). Training code: [`ml/`](ml/).
 
 **Try it.** Open **Smart Vision lab** to run it live on drone clips or on your own photo or video. Or open any detection in the command centre and press **Run Smart Vision**.
 
@@ -305,7 +305,7 @@ Full write-up with each tester's background and rating: [`docs/TEST_REPORT.md`](
 ## Run it in one minute
 Needs Python 3 and a current browser. No install, no build step.
 
-The live demo runs the same app on a PHP host, with [`deploy/php/`](deploy/php/) providing the shared state so phones and laptops work on one copy.
+The live demo runs the same app on a PHP host, with [`deploy/php/`](deploy/php/) providing the shared state so phones and laptops work on one copy. That PHP shared state is a demo convenience with demo roles, not hardened security; `scripts/serve.py` is the reference server and the path for a real deployment, which would add proper sign-in.
 
 ```bash
 python scripts/serve.py            # then open http://localhost:8080
@@ -371,7 +371,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 128 tests: workflow rules, permissions, thermal, model claims, mission authorization, routing, escalation, the assistant, cost model
+node --test                                          # 128 JavaScript tests (plus 11 Python tests): workflow rules, permissions, thermal, model claims, mission authorization, routing, escalation, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
