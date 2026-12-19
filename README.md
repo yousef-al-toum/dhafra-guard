@@ -18,7 +18,7 @@
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
-<p align="center"><b><a href="https://abood.media/tatweer/demo/judges.html">For judges: the three-minute path</a></b> · <b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
+<p align="center"><b><a href="JUDGES.md">JUDGES.md: all the proof in one file</a></b> · <b><a href="https://abood.media/tatweer/demo/judges.html">For judges: the three-minute path</a></b> · <b><a href="https://abood.media/tatweer/demo/">Open the live demo</a></b> · no install, pick a demo role · open <a href="https://abood.media/tatweer/demo/field.html">the field app</a> on a phone and watch its reports reach the desktop live</p>
 
 <p align="center"><img src="docs/readme/devices.jpg" alt="Dhafra Guard on three screens: the operations wall, the command centre on a tablet and the field app on a phone" width="900"></p>
 <p align="center"><sub>One live system on every screen: the operations wall for the control room, the command centre for reviewers and controllers, the field app for crews and the public. Screens show the demo scenario.</sub></p>

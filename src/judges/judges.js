@@ -98,7 +98,7 @@ async function render() {
       <div><span>Our answer</span><p>Established hardware, original intelligence, coordinated action: commercial drones and phones find it, our AI flags it, the right authority and crew respond, evidence proves it.</p></div>
     </div>
     <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
-    <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser.</span>
+    <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser. All the proof in one file: <a href="${doc('JUDGES.md')}" target="_blank" rel="noopener">JUDGES.md</a>.</span>
   </header>
 
   <section class="jg-sec"><h2>Try it in three minutes</h2><p class="jg-lede">Then check each official criterion below; every claim links to the screen or file that backs it.</p><ol class="jg-steps">${STEPS.map(stepHtml).join('')}</ol></section>
