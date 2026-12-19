@@ -83,6 +83,19 @@ Run by the team in a desktop browser (1280 x 706) and a phone-sized one (375 x 8
 
 Fixed during the runs: the collected quantity printed as raw data; the cards for the open record now come first; drafts left open no longer stay "waiting" forever; the icon rail on narrow screens no longer shows the new group labels.
 
+## Handoff, routing and escalation: scripted runs (19 Dec)
+
+Same setup as above; scripted checks by the team, not tester sessions.
+
+| Scenario | Result |
+|---|---|
+| Manual handoff on an approved mission | Pass. "Prepare and copy" marked step 1 done; a reference typed in step 3 was stored with "Not verified by Dhafra Guard"; the status stayed "Approved with conditions" |
+| Proposed responsible authority on DG-0006 (lost net, public beach) | Pass. Municipality as lead, waste collection and EAD as also involved, with the reason and the no-agreement note |
+| A crew reports a problem from the phone (375 x 812) | Pass. Crew A lead chose "Cannot reach the site" with a note; the task showed "Waiting for the supervisor" |
+| The supervisor answers | Pass. The case showed "Crew needs a decision", the assistant raised it on the case page, and the answer cleared the card and went back to the crew |
+
+Fixed during the runs: the handoff steps were cramped in the side panel and now stack; a lone "Add a note" button now spans the row; the raw task id was removed from the field task card.
+
 ## How to repeat the checks
 - `node --test tests/` for the rules.
 - Open two screens side by side and follow `docs/TEST_KIT.md`, persona by persona.

@@ -6,15 +6,15 @@
 </p>
 
 <p align="center">
-  <b>Drones scan the coast. AI spots it live. The right team responds.</b><br>
-  A drone-first environmental guard for the Al Dhafra coast: litter and lost nets, oil sheen and water quality, wildlife and habitats.<br>
+  <b>From aerial detection to verified ground intervention.</b><br>
+  One environmental operations platform for the Al Dhafra coast, built on commercially available drones and designed around the authorities and teams already responsible for it.<br>
   Tatweer Hackathon 2026 · Track 1: Environment · Team The Wolves
 </p>
 
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-71%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-120%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -26,7 +26,7 @@
 ## What it guards
 | <img src="docs/readme/icons/sense.svg" width="28" alt=""><br>**Clean coast** | <img src="docs/readme/icons/verify.svg" width="28" alt=""><br>**Marine Watch** | <img src="docs/readme/icons/review.svg" width="28" alt=""><br>**Wildlife** | <img src="docs/readme/icons/learn.svg" width="28" alt=""><br>**Coast sensing** |
 |---|---|---|---|
-| Litter, lost nets, tar and dumping, found from the air. A crew cleans it and a drone proves it. | Oil sheen and water pollution. A drift forecast shows where a slick lands; a sampling team goes, not a clean-up crew. | Dugongs, turtles, oryx herds and seabirds, counted on patrol. Locations stay private. | Water quality, tide, weather and smart-bin sensors feed every decision. A farms pilot plans palm irrigation. |
+| Litter, lost nets, tar and dumping, found from the air. A crew cleans it and a drone proves it. | Oil sheen and water pollution. A drift forecast shows where a slick lands; a sampling team goes, not a clean-up crew. | Dugongs, turtles, oryx herds and seabirds, counted on patrol. Locations stay private. | Water quality, tide, weather and smart-bin sensors feed every decision. Agriculture and water are future modules. |
 
 ---
 
@@ -39,10 +39,48 @@ The Al Dhafra coast is long, remote and home to mangroves, turtles and dugongs, 
 
 If these hold, a shared, drone-first record should shorten the time from sighting to verified clean-up.
 
-Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mirfa): [`docs/PROBLEM.md`](docs/PROBLEM.md). How this differs from existing tools: [`docs/NOVELTY.md`](docs/NOVELTY.md).
+Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mirfa): [`docs/PROBLEM.md`](docs/PROBLEM.md). What is new, and what is not: [`docs/NOVELTY.md`](docs/NOVELTY.md).
 
 ## The idea
 **Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded.
+
+## Established hardware. Original intelligence.
+We do not build aircraft. The proposed pilot flies commercially available DJI drones, so the work goes into the software that turns flights into action: detection, mission orchestration, the digital twin, incident management, the assistant, regulatory readiness and ground-crew coordination. This means less engineering risk, existing supply chains, spare parts and maintenance, a shorter route to a pilot, less capital up front, and a fleet that can be standardised or changed later.
+
+| Aircraft (proposed pilot) | Job | How Dhafra Guard would connect | Limits |
+|---|---|---|---|
+| 1 × DJI Mavic 3 Enterprise | Mapping, re-checks, RTK positioning | DJI Pilot 2; DJI Cloud API for telemetry and media | Cloud API support to confirm for the model and firmware |
+| 1 × DJI Mavic 3 Thermal | Thermal wildlife counts, dawn and dusk checks | As the Mavic 3E | As above |
+| 5 to 10 × DJI Mini 3 | Routine RGB patrol | A phone app built on DJI Mobile SDK V5 | No Cloud API or dock: no remote fleet control. Each flight needs a pilot with the phone app. Suitability and authorization to confirm |
+
+None of these links runs in the demo: the flight console is a simulator and no commands reach an aircraft. Costs are in [the feasibility study](docs/FEASIBILITY.md) (Revision 2).
+
+## One platform, multiple missions
+The same map, cases, crews, field app, fleet, audit log and assistant serve every mission, so a new environmental problem adds a module, not another fleet, app and control room. Maturity differs by module:
+
+| Mission | What runs today | What it still needs |
+|---|---|---|
+| Coastal litter and lost nets | Full loop, own detector on the device, verified close | Calibration on Al Dhafra flights; a dedicated net class |
+| Suspected oil sheen | Sampling cases, drift forecast, sampling team flow | A validated detection model; lab confirmation is always required |
+| Illegal dumping | Same loop; reviewers label dumping | Training data for dumping classes |
+| Marine and desert wildlife | Sighting review, zone-level privacy, permit gating | Thermal flights and a validated species model (detections are scenario replays) |
+| Protected-area surveillance | Permit and EAD-zone checks in mission planning | Real airspace and protected-area data feeds |
+| Mangrove monitoring | Habitat layers on the map | Multispectral imagery or satellite indices; change detection |
+| Agriculture and water | Prototype kept out of the demo | Field sensors and a partner use case |
+| Incident coordination | Built: routing, crews, escalation, reporting | Approved links to authority systems |
+
+## Who would use it
+These are **prospective** stakeholders. None of them is a partner, customer or endorser of Dhafra Guard, and no data is exchanged with them.
+
+| Organisation | Possible users | Possible role |
+|---|---|---|
+| Al Dhafra Region Municipality | Inspectors, public cleanliness teams, supervisors, operations centre | Lead deployment candidate: beach and campsite cleanliness, illegal dumping, clean-up verification. It already uses an [AI-assisted road sweeper](https://www.mediaoffice.abudhabi/en/transport/al-dhafra-region-municipality-utilises-ai-to-support-public-cleanliness-operations/) (July 2026) |
+| Environment Agency – Abu Dhabi (EAD) | Inspectors, rangers, marine and wildlife specialists | Marine pollution, protected areas and wildlife; office in Madinat Zayed |
+| GCAA and the UAE Drones platform | Operator, pilots | Registration, licences and flight authorization; Dhafra Guard prepares the application and a person submits it on [drones.gov.ae](https://drones.gov.ae/) |
+| Tadweer Group (Tajmee'e) | Collection crews and dispatch | Waste collection; Tajmee'e is [rolling out across Al Dhafra](https://www.tadweer.ae/media/al-dhafra-mobilisation-awareness-campaign-tajmeee-waste-collection), with Al Mirfa scheduled for December 2026 |
+| Department of Municipalities and Transport; TAMM | Programme owners; residents | Regional scale-up; a future route for public reports |
+
+Each case shows a proposed responsible authority with the reason (`src/domain/routing.js`).
 
 ## How it works
 <p align="center"><img src="docs/readme/how-it-works.gif" alt="The Dhafra Guard loop in motion: detect, check when unsure, dispatch, clean, verify, learn" width="880"></p>
@@ -116,6 +154,7 @@ An assistant for operations staff, opened from **Intelligence** in the top bar (
 - **Mission drafts from a sentence.** It reads the task, place, day, time, altitude and duration, picks the aircraft by capability (a thermal or wildlife job gets the Mavic 3T, mapping gets the Mavic 3E, routine patrol a Mini 3) and fills every field. Each field shows its source: *From you*, *From app records*, *Simulated* or *Needs confirmation*, or *Missing* when nothing can be filled honestly.
 - **Readiness with corrections.** The same preflight checks as the planner, plus fleet health and sensor fit: missing aircraft registration, an expired pilot licence, altitude above the ceiling, a window that is too long, the wrong camera for the job. Each blocker comes with a proposed fix that a person applies.
 - **Internal readiness and external authorization stay apart.** Saving a draft makes a local mission record. Sending it goes only to the simulated provider, and every screen says the result is not a government decision. The assistant cannot submit to an authority, grant authorization or activate a flight: those actions are blocked in its policy table and tested.
+- **Proposed responsible authority** for each incident (municipal cleanliness, EAD, waste collection), with the reason, on the case and in escalation drafts. It is a proposal: no organisation is connected.
 - **Suggestions on each page,** labelled Monitor, Recommend or Assist: a replacement for a grounded aircraft, possible duplicate reports, a reviewed capture ready to become a case, the nearest free crew for a prioritised case, an escalation note for an overdue case, a closure report with before and after photos, and a daily brief on the overview. Each one shows its evidence and can be dismissed or snoozed, with undo.
 - **Approval before change.** Every record change shows what it will write and waits for Approve or Reject. It then runs through the same permission checks as a click and lands in the audit log, and the panel's Activity tab keeps each task with its time, who approved it and the result.
 
@@ -146,9 +185,10 @@ Dhafra Guard is the environmental layer beside the UAE's authorised drone servic
 - **Mission planning workspace** (menu: *Mission planning*): draw the route, operating area and launch point on satellite imagery of Al Mirfa, next to scenario restricted airspace, a shorebird roost buffer and the VLOS range. Set altitude, date, window, aircraft, pilot, VLOS or BVLOS, purpose, camera use, contingency, weather and battery reserve. An altitude profile and a time window strip sit under the map.
 - **Preflight screening:** 14 checks (operator, pilot licence, registration, Remote ID, altitude, restricted airspace, wildlife zone, VLOS, window, daylight, conflicts, weather, battery, camera). Each failure explains itself and most offer a one-click fix.
 - **Authorization lifecycle:** Draft, Preflight screening, Submitted, Under review, Decision, Mission active, Completed, Archived. It also covers approval with conditions, rejection, expiry (blocks activation), a changed plan (needs reassessment), suspension and revocation. Every step is in the record's history and the audit log. Eight ready-made scenarios show each case.
+- **Official route, by hand:** no API to the UAE Drones platform is confirmed, so Dhafra Guard prepares the application details (operator, aircraft, pilot, area, altitude, time, purpose, weather), a person submits them on [drones.gov.ae](https://drones.gov.ae/), and the reference the portal returns is recorded as entered. Recording it never approves anything.
 - **Documents:** a printable authorization and a post-flight report, both marked *Demonstration document, not a government permit*.
 - **Flight console:** the drone cannot take off without an active authorization for that aircraft. In flight a strip shows the reference, time left, altitude against the ceiling and compliance, and the 3D view draws the approved walls. Landing closes the authorization and produces the report.
-- **Guided judge demo** (button bottom right): ten steps on the live app state, from plan to report, through a restriction, a conditional approval, a detection, a case and a crew assignment.
+- **Guided judge demo** (Mission planning, *Scenarios* menu): ten steps on the live app state, from plan to report, through a restriction, a conditional approval, a detection, a case and a crew assignment.
 - **Integration architecture:** at the bottom of the workspace, what each link with GCAA, the Abu Dhabi DMT, UAE Drones, the Abu Dhabi UTM, EAD, the municipality, Tadweer, crews, operators and DJI would exchange, marked implemented, simulated adapter, proposed or needs external approval.
 - **Tested:** automated tests cover the clean plan, each negative check, the full lifecycle, expiry, reassessment, suspension, revocation, conflicts and role permissions.
 - **Not yet:** real permissions, a real UTM connection or a real aircraft. The provider interface exists and refuses every call until an approved integration does.
@@ -181,7 +221,7 @@ The Al Dhafra coast is home to dugongs, green and hawksbill turtles, humpback do
 - **A species register** of 9 local species, with the season tally of confirmed sightings.
 
 ## In the field
-A phone-first app for crews and the public. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
+The ground-response layer: a phone app for municipal crews, inspectors and the public. A crew sees its assigned task with photos, priority, due time, safety notes and the way to the site; accepts it; marks en route and arrival (checked against the site area); adds before and after photos and quantities; and completes it for a supervisor to verify. If the work cannot be done (tide in, unsafe, too big, missing equipment), **Report a problem** alerts the supervisor, whose answer comes back to the phone. Installable, works offline, and syncs when the connection returns. Open it on a phone from [the live demo](https://abood.media/tatweer/demo/field.html).
 
 <table>
 <tr>
@@ -307,7 +347,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 116 tests: workflow rules, permissions, mission authorization, the assistant, cost model
+node --test                                          # 120 tests: workflow rules, permissions, mission authorization, routing, escalation, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).

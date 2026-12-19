@@ -5,7 +5,7 @@
 import { lockupHtml } from '../brand/logo.js';
 import { esc } from '../ui/dom.js';
 import { qrSvg } from '../ui/qr.js';
-import { costModel, LEVELS } from '../domain/economics.js';
+import { fleetScenario, FLEETS, softwareFirst } from '../domain/pilotplan.js';
 
 const REPO = 'https://github.com/yousef-al-toum/dhafra-guard';
 const doc = (p) => `${REPO}/blob/main/${p}`;
@@ -31,7 +31,10 @@ const REAL = [
   ['Flight permissions and UTM', 'Simulated', 'Clearances come from a mock UTM provider and a scenario permission. No real permission, provider or aircraft is connected.'],
   ['Cases and people in the demo', 'Test data', 'A fictional scenario at real Al Mirfa places. No real personal data.'],
   ['Scenario boxes marked "Simulated AI"', 'Simulated', 'Shows the planned on-board model and its 0.8 rule. Our real model sits beside them, marked as model output.'],
-  ['DJI SDK link, on-drone AI', 'Planned', 'Designed and costed, not built. See the deployment levels.'],
+  ['Official authorization route', 'Manual', 'No API to UAE Drones is confirmed. Dhafra Guard prepares the application; a person submits it on the official platform and the reference is recorded unverified.'],
+  ['Responsible authority', 'Proposed', 'A suggested lead organisation per incident, with the reason. No organisation is connected or has agreed to anything.'],
+  ['Dhafra Intelligence assistant', 'Real', 'Rule-based, no language model. Drafts and recommends; every record change waits for a person. It cannot submit, authorize or fly.'],
+  ['DJI SDK link, on-drone AI', 'Planned', 'Designed and costed, not built. Mavic 3E and 3T through the Cloud API; Mini 3 only through a Mobile SDK V5 phone app.'],
 ];
 
 function stepHtml(s) {
@@ -55,21 +58,27 @@ function cards(model, bench, econ, exp) {
   }
   if (bench?.big) out.bench = { k: 'Decisions, benchmarked (simulated)', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method, results and where we lose' };
   if (exp?.big) out.exp = { k: 'Staged field test (measured)', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' };
-  if (econ?.big) out.econ = { k: 'Cost to start', big: econ.big, unit: econ.unit, lines: econ.lines, link: doc('docs/FEASIBILITY.md'), cta: 'Deployment levels and costs' };
+  const ref = fleetScenario(FLEETS.reference), sw = softwareFirst();
+  const aed = (n) => `AED ${Math.round(n).toLocaleString('en-US')}`;
+  out.econ = { k: 'Pilot cost (Rev 2)', big: aed(ref.envelope90), unit: `90-day pilot envelope: 1 Mavic 3E, 1 Mavic 3T, ${ref.minis} Mini 3`,
+    lines: [`Setup ${aed(ref.setup)} with a 15% contingency; ${aed(ref.cash3)} cash over 3 years`, `Software first, no aircraft: ${aed(sw.setup)} setup`, 'GCAA, EAD permission fees and supplier quotes are kept as missing, not guessed'],
+    link: doc('docs/FEASIBILITY.md'), cta: 'Feasibility, Revision 2' };
   out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 at Milestone 3, 10 in Al Ain on 18 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', 'Al Ain panel rated it 83.4 out of 100 on average (their own rating, not a standard score)', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
   return out;
 }
 
 const JOURNEY = [
-  ['Survey', 'The agent plans drone flights for zones not seen in 24 h', 'index.html?as=controller#/agent'],
-  ['Patrol', 'Request a simulated clearance (try 120 m first), then Patrol demo: fly, zoom, scan, report', 'index.html?as=controller#/fleet/UAV-01/control'],
+  ['Prioritise', 'Zones not surveyed in time, or with open work, come first', 'index.html?as=controller#/agent'],
+  ['Plan and check', 'A mission from one sentence, screened against 14 rules', 'index.html?as=controller#/plan'],
+  ['Authorize', 'Prepare the application, submit it on UAE Drones by hand, record the reference', 'index.html?as=controller#/plan'],
+  ['Patrol', 'Simulated flight with an active authorization only', 'index.html?as=controller#/fleet/UAV-01/control'],
   ['Detect', 'Our detector on a drone clip, a photo or your camera', 'index.html?as=controller#/vision'],
   ['Review', 'Accept, relabel or reject each find', 'index.html?as=reviewer#/observations'],
-  ['Prioritise', 'An explained priority and a due time per case', 'index.html?as=reviewer#/cases'],
-  ['Assign', 'A suggested crew by distance, load and shift', 'index.html?as=controller#/crews'],
-  ['Clean', 'The crew works the task on a phone', 'field.html?as=crew'],
-  ['Verify', 'An after photo closes the case, or sends it back', 'index.html?as=reviewer#/cases'],
-  ['Measure', 'Time per step and repeat sites', 'index.html?as=controller#/analytics'],
+  ['Assess and route', 'An explained priority, a due time and a proposed responsible authority', 'index.html?as=reviewer#/cases'],
+  ['Dispatch', 'A crew by distance, load and shift', 'index.html?as=controller#/crews'],
+  ['Respond', 'The crew works the task on a phone, and can escalate a problem', 'field.html?as=crew'],
+  ['Verify', 'An after photo and a drone re-check close the case, or send it back', 'index.html?as=reviewer#/cases'],
+  ['Report', 'Time per step, repeat sites, closure reports, the audit log', 'index.html?as=controller#/analytics'],
 ];
 
 const crit = (n, title, pts, lede, body) => `<section class="jg-sec jg-crit" id="c${n}"><div class="jg-crit-h"><span class="jg-crit-n">${n}</span><div><h2>${esc(title)}</h2><p class="jg-lede">${lede}</p></div><span class="jg-pts">${pts} points</span></div>${body}</section>`;
@@ -82,11 +91,11 @@ async function render() {
   document.getElementById('jg').innerHTML = `
   <header class="jg-hero">
     <div class="jg-top">${lockupHtml({ size: 34, tone: 'light' })}<span class="jg-tag">Tatweer Hackathon 2026 · Track 1 Environment · Team The Wolves</span></div>
-    <h1>From a sighting on the Al Mirfa coast to a verified clean-up.</h1>
+    <h1>From aerial detection to verified ground intervention.</h1>
     <div class="jg-three">
       <div><span>We protect</span><p>The Al Mirfa coastline in Al Dhafra: beaches, mangroves and the shallows where turtles and dugongs live.</p></div>
       <div><span>The threat</span><p>Litter, lost fishing nets, tar and dumped waste that reach a long, remote shore and can sit there unnoticed.</p></div>
-      <div><span>Our answer</span><p>One shared system: drones and phones find it, our AI flags it, the right crew cleans it, a photo proves it.</p></div>
+      <div><span>Our answer</span><p>Established hardware, original intelligence, coordinated action: commercial drones and phones find it, our AI flags it, the right authority and crew respond, evidence proves it.</p></div>
     </div>
     <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser.</span>
@@ -98,7 +107,7 @@ async function render() {
 
   ${crit(1, 'Working MVP', 30, 'Every step of the flagship journey is a working screen. Click any step: it opens on that screen with a demo role.', `
     <ol class="jg-journey">${JOURNEY.map(([t, d, h], i) => `<li><a href="${esc(h)}" target="_blank" rel="noopener"><span>${i + 1}</span><b>${t}</b><small>${esc(d)}</small></a></li>`).join('')}</ol>
-    <div class="jg-cards">${C.ai ? cardHtml(C.ai) : ''}<article class="jg-card"><span class="jg-k">Reliability</span><b class="jg-big">71</b><span class="jg-unit">automated tests on the rules engine, agent, benchmark and costs</span><ul><li>Every action is checked against the role and written to an append-only audit log</li><li>The field app works offline and syncs when back online</li></ul><a href="${REPO}" target="_blank" rel="noopener">Source code ↗</a></article></div>
+    <div class="jg-cards">${C.ai ? cardHtml(C.ai) : ''}<article class="jg-card"><span class="jg-k">Reliability</span><b class="jg-big">120</b><span class="jg-unit">automated tests on the rules engine, agents, assistant, authorization, routing and costs</span><ul><li>Every action is checked against the role and written to an append-only audit log</li><li>The field app works offline and syncs when back online</li></ul><a href="${REPO}" target="_blank" rel="noopener">Source code ↗</a></article></div>
     <h3 class="jg-h3">What is real, and what is not yet</h3>
     <table class="jg-real"><thead><tr><th>Part</th><th>Status</th><th>What that means</th></tr></thead><tbody>
     ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
@@ -118,24 +127,21 @@ async function render() {
   ]))}
 
   ${crit(4, 'Novelty', 15, 'None of the parts is new on its own. What is new is joining them into one observation-to-verified-action workflow for a coastline, and it works today.', linkRow([
-    ['How it differs', 'A capability matrix against established tool types, with sources', doc('docs/NOVELTY.md')],
+    ['What is new', 'Established hardware, original software: the workflow end to end', doc('docs/NOVELTY.md')],
     ['Own detector', 'Trained for this project, runs in the browser, measured on unseen photos', 'index.html?as=controller#/vision'],
     ['Guarded agents', 'Low-risk steps run themselves; sensitive ones wait for a person', 'index.html?as=controller#/agent'],
     ['Proof of clean-up', 'A case closes only with an after photo or a drone re-check', 'field.html?as=crew'],
   ]))}
 
-  ${crit(5, 'Feasibility and impact', 15, 'Who runs it: a municipal or environment-agency coastal team with its existing crews. What it costs: below. Who benefits: crews, residents and visitors, and the wildlife on the shore.', `<div class="jg-cards">${C.econ ? cardHtml(C.econ) : ''}${C.bench ? cardHtml(C.bench) : ''}</div>
-    <h3 class="jg-h3">What it would cost you</h3><p class="jg-lede">Change the inputs; the numbers come from the same cost model as the feasibility doc. Aircraft are UAE list prices; the rest are labelled planning assumptions. Measured results, simulated benchmarks and projections are kept apart.</p>
+  ${crit(5, 'Feasibility and impact', 15, 'Who would run it: a municipal operations team with its existing crews, environmental specialists for oil and wildlife, and an accredited drone operator. What it costs: below. Who benefits: crews, residents and visitors, and the wildlife on the shore.', `<div class="jg-cards">${C.econ ? cardHtml(C.econ) : ''}${C.bench ? cardHtml(C.bench) : ''}</div>
+    <h3 class="jg-h3">What the pilot would cost</h3><p class="jg-lede">Change the number of Mini 3 patrol drones; the figures come from the same model as the feasibility study (Revision 2). Every input is labelled listed, assumption or missing. Staff time is reassigned staff, not new cash.</p>
     <div class="jg-calc">
       <form id="jg-calc-f" class="jg-calc-in">
-        <label>Deployment level <select name="level">${[1, 2, 3].map((l) => `<option value="${l}">${l}. ${esc(LEVELS[l].name)}</option>`).join('')}</select></label>
-        <label>Missions per week <input name="missionsPerWeek" type="range" min="1" max="30" step="1"><output></output></label>
-        <label>Value of a staff hour (AED) <input name="staffHourlyCostAed" type="range" min="40" max="250" step="10"><output></output></label>
-        <label>Cost of one manual patrol today (AED) <input name="baselinePatrolCostAed" type="range" min="200" max="3000" step="100"><output></output></label>
+        <label>Mini 3 patrol drones, beside 1 Mavic 3E and 1 Mavic 3T <input name="minis" type="range" min="5" max="10" step="1" value="6"><output>6</output></label>
       </form>
       <div class="jg-calc-out" id="jg-calc-o"></div>
     </div>` + linkRow([
-    ['Feasibility', 'Three levels, itemised costs, permits, risks, 30/90/180-day plan', doc('docs/FEASIBILITY.md')],
+    ['Feasibility', 'Rev 2 fleet costs, operating model, permits, risks, phased pilot plan', doc('docs/FEASIBILITY.md')],
     ['Decision rules', 'Benchmarked against simple baselines, losses included', doc('docs/OPERATIONS_RESEARCH.md')],
     ['Data provenance', 'Where every dataset and image comes from', doc('docs/DATA_PROVENANCE.md')],
   ]))}
@@ -146,27 +152,20 @@ async function render() {
 function bindCalc() {
   const f = document.getElementById('jg-calc-f');
   const out = document.getElementById('jg-calc-o');
-  const k = (n) => (n == null ? 'n/a' : `AED ${Math.round(n).toLocaleString('en-US')}`);
-  const fill = (level) => {
-    const d = costModel({ level }).inputs;
-    for (const n of ['missionsPerWeek', 'staffHourlyCostAed', 'baselinePatrolCostAed']) f[n].value = d[n];
-  };
+  const k = (n) => `AED ${Math.round(n).toLocaleString('en-US')}`;
   const show = () => {
-    const v = Object.fromEntries(new FormData(f));
-    const r = costModel({ level: Number(v.level), missionsPerWeek: Number(v.missionsPerWeek), staffHourlyCostAed: Number(v.staffHourlyCostAed), baselinePatrolCostAed: Number(v.baselinePatrolCostAed) });
-    f.querySelectorAll('input[type=range]').forEach((i) => { i.nextElementSibling.textContent = i.value; });
-    const be = r.breakEven.missionsPerWeek;
-    out.innerHTML = `<div><span>Up front</span><b>${k(r.capexAed)}</b></div>
-      <div><span>Cash per year</span><b>${k(r.annualOpexAed.cash)}</b></div>
-      <div><span>Staff time per year</span><b>${k(r.annualOpexAed.staffTime)}</b><small>Existing staff, not new spending</small></div>
-      <div><span>Cost per mission</span><b>${k(r.costPerMissionAed)}</b><small>${k(r.cashCostPerMissionAed)} of it cash</small></div>
-      <div><span>Cost per verified clean-up</span><b>${k(r.costPerVerifiedCleanupAed)}</b></div>
-      <div><span>Costs less than manual patrols from</span><b>${be == null ? 'not reached' : `${be} a week`}</b><small>Full cost per patrol. A cash saving only if patrols actually stop.</small></div>
-      <p class="jg-fine">Not priced yet: ${r.unknowns.map(esc).join('; ') || 'none'}. Spread over ${r.inputs.equipmentLifeYears} years, ${r.inputs.operatingWeeksPerYear} working weeks a year.</p>`;
+    const r = fleetScenario(Number(f.minis.value));
+    f.minis.nextElementSibling.textContent = f.minis.value;
+    out.innerHTML = `<div><span>Aircraft</span><b>${r.aircraft}</b></div>
+      <div><span>Setup</span><b>${k(r.setup)}</b><small>Includes 15% contingency</small></div>
+      <div><span>90-day pilot envelope</span><b>${k(r.envelope90)}</b></div>
+      <div><span>Cash per year</span><b>${k(r.annualCash)}</b></div>
+      <div><span>3-year total</span><b>${k(r.tco3)}</b><small>${k(r.cash3)} of it cash; the rest is staff time</small></div>
+      <div><span>Cost per mission</span><b>${k(r.perMission)}</b><small>${r.missionsPerYear} missions a year</small></div>
+      <p class="jg-fine">Not priced yet: GCAA operational permission and camera clearance fees, EAD permission fees, real supplier quotes and insurance quotes.</p>`;
   };
-  f.level.addEventListener('change', () => { fill(Number(f.level.value)); show(); });
   f.addEventListener('input', show);
-  fill(1); show();
+  show();
 }
 
 render().then(bindCalc);

@@ -67,3 +67,11 @@ Each entry records a decision, why we made it, and its status. The newest entrie
 - It may draft freely. Record changes (save a mission, open a case, assign a crew, link a duplicate) show what they will write and wait for a person. Submitting to an authority, granting authorization and activating a flight are blocked outright, whoever asks.
 - Every task and every dismissal is an audited action, so the history survives a reload and shows who approved what.
 - A language model could later read requests into the same structured fields. The policy table and approvals would not change.
+
+## D-042 (19 Dec): Positioning, manual handoff, proposed routing and crew escalation
+- Positioning: established hardware, original intelligence, coordinated action. We fly commercially available DJI aircraft and put the original work in software; integration limits are stated per model (Mini 3 only through Mobile SDK V5, no Cloud API).
+- Where no API to an official platform is confirmed, Dhafra Guard prepares the application and a person submits it. The returned reference is recorded as entered and marked unverified; it never changes the mission's status.
+- Each incident gets a proposed responsible authority with the reason. Organisations are named as prospective stakeholders only; none is a partner, customer or endorser.
+- Field crews can raise a blocker that alerts the supervisor and returns the answer to the phone, so a task that cannot be done is escalated instead of left open.
+- The novelty page now describes what is new in our own workflow rather than comparing named products.
+

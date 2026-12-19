@@ -34,3 +34,16 @@ Open it with **Intelligence** in the top bar. On a phone it opens as a sheet fro
 
 ## Flying a mission (simulation)
 Open **Mission planning**, choose a saved record, run the checks, fix what fails, and send it to the simulated provider. When it is approved, open the **Flight console**: take-off is allowed only inside the approved window, area and altitude. Landing closes the mission and produces the report.
+
+## The official route (manual handoff)
+No API to the UAE Drones platform is confirmed, so the hand-over is done by a person. On a mission's **Authorization** tab:
+1. **Prepare and copy** puts the application details (operator, aircraft, pilot, purpose, date and time, altitude, area coordinates, weather, camera) on the clipboard as plain text.
+2. **Open drones.gov.ae** and submit them there, signed in as the operator.
+3. **Record the reference** the portal returns. Dhafra Guard stores it as entered and marks it unverified. Recording it does not change the mission's status and never counts as an approval.
+
+## Responsible authority
+Each case shows a **proposed** lead organisation with the reason: municipal public cleanliness for litter and dumping, waste collection for removal, the environmental authority for possible oil, lost nets near wildlife, protected areas and wildlife. It is a suggestion for a future pilot. Nothing is sent to any organisation.
+
+## When a crew cannot do the job
+In the field app, open the task and press **Report a problem**. Choose why (cannot reach the site, unsafe, more than the crew can handle, missing equipment, something else) and add a note. The supervisor gets an urgent alert and a **Crew needs a decision** card on the case; **Answer the crew** sends the decision back to the phone, and both steps are in the audit log.
+

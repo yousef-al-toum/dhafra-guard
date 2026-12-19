@@ -231,6 +231,21 @@ The trade-offs are real. The Mini 4 Pro has a lower wind limit (10.7 m/s against
 
 **What is not integrated yet.** The app simulates flights today. No command reaches an aircraft. No DJI SDK code runs in the repository. The Cloud API path for the Mavic 3M is not confirmed for current firmware. The litter detector has not been calibrated on real drone photos from Al Dhafra. These are the first engineering tasks of the 90-day pilot.
 
+## Operating model
+Dhafra Guard is designed around existing authorities and teams. Who would do what in a pilot (proposed; nothing is agreed):
+
+| Role | Proposed owner | What they do in Dhafra Guard |
+|---|---|---|
+| Sponsor and operations centre | Al Dhafra Region Municipality | Sets priorities, watches the board, verifies clean-ups, answers crew escalations |
+| Environmental specialists | EAD | Reviews possible oil, wildlife and protected-area cases; owns permits for protected areas |
+| Drone operator | An accredited operator (in-house or contracted) | Plans missions, submits applications on the UAE Drones platform, flies, maintains aircraft and batteries |
+| Collection crews | Municipal teams or the waste-collection contractor | Take tasks on the phone app, clean, add evidence |
+| Platform | Dhafra Guard team | Hosting in an approved environment, model updates, training, support |
+
+- **Maintenance:** aircraft service hours, battery health and grounding are tracked in the fleet module; spare parts and repairs come through DJI's existing service network.
+- **Training:** GCAA-accredited pilot training is in the cost model (4 courses); crew training on the phone app is part of Phase 0.
+- **Governance:** every AI suggestion, override and approval is in the audit log; model updates are versioned and reviewed before use; data ownership stays with the sponsor.
+
 ## Regulation and permissions
 
 - **GCAA.** Professional drone work in the UAE needs an accredited operator, registered aircraft, pilots trained at a GCAA-accredited centre, and permission for each operation through the UAE Drones platform. Camera use can need a security clearance. Earlier planning notes cite about three weeks for operator authorisation and 14 working days for operational permission; confirm both with GCAA. Rules have changed often (individual drone use was restricted until January 2025, and planning notes mention a 2026 safety decision on drone flights that we have not verified), so check the current status before any flight.
@@ -238,18 +253,18 @@ The trade-offs are real. The Mini 4 Pro has a lower wind limit (10.7 m/s against
 - **Privacy of imagery.** Beaches and the corniche have people on them. Plan flights away from crowds and homes, blur faces and number plates before sharing, keep images on authorised hosting, set a retention period, and follow the UAE personal data law (Federal Decree-Law No. 45 of 2021) and the authority's own rules. If data must stay in the UAE, host it there (cloud region or on-premise).
 - **Wildlife disturbance.** Dugongs, turtles and nesting seabirds react to aircraft. Agree minimum heights, buffer distances and closed seasons with EAD; avoid hovering over animals; keep sighting locations at protected-area level in the app, as it does today.
 
-## Government pilot roadmap: 30, 90 and 180 days
+## Government pilot roadmap: a baseline, then three phases
 
 Each stage ends with a gate. If the gate is not met, the pilot stops or stays at the current level.
 
-**Day 0 to 30: requirements and baseline**
+**Phase 0, days 0 to 30: requirements and baseline**
 - Agree the use case, sponsor and operational owner; map the stakeholders (municipality, waste services, EAD, GCAA, community).
 - Count the baseline: reports per week, time from report to clean-up, crew hours, and how clean-ups are verified today.
 - Choose the pilot sites around Al Mirfa; start GCAA and, if needed, EAD applications; agree privacy and retention rules.
 - Run level 1 with a small group of reviewers and crews.
 - **Gate:** baseline recorded, permissions route known, level 1 in use by real staff.
 
-**Day 31 to 90: controlled pilot**
+**Phase 1, days 31 to 90: initial regional pilot**
 - Start with the Rev 2 reference fleet: the Mavic 3E for mapping, the Mavic 3T for thermal wildlife work and 6 Mini 3 for routine patrol. Grow toward 10 Mini 3 only if the patrol data shows a coverage gap.
 - Fly approved equipment only (level 2) with trained, certified pilots, after permissions are issued.
 - Run the detector in shadow mode: it suggests, people decide, and every suggestion is compared against field truth.
@@ -257,7 +272,12 @@ Each stage ends with a gate. If the gate is not met, the pilot stops or stays at
 - Test the workflow end to end: report, review, task, clean-up, verified close. Track cost per verified clean-up with the model.
 - **Gate:** measured time and cost against the baseline, an acceptable false-positive rate agreed with the reviewers, no safety or privacy incidents.
 
-**Day 91 to 180: expand on evidence**
+**Phase 2, alongside and after Phase 1: operational validation**
+- Measure what the pilot claims, against the Phase 0 baseline: detection precision and recall on Al Dhafra flights, false positives per patrol, coverage per week, time from sighting to verified clean-up, cost per verified clean-up, operator and crew workload, and usability with the real teams.
+- Check regulatory readiness: every flight with a recorded official reference, no airspace or privacy incident, Remote ID and registration in order.
+- **Gate:** the measures meet targets agreed with the sponsor before the pilot starts, or the pilot changes or stops.
+
+**Phase 3, days 91 to 180 and later: regional expansion**
 - Add aircraft or sites only where the pilot data shows a gap (level 3 if justified).
 - Integrate with authorised systems (incident, GIS, asset) through their approved interfaces, and move hosting to the authority's approved environment.
 - Write standard operating procedures, a training plan and a maintenance schedule.

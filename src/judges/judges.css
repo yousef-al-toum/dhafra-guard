@@ -45,6 +45,7 @@ body.jg { margin: 0; background: var(--dg-cream); color: var(--ink); font-family
 .s-live { background: var(--dg-sea-100); color: var(--dg-sea-600); }
 .s-simulated, .s-test { background: var(--dg-amber-100); color: var(--dg-amber-ink); }
 .s-planned { background: var(--dg-sand-200); color: var(--ink-2); }
+.s-manual, .s-proposed { background: #FBF1DC; color: #7A5A14; }
 .jg-linkgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
 .jg-linkgrid a { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); }
 .jg-linkgrid a:hover { border-color: var(--dg-navy-800); }
@@ -77,7 +78,7 @@ body.jg { margin: 0; background: var(--dg-cream); color: var(--ink); font-family
 .jg-pts { flex: none; font: 700 12px var(--font-ui); letter-spacing: .06em; padding: 6px 10px; border-radius: 999px; background: var(--dg-amber-100); color: var(--dg-amber-ink); }
 .jg-h3 { font-size: 17px; margin: 24px 0 4px; }
 .jg-crit .jg-linkgrid, .jg-crit .jg-cards { margin-top: 14px; }
-.jg-journey { list-style: none; padding: 0; margin: 0 0 6px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+.jg-journey { list-style: none; padding: 0; margin: 0 0 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .jg-journey a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); position: relative; }
 .jg-journey a:hover { border-color: var(--dg-navy-800); box-shadow: var(--sh-1); }
 .jg-journey span { font: 700 11px var(--font-ui); color: var(--dg-sea-600); }

@@ -103,6 +103,8 @@ stateDiagram-v2
 | Printable authorization and post-flight report, marked as demonstration documents | Implemented in simulation |
 | Guided ten-step judge demo on live app state | Implemented |
 | Environmental loop: patrol, camera, on-device detection, observation for review, case, crew | Implemented and tested in simulation |
+| Manual handoff to the UAE Drones platform: application details prepared, submitted by a person, reference recorded as unverified | Implemented and tested; recording a reference never changes the status |
+| Proposed responsible authority per incident, with the reason | Implemented as a proposal; no data is sent to any organisation |
 | External UTM provider interface | Implemented but not externally integrated (fails closed) |
 | DJI Cloud API remote control and live video | Designed, not integrated |
 | Operator authorisation (UOA), pilot licences, drone registration and trackers | Planned for the authorised government pilot |
