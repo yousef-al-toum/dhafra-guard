@@ -153,40 +153,37 @@ function renderShell(s) {
   const item = (view, label, count, attn) => html`<a class="nav-item" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(view)}<span class="label">${label}</span>${count ? html`<span class="count ${attn ? 'attn' : ''}">${count}</span>` : ''}</a>`;
   const sub = (view, label, ic, count) => html`<a class="nav-item nav-sub" href="#/${view}" ${raw(r.view === view ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${label}</span>${count ? html`<span class="count attn">${count}</span>` : ''}</a>`;
   const ext = (href, ic, label) => html`<a class="nav-item" href="${href}" target="_blank" rel="noopener">${icon(ic)}<span class="label">${label}</span><span class="ext" aria-hidden="true">↗</span></a>`;
+  // Six primary sections. A section's own pages show under it only while you are in it,
+  // so the menu stays short; every route and deep link is unchanged.
+  const flyId = s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01';
+  const planIssues = (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length;
+  const grounded = (() => { try { return (s.fleet?.aircraft ?? []).filter((a) => a.status === 'GROUNDED').length; } catch { return 0; } })();
+  const newSightings = (s.sightings ?? []).filter((x) => x.status === 'NEW').length;
+  const SECTIONS = [
+    { view: 'overview', label: 'Overview', ic: 'overview', count: agentAsks(s), attn: agentAsks(s) > 0, subs: [['agent', 'Operations agent', 'agent', agentAsks(s)]] },
+    { view: 'map', label: 'Map', ic: 'map', subs: [['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
+    { view: 'observations', label: 'Detections', ic: 'observations', count: c.review, attn: c.review > 0, subs: [['observations', 'Review queue', 'observations', c.review], ['vision', 'Smart Vision lab', 'vision'], ['wildlife', 'Wildlife', 'wildlife', newSightings]] },
+    { view: 'cases', label: 'Cases and crews', ic: 'cases', count: c.open, subs: [['cases', 'Cases', 'cases', c.open], ['crews', 'Crews', 'crews']] },
+    { view: 'fleet', label: 'Drone fleet', ic: 'fleet', count: planIssues + grounded, attn: planIssues + grounded > 0, subs: [['fleet', 'Aircraft', 'fleet', grounded], ['plan', 'Mission planning', 'plan', planIssues], [`fleet/${flyId}/control`, 'Flight console', 'aerial'], ['aerial', 'Aerial operations', 'aerial']] },
+    { view: 'analytics', label: 'Reports', ic: 'analytics', subs: [['analytics', 'Analytics', 'analytics'], ['activity', 'Audit log', 'activity'], ['how', 'How it works', 'how'], ['sources', 'Sources', 'sources']] },
+  ];
+  const isFly = r.view === 'fleet' && r.sub === 'control';
+  const here = (v) => (v.includes('/control') ? isFly : r.view === v && !(v === 'fleet' && isFly));
+  const inSection = (sec) => here(sec.view) || sec.subs.some(([v]) => here(v));
+  const navSection = (sec) => {
+    const open = inSection(sec);
+    const flat = sec.subs.length < 2 && sec.subs[0]?.[0] === sec.view;
+    const head = html`<a class="nav-item ${open && !flat ? 'nav-open' : ''}" href="#/${sec.view}" ${raw(open && flat ? 'aria-current="page"' : '')}>${icon(sec.ic)}<span class="label">${sec.label}</span>${!open && sec.count ? html`<span class="count ${sec.attn ? 'attn' : ''}">${sec.count}</span>` : ''}</a>`;
+    if (!open || flat) return head;
+    const subs = sec.subs;
+    return html`${head}<div class="nav-group" role="group" aria-label="${sec.label}">${subs.map(([v, l, ic, n]) => html`<a class="nav-item nav-sub" href="#/${v}" ${raw(here(v) ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${l}</span>${n ? html`<span class="count attn">${n}</span>` : ''}</a>`)}</div>`;
+  };
   mount($('#nav'), html`
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
-    ${item('overview', 'Overview')}
-    ${item('agent', 'Operations agent', agentAsks(s), agentAsks(s) > 0)}
-    <div class="nav-section">Monitor</div>
-    ${item('map', 'Map')}
-    ${item('twin', 'Digital twin')}
-    <div class="nav-parent">${icon('observations')}<span class="label">Detections</span></div>
-    <div class="nav-group" role="group" aria-label="Detections">
-      ${sub('observations', 'All detections', 'observations', c.review)}
-      ${sub('vision', 'Smart Vision lab', 'vision')}
-    </div>
-    ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
-    ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
-    <div class="nav-section">Respond</div>
-    ${item('cases', 'Cases', c.open, false)}
-    ${item('crews', 'Crews')}
-    <div class="nav-section">Aircraft</div>
-    <div class="nav-parent">${icon('fleet')}<span class="label">Drone fleet</span></div>
-    <div class="nav-group" role="group" aria-label="Drone fleet">
-      <a class="nav-item nav-sub" href="#/fleet" ${raw(r.view === 'fleet' && r.sub !== 'control' ? 'aria-current="page"' : '')}>${icon('fleet')}<span class="label">Aircraft</span>${(() => { const g = s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0; return g ? html`<span class="count">${g}</span>` : ''; })()}</a>
-      ${sub('plan', 'Mission planning', 'plan', (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length)}
-      <a class="nav-item nav-sub nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
-      ${sub('aerial', 'Aerial operations', 'aerial')}
-    </div>
-    <div class="nav-section">Insight</div>
-    ${item('analytics', 'Analytics')}
-    ${item('activity', 'Audit log')}
-    <div class="nav-section">Screens</div>
+    ${SECTIONS.map(navSection)}
+    <div class="nav-section">Other screens</div>
     ${ext('wall.html', 'wall', 'Operations wall')}
-    ${ext('field.html', 'field', 'Field app')}
-    <div class="nav-section">About</div>
-    ${item('how', 'How it works')}
-    ${item('sources', 'Sources')}`);
+    ${ext('field.html', 'field', 'Field app')}`);
 
   mount($('#top'), html`
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="${navCollapsed() ? 'false' : 'true'}" aria-label="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'}" title="${navCollapsed() ? 'Expand the menu' : 'Collapse the menu'} (shortcut: [ )">${raw('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="chev" d="m16 10-2 2 2 2"/></svg>')}</button>

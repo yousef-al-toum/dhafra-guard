@@ -344,3 +344,5 @@ html.nav-collapsed .nav-parent { display: none; }
 .pw-hand .btn, .pw-hand form { grid-column: 2; justify-self: start; margin-top: 6px; }
 .pw-ref { display: flex; gap: 6px; width: 100%; } .pw-ref input { flex: 1; min-width: 0; border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 8px; font-size: 12.5px; }
 @media (max-width: 640px) { .pw-hand li { grid-template-columns: 22px 1fr; } .pw-hand .btn, .pw-hand form { grid-column: 2; grid-row: auto; } }
+
+.nav a.nav-item.nav-open { font-weight: 650; color: var(--ink); background: transparent; }
