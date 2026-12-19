@@ -12,6 +12,7 @@ import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
 const TONE = { ok: 'ok', caution: 'warn', grounded: 'crit' };
 const STATUS_TONE = { READY: 'ok', IN_FLIGHT: 'info', CHARGING: 'info', MAINTENANCE: 'crit', GROUNDED: 'crit' };
 const batTone = (h) => (h < 70 ? 'crit' : h < 80 ? 'warn' : 'ok');
+const ROLE_ORDER = (a) => ({ Survey: 0, Thermal: 1, Scout: 2 })[AIRCRAFT_TYPES[a.type]?.tag] ?? 3;
 const kindOf = (a) => (AIRCRAFT_TYPES[a.type] ? a.type : 'mavic3e');
 
 const ICON = {
@@ -190,7 +191,7 @@ export function viewFleet(s, user, selId) {
     const st = h.state === 'grounded' && a.status === 'READY' ? 'GROUNDED' : a.status;
     const best = h.packs.length ? Math.max(...h.packs.map((b) => b.health)) : 0;
     return { a, h, st, best };
-  });
+  }).sort((x, y) => ROLE_ORDER(x.a) - ROLE_ORDER(y.a)); // Survey, then Thermal, then the Scouts
   const sel = rows.find((r) => r.a.id === selId) ?? rows.find((r) => r.st === 'READY') ?? rows[0];
   const idx = rows.indexOf(sel);
   const ready = rows.filter((r) => r.st === 'READY').length;
