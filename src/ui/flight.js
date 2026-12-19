@@ -65,6 +65,8 @@ function heatFor(yaw = 0, uav = '') {
     const home = LAUNCH[uav];
     const wp = newPlan({ uav, now: new Date().toISOString() }).path.map((q) => toLocal(q, home));
     const at = (i, de = 0, dn = 0) => { const p = wp[Math.min(i, wp.length - 1)]; return { e: p[0] + de, n: p[1] + dn }; };
+    // The pilot, observer and their vehicle at the launch point: in frame as soon as the aircraft climbs.
+    out.push({ kind: 'person', e: 5, n: -4 }, { kind: 'person', e: 7, n: -3 }, { kind: 'engine', e: -7, n: 5, rot: 0.3 });
     if (wp.length > 2) {
       const r1 = at(1, 6, -4), r2 = at(2, -8, 6), f = at(2, 18, -12), m = at(3, -10, -6);
       for (let i = 0; i < 14; i++) out.push({ kind: 'bird', e: r1.e + Math.sin(i * 2.3) * 9, n: r1.n + Math.cos(i * 1.7) * 6 });
