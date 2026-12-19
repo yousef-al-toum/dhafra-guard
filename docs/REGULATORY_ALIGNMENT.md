@@ -91,6 +91,9 @@ stateDiagram-v2
 | Capability | Status |
 |---|---|
 | Mission plan with authority fields, UTC storage and GST display | Implemented and tested in simulation |
+| Assistant mission drafts with a source and status on every field | Implemented and tested (rules in `src/domain/intel.js`, no language model) |
+| Assistant detects missing registration, expired licence, altitude, window and sensor mismatch, and proposes fixes | Implemented and tested in simulation |
+| Assistant cannot submit to an authority, grant authorization or activate a flight | Enforced by its policy table and tested; record changes need a person's approval and are audited |
 | Pre-flight checks: altitude, time window, boundary, missing permission, aircraft conflict, stale airspace | Implemented and tested in simulation (automated tests, including one negative case each) |
 | Launch gate, revalidation after edits, no relaunch after completion or termination | Implemented and tested in simulation |
 | In-flight breach detection (height, boundary, time) with acknowledgement | Implemented and tested in simulation |

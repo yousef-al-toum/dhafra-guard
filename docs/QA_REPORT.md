@@ -66,6 +66,23 @@ Tested in the browser in both modes and by 11 server tests:
 - Attack in the browser: signed in as the reviewer, the role was changed to controller in the browser's own copy and a crew assigned. The server refused ("Users and roles can't be changed from the app"), the browser took the shared copy back and showed the reason. A normal review by the same user went through, recorded as theirs.
 - Server tests: missing header refused, forged and ended sessions refused, someone else's audit entry refused, an action outside the role refused, edited or shortened audit log refused, reset by a non-controller refused, read-only roles can't write, 5 failures lock the address, `.local` and `scripts` never served.
 
+## Dhafra Intelligence: scripted scenario runs (19 Dec)
+
+Run by the team in a desktop browser (1280 x 706) and a phone-sized one (375 x 812), on the scenario data. These are scripted checks, not sessions with testers.
+
+| Scenario | Result |
+|---|---|
+| "Prepare a coastal litter survey at Al Mirfa tomorrow morning" becomes a draft | Pass. Every field has a source; "Al Mirfa" is flagged for confirmation because it is broad; ready for review with 2 conditions |
+| A thermal wildlife request picks the Mavic 3T | Pass. UAV-06 chosen for its thermal camera; the Mini 3s are listed as "no thermal camera" |
+| A blocker resolved through review | Pass. 120 m on UAV-07 showed 2 blockers (no registration, above the 90 m ceiling); the two proposed fixes cleared both; saving asked for approval first |
+| A simulated decision updates the lifecycle | Pass. The saved record went to "Approved with conditions" from the simulated provider, labelled as not a government decision |
+| A detection becomes a reviewed incident | Pass. After a reviewer accepted every region, the incident card appeared; approving it opened DG-0009 |
+| Crew dispatch and a completion report | Pass. Crew A assigned to DG-0006 after approval; the DG-0008 closure report shows the first capture, crew photo, drone re-check and history |
+| Activity history | Pass. Each task kept its time, approver and result; drafts closed without saving are marked "Not saved" |
+| Phone layout | Pass. Bottom sheet with a sticky footer and no horizontal scroll |
+
+Fixed during the runs: the collected quantity printed as raw data; the cards for the open record now come first; drafts left open no longer stay "waiting" forever; the icon rail on narrow screens no longer shows the new group labels.
+
 ## How to repeat the checks
 - `node --test tests/` for the rules.
 - Open two screens side by side and follow `docs/TEST_KIT.md`, persona by persona.

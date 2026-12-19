@@ -4,6 +4,24 @@ This note covers what it would take to run Dhafra Guard on the Al Mirfa coast in
 
 **No endorsement.** Dhafra Guard has no government endorsement, procurement, contract or partnership. No authority has reviewed this plan. Names of authorities appear only because their rules or permissions apply.
 
+## Revision 2 (19 Dec 2026): thermal-enabled initial fleet
+
+Revision 2 replaces the fleet in the plan. The sections after this one are **Revision 1 (18 Dec)** and stay as the historical baseline. The Rev 2 figures come from `src/domain/pilotplan.js` and are checked by `tests/pilotplan.test.mjs`; each input is labelled listed, assumption, calculated or missing.
+
+**Fleet.** 1 DJI Mavic 3E (mapping, RTK option), 1 DJI Mavic 3T (thermal: wildlife counts, night and heat work) and 5 to 10 DJI Mini 3 for routine RGB patrol. The reference pilot uses 6 Mini 3, so 8 aircraft. The app's fleet page and the mission assistant use this fleet.
+
+| Scenario | Aircraft | Setup (AED) | 3-year total cost (AED) | 90-day pilot envelope (AED) | Cost per mission (AED) |
+|---|---|---|---|---|---|
+| Initial: 5 Mini 3 | 7 | 201,572 | 1,788,503 | 254,096 | 864 |
+| Reference: 6 Mini 3 | 8 | 204,275 | 1,796,186 | 257,214 | 868 |
+| Expanded: 10 Mini 3 | 12 | 215,085 | 1,826,916 | 269,684 | 883 |
+
+- Setup includes a 15% contingency. The 3-year total includes staff time at AED 100 per hour (322,000 a year), which is reassigned staff, not new cash. Cash only over 3 years: 822,503 / 830,186 / 860,916.
+- Adding Mini 3 scouts is cheap: going from 5 to 10 adds AED 13,513 of setup. Staff time and permits drive the cost, not aircraft.
+- Cost per mission assumes 690 missions a year. The manual patrol comparator is AED 900 (planning assumption), so the drone service is close to break-even on cost alone; the case for it is coverage, evidence and verified clean-ups, not a cash saving.
+- **Software first, no aircraft:** setup AED 31,000 and AED 69,700 cash in year one. A software-only offer (AED 45,000 setup, AED 48,000 a year) breaks even if it saves 1.16 staff hours per case on 690 cases a year. We have not measured that saving; the pilot is how it gets measured.
+- **Missing:** GCAA operational permission and camera clearance fees, EAD permission fees and real supplier quotes. The model keeps them as missing rather than guessing.
+
 ## How to read the numbers
 
 - Every line item has a basis. **List price**: a public price, with the source URL and the date we read it (18 Dec 2026). **Planning assumption**: our own estimate, with the reasoning in the model. **Unknown**: a cost we could not find published, left out of the totals and listed. **Quote**: none exist yet, so none are used.
@@ -232,6 +250,7 @@ Each stage ends with a gate. If the gate is not met, the pilot stops or stays at
 - **Gate:** baseline recorded, permissions route known, level 1 in use by real staff.
 
 **Day 31 to 90: controlled pilot**
+- Start with the Rev 2 reference fleet: the Mavic 3E for mapping, the Mavic 3T for thermal wildlife work and 6 Mini 3 for routine patrol. Grow toward 10 Mini 3 only if the patrol data shows a coverage gap.
 - Fly approved equipment only (level 2) with trained, certified pilots, after permissions are issued.
 - Run the detector in shadow mode: it suggests, people decide, and every suggestion is compared against field truth.
 - Calibrate the detector on Al Dhafra photos and record false positives and misses by class, tide and light.

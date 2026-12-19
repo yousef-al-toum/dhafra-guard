@@ -54,3 +54,16 @@ Each entry records a decision, why we made it, and its status. The newest entrie
 - The founder judged the regulatory UI too thin. Planning moved to its own map-first workspace (`#/plan`) with an eight-stage lifecycle, screening with fixes, simulated decisions with conditions, printable documents and an integration view.
 - The flight console keeps a compact summary and gates take-off on the stored authorization. The simulator, twin and detection are unchanged.
 - Every decision, registry record and zone is a scenario value and says so. No provider, authority or partner is connected or implied.
+
+## D-040 (19 Dec): Rev 2 fleet, and the Farms page hidden
+
+- The pilot fleet is now 1 Mavic 3E, 1 Mavic 3T and 5 to 10 Mini 3 (reference: 6). The thermal aircraft is in the first purchase because wildlife counts at dawn and heat-stress checks need it. Rev 1 stays in the feasibility note as the historical baseline.
+- The Farms page was unfinished and pulled attention from the coastal demo, so it is hidden from the menu. Its code stays for later.
+- The menu is grouped by job (Monitor, Respond, Aircraft, Insight, Screens, About). Group names are plain labels; their pages are links under them, because judges read a clickable parent as a heading and missed it.
+
+## D-041 (19 Dec): Dhafra Intelligence uses rules, approvals and a policy table
+
+- The assistant had to be useful without a hosted model (none is approved) and without pretending one ran. It reads requests with written patterns, ranks aircraft by capability, and runs the planner's own checks. It says "no language model" in the panel.
+- It may draft freely. Record changes (save a mission, open a case, assign a crew, link a duplicate) show what they will write and wait for a person. Submitting to an authority, granting authorization and activating a flight are blocked outright, whoever asks.
+- Every task and every dismissal is an audited action, so the history survives a reload and shows who approved what.
+- A language model could later read requests into the same structured fields. The policy table and approvals would not change.

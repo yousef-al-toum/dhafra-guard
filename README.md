@@ -70,6 +70,8 @@ Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
 - **Ten more testers in Al Ain (18 Dec).** They found contradictory safety details on one case (travel time, access window, weather advice), no clear starting point, and empty screens without 3D. All fixed and traced in [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md).
 - **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.
 - **For judges.** A [page for judges](https://abood.media/tatweer/demo/judges.html) with a three-minute path, the numbers, a cost calculator and what is real vs simulated.
+- **Dhafra Intelligence (19 Dec).** Type a request such as "Prepare a coastal litter survey at Al Mirfa tomorrow morning" and get a mission draft: aircraft chosen by camera, time, altitude, route, pilot, weather, documents and a risk draft, each field marked with where it came from. Blockers come with proposed corrections, and nothing is saved, sent or assigned until a person approves it. See [Dhafra Intelligence](#dhafra-intelligence).
+- **Rev 2 fleet and cost model.** 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 in the app, with a tested cost model for 5 to 10 Mini 3 ([feasibility](docs/FEASIBILITY.md)).
 - **Faster and plainer.** Drone 3D models load 20 times faster (23.6 MB to 1.2 MB); plainer copy across the app.
 
 ## What we measured
@@ -79,7 +81,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 |---|---|---|
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. The trade-off: at 25 a day the average item waits about 8 minutes longer and the slowest 10% about 38 minutes longer | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
-| It can start with no drones | AED 3,000 to start (a tablet and beach signs); a pilot with 1 Mavic 3E and 2 Mini 4 Pro at UAE list prices | [Feasibility](docs/FEASIBILITY.md) |
+| It can start with no drones | AED 3,000 to start (a tablet and beach signs); a reference pilot with 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 (Rev 2) | [Feasibility](docs/FEASIBILITY.md) |
 | People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
@@ -108,6 +110,15 @@ On the drone feeds, Smart Vision draws its layer live over the video: a shaded o
 ## Operations agent
 Six rule-based agents (vision, triage, dispatch, verify, fleet, deadlines) watch the live state and propose the next step, each with its evidence and what happens if nobody acts. You set each kind of step to Off, Ask me or Auto. Auto steps wait 12 seconds and can be stopped, Pause stops everything, and guardrails keep a person on high-priority work, sensitive habitat, possible oil and closing a case. Every step lands in the audit log, marked as run by the agent. No language model: the rules are written down and tested.
 
+## Dhafra Intelligence
+An assistant for operations staff, opened from **Intelligence** in the top bar (a side panel on desktop, a bottom sheet on a phone). It runs on written rules in the browser (`src/domain/intel.js`); **no language model is used**, and the panel says so.
+
+- **Mission drafts from a sentence.** It reads the task, place, day, time, altitude and duration, picks the aircraft by capability (a thermal or wildlife job gets the Mavic 3T, mapping gets the Mavic 3E, routine patrol a Mini 3) and fills every field. Each field shows its source: *From you*, *From app records*, *Simulated* or *Needs confirmation*, or *Missing* when nothing can be filled honestly.
+- **Readiness with corrections.** The same preflight checks as the planner, plus fleet health and sensor fit: missing aircraft registration, an expired pilot licence, altitude above the ceiling, a window that is too long, the wrong camera for the job. Each blocker comes with a proposed fix that a person applies.
+- **Internal readiness and external authorization stay apart.** Saving a draft makes a local mission record. Sending it goes only to the simulated provider, and every screen says the result is not a government decision. The assistant cannot submit to an authority, grant authorization or activate a flight: those actions are blocked in its policy table and tested.
+- **Suggestions on each page,** labelled Monitor, Recommend or Assist: a replacement for a grounded aircraft, possible duplicate reports, a reviewed capture ready to become a case, the nearest free crew for a prioritised case, an escalation note for an overdue case, a closure report with before and after photos, and a daily brief on the overview. Each one shows its evidence and can be dismissed or snoozed, with undo.
+- **Approval before change.** Every record change shows what it will write and waits for Approve or Reject. It then runs through the same permission checks as a click and lands in the audit log, and the panel's Activity tab keeps each task with its time, who approved it and the result.
+
 ## In the command centre
 Click any screenshot to open that page in the live demo.
 
@@ -117,7 +128,7 @@ Click any screenshot to open that page in the live demo.
 <td width="50%"><a href="https://abood.media/tatweer/demo/#/aerial"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"></a><br><b>Aerial operations.</b> Drone patrols on Sentinel-2 imagery, alerts and replayed drone feeds side by side.</td>
 </tr>
 <tr>
-<td><a href="https://abood.media/tatweer/demo/#/fleet"><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"></a><br><b>Drone fleet.</b> The planned hybrid fleet (DJI Mavic 3E, 3T, 3M and Mini 4 Pro) with batteries, service and health, in 3D.</td>
+<td><a href="https://abood.media/tatweer/demo/#/fleet"><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"></a><br><b>Drone fleet.</b> The Rev 2 pilot fleet (1 DJI Mavic 3E, 1 Mavic 3T, 6 Mini 3) with batteries, service and health, in 3D.</td>
 <td><a href="https://abood.media/tatweer/demo/twin.html"><img src="docs/screenshots/twin.jpg" alt="Coastal twin following a drone"></a><br><b>Coastal twin.</b> Al Mirfa in 3D. Click a drone to follow it along its patrol, with modelled tide levels, open cases and crews.</td>
 </tr>
 </table>
@@ -194,7 +205,7 @@ A phone-first app for crews and the public. Installable, works offline, and sync
 - **Automated, with people where they count.** The AI confirms what it is sure of and opens the case itself. People check only the unsure detections, can correct the AI at any time, and the audit log shows whether the AI or a person made each call.
 - **Explainable priority.** Each case score lists its factors and where each one came from.
 - **Built for the field.** The crew app is an installable PWA that keeps working offline. Reporting takes four taps.
-- **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mini 4 Pro scouts for frequent checks, Mavic 3T and 3M as specialist options, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
+- **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mavic 3T for thermal wildlife work and Mini 3 scouts for frequent checks, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
 - **Privacy built in.** Wildlife locations are stored at zone level only, public reports need consent, and there is no real personal data in the repo.
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
 
@@ -282,7 +293,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 | Path | What it holds |
 |---|---|
-| `src/domain/` | The rules: `store.js` (every action), `permissions.js`, priority scoring, fleet and aircraft data |
+| `src/domain/` | The rules: `store.js` (every action), `permissions.js`, priority scoring, fleet and aircraft data, `missionauth.js` (mission records and checks), `intel.js` (the assistant: request reading, aircraft choice, action policy), `pilotplan.js` (Rev 2 cost model) |
 | `src/ui/` | Command centre views, flight console, 3D drone loader |
 | `src/field/` | Field app |
 | `src/wall/`, `src/twin/` | Operations wall, coastal twin |
@@ -290,11 +301,11 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 | `data/fixtures/` | The Al Mirfa scenario |
 | `docs/` | Decisions, test report, QA report, data provenance, visual identity |
 
-**From prototype to service:** the same rules engine sits behind a real API; DJI Cloud API (Mavic 3 Enterprise family) and a Mobile SDK V5 app (Mini 4 Pro) replace the simulated drone link; detection runs on real patrol footage. The decision log ([`docs/DECISION_LOG.md`](docs/DECISION_LOG.md)) records why each choice was made.
+**From prototype to service:** the same rules engine sits behind a real API; DJI Cloud API (Mavic 3 Enterprise family) and a Mobile SDK V5 app (Mini 3) replace the simulated drone link; detection runs on real patrol footage. The decision log ([`docs/DECISION_LOG.md`](docs/DECISION_LOG.md)) records why each choice was made.
 
 ## Tests
 ```bash
-node --test                                          # 35 tests: workflow rules, every role's permissions, validation, limits
+node --test                                          # 116 tests: workflow rules, permissions, mission authorization, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
