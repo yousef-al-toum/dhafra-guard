@@ -90,13 +90,13 @@ let el = null, busy = false;
 function view() {
   const t = load();
   const s = getState();
-  if (!t.open) return `<button type="button" class="tour-pill" data-t="open"><span class="tour-dot"></span>Judge demo${t.authId ? ` · ${STEPS.filter((x) => x.done(s, t)).length} of 10` : ''}</button>`;
+  if (!t.open) return ''; // no floating button: the demo opens from Mission planning only
   const cur = STEPS.findIndex((x) => !x.done(s, t));
   const canPlan = currentUser(s)?.role === 'ENVIRONMENT_CONTROLLER' || currentUser(s)?.role === 'COASTAL_REVIEWER';
   const n = STEPS.filter((x) => x.done(s, t)).length;
   const c = STEPS[cur];
   return `<div class="tour-card" role="dialog" aria-label="Guided judge demo">
-    <div class="tour-h"><div><span class="pw-kicker">Guided judge demo</span><b>${cur < 0 ? 'All ten steps done' : `Step ${cur + 1} of 10`}</b></div><button type="button" class="tour-x" data-t="min" aria-label="Minimise">–</button></div>
+    <div class="tour-h"><div><span class="pw-kicker">Guided judge demo</span><b>${cur < 0 ? 'All ten steps done' : `Step ${cur + 1} of 10`}</b></div><button type="button" class="tour-x" data-t="min" aria-label="Close the guided demo">×</button></div>
     <div class="tour-prog" aria-hidden="true">${STEPS.map((x, i) => `<i class="${x.done(s, t) ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>
     ${c ? `<div class="tour-cur"><b>${esc(c.title)}</b><p>${esc(c.say)}</p><button type="button" class="btn sm primary" data-t="run" ${busy || !canPlan ? 'disabled' : ''}>${busy ? 'Working…' : cur === 0 ? 'Start the demo' : 'Do this step'}</button></div>` : '<div class="tour-cur"><b>Done.</b><p>The mission was planned, screened, authorised (simulated), flown, logged, handed off and reported. Every record is in the audit log.</p></div>'}
     ${canPlan ? '' : '<p class="tour-note">Switch "Viewing as" to Mariam · Environment controller to run the demo.</p>'}

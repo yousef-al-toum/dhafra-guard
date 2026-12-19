@@ -154,7 +154,7 @@ function shell() {
     <div class="pw-hr">
       <span class="sim-flag" title="No government system is connected. Every decision on this page is simulated.">Simulation · not a government permit</span>
       <label class="sr-only" for="pwRec">Mission</label><select id="pwRec" class="pw-sel"></select>
-      <details class="pw-menu"><summary class="btn sm">Scenarios</summary><div class="pw-menu-b"><p>Load a simulated situation. Each creates a new record.</p>
+      <details class="pw-menu"><summary class="btn sm">Scenarios</summary><div class="pw-menu-b"><button type="button" data-pw="tour"><b>Guided ten-step demo</b></button><p>Or load a simulated situation. Each creates a new record.</p>
         ${SCENARIOS.map(([k, l]) => `<button type="button" data-scn="${k}">${esc(l)}</button>`).join('')}</div></details>
       <button type="button" class="btn sm primary" data-pw="new">New survey plan</button>
     </div>
