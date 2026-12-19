@@ -3,6 +3,8 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
 import { viewFlight, mountFlight, flightLive } from './flight.js';
+import { viewPlanner, mountPlanner, plannerLive } from './planner.js';
+import { mountTour } from './tour.js';
 import { MISSIONS } from './camsource.js';
 import { startAuth, getAuth, signOut, lockedUserId } from './auth.js';
 import { html, raw, mount, $, $$, fmtTime, fmtAgo, humanise, esc, pageHead } from './dom.js';
@@ -104,6 +106,7 @@ const ICON = {
   wildlife: '<path d="M4 14c2-5 6-8 11-8 2 0 4 .6 5 1.6-1 .4-2 1.2-2.6 2.4-1.6 3.3-4.6 5.6-8.4 6.2L4 17z"/><path d="M9 17l-1 3M13 16l1 3"/><circle cx="16.5" cy="9" r=".8"/>',
   sources: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+  plan: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   aerial: '<path d="M4 7l4-3 4 3 4-3 4 3"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="12" cy="15" r="2.5"/>',
   twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
@@ -115,7 +118,7 @@ const ICON = {
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)', agent: 'Operations agent', vision: 'Smart Vision lab' };
+const VIEW_TITLE = { plan: 'Mission planning', overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agro: 'Farms (pilot)', agent: 'Operations agent', vision: 'Smart Vision lab' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 // Collapsible menu: remembered on this device.
@@ -157,6 +160,7 @@ function renderShell(s) {
     ${item('observations', 'Detections', c.review, c.review > 0)}
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
     ${item('fleet', 'Drone fleet', s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0, false)}
+    ${item('plan', 'Mission planning', (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length, true)}
     <a class="nav-item nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
     ${item('sensors', 'Sensors', sensorAlerts().filter((x) => x.tone === 'warn').length, false)}
     ${item('agro', 'Farms (pilot)')}
@@ -875,12 +879,14 @@ function render() {
   renderShell(s);
   const { view, id, sub } = route();
   const main = $('#main');
+  mountTour();
   if (view === 'fleet' && sub === 'control' && flightLive(id, currentUser(s)?.id)) return; // keep the running flight; the console updates itself
+  if (view === 'plan' && plannerLive(id ?? null) && main.querySelector('#pw')) return; // the planner updates itself
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s) };
+  const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), agro: () => viewAgro(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
   if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
-  mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
+  mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' || view === 'plan' ? '' : html`<footer class="site-foot"><span>Scenario data for the Tatweer Edition 2 prototype. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect,
@@ -890,6 +896,7 @@ function render() {
   gateActions(s);
   if (view === 'sensors') mountWeather();
   if (view === 'fleet') { if (sub === 'control') mountFlight(); else mountFleet(); }
+  if (view === 'plan') mountPlanner(id);
   if (view === 'aerial') mountDeck();
   if (view === 'vision') mountVisionLab();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
