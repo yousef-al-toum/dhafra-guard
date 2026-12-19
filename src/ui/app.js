@@ -287,7 +287,6 @@ function viewOverview(s) {
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <h1>Al Mirfa coast today</h1>
-        <p>${c.review} capture${c.review === 1 ? '' : 's'} to review, ${open.length} open case${open.length === 1 ? '' : 's'}, ${crewsFree} clean-up crew${crewsFree === 1 ? '' : 's'} free.</p>
         <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a></div>
       </div>
     </section>

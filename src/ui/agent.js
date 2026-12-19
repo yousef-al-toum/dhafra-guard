@@ -255,7 +255,6 @@ export function viewAgent(s) {
   ${pageHead({ title: 'Operations agent', sub: 'Six agents read drones, reports and sensors. They act on low-risk steps and bring the rest to you.',
     actions: html`<span class="ag-status ${cfg.paused ? 'paused' : 'on'}"><span class="dot"></span>${cfg.paused ? 'Paused' : 'Running'}</span>
       <button class="btn sm ${cfg.paused ? 'primary' : ''}" type="button" data-agent="${cfg.paused ? 'resume' : 'pause'}">${cfg.paused ? 'Resume' : 'Pause all'}</button>` })}
-  <section class="oc-board">${raw(cv)}</section>
   <div class="oc-wrap">
     <aside class="card oc-panel"><div class="oc-panel-h" style="--c:${TINT[selected] ?? 'var(--dg-navy-800)'}"><span class="oc-ic">${raw(svgIcon(ICONS[selected] ?? ICONS.hub))}</span><div><h2>${title}</h2><small>${about}</small></div></div>
       <div class="oc-panel-b">${empty ? html`<p class="ag-empty">Nothing here right now.</p>` : body}
@@ -263,7 +262,10 @@ export function viewAgent(s) {
   <section class="card fl-log"><div class="card-h"><h2>Decision log</h2><a class="meta" href="#/activity">Full audit log</a></div><div class="card-b">
     ${cfg.feed.length ? html`<ol>${cfg.feed.slice(0, 10).map((f) => { const [label, tone] = OUTCOME[f.outcome] ?? [f.outcome, 'muted']; return html`<li><time>${new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span class="chip ag-o ${tone}">${label}</span><span>${f.title}${f.by && f.outcome !== 'auto' ? html` <small>by ${f.by}</small>` : ''}${f.note ? html` <small>${f.note}</small>` : ''}</span></li>`; })}</ol>` : html`<p class="ag-fine" style="margin:0">Steps the agents run, or that you approve, appear here and in the audit log.</p>`}
   </div></section>
-  </div>`;
+  </div>
+  <h2 class="oc-how">How the agents work</h2>
+  <section class="oc-board">${raw(cv)}</section>
+  `;
 }
 
 /** Scales the fixed-size canvas to the width of its board, like a zoom-to-fit. */
