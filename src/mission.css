@@ -331,3 +331,6 @@
 .nav a.nav-item.nav-sub { padding: 6px 10px; font-size: 13px; gap: 9px; }
 .nav a.nav-item.nav-sub svg { width: 15px; height: 15px; }
 html.nav-collapsed .nav-group { margin-left: 0; padding-left: 0; border-left: 0; }
+.nav-parent { display: flex; align-items: center; gap: 11px; padding: 8px 10px 4px; color: var(--ink); font-weight: 600; cursor: default; user-select: none; }
+.nav-parent svg { color: var(--ink-3); flex: none; }
+html.nav-collapsed .nav-parent { display: none; }

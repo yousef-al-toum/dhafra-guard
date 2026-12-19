@@ -157,8 +157,9 @@ function renderShell(s) {
     <div class="nav-section">Monitor</div>
     ${item('map', 'Map')}
     ${item('twin', 'Digital twin')}
-    ${item('observations', 'Detections', c.review, c.review > 0)}
+    <div class="nav-parent">${icon('observations')}<span class="label">Detections</span></div>
     <div class="nav-group" role="group" aria-label="Detections">
+      ${sub('observations', 'All detections', 'observations', c.review)}
       ${sub('vision', 'Smart Vision lab', 'vision')}
     </div>
     ${item('wildlife', 'Wildlife', (s.sightings ?? []).filter((x) => x.status === 'NEW').length, false)}
@@ -167,8 +168,9 @@ function renderShell(s) {
     ${item('cases', 'Cases', c.open, false)}
     ${item('crews', 'Crews')}
     <div class="nav-section">Aircraft</div>
-    <a class="nav-item" href="#/fleet" ${raw(r.view === 'fleet' && r.sub !== 'control' ? 'aria-current="page"' : '')}>${icon('fleet')}<span class="label">Drone fleet</span>${(() => { const g = s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0; return g ? html`<span class="count">${g}</span>` : ''; })()}</a>
+    <div class="nav-parent">${icon('fleet')}<span class="label">Drone fleet</span></div>
     <div class="nav-group" role="group" aria-label="Drone fleet">
+      <a class="nav-item nav-sub" href="#/fleet" ${raw(r.view === 'fleet' && r.sub !== 'control' ? 'aria-current="page"' : '')}>${icon('fleet')}<span class="label">Aircraft</span>${(() => { const g = s.fleet ? s.fleet.aircraft.filter((a) => healthOf(s.fleet, a).state === 'grounded').length : 0; return g ? html`<span class="count">${g}</span>` : ''; })()}</a>
       ${sub('plan', 'Mission planning', 'plan', (s.authorizations ?? []).filter((x) => ['SCREEN_FAILED', 'REASSESS', 'REJECTED'].includes(x.status)).length)}
       <a class="nav-item nav-sub nav-fly" href="#/fleet/${s.fleet?.aircraft.find((a) => a.status === 'READY')?.id ?? 'UAV-01'}/control" ${raw(r.view === 'fleet' && r.sub === 'control' ? 'aria-current="page"' : '')}>${icon('aerial')}<span class="label">Flight console</span></a>
       ${sub('aerial', 'Aerial operations', 'aerial')}
