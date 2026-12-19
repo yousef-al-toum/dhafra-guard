@@ -58,6 +58,34 @@ flowchart LR
   CREW -->|"after photo"| OPS
 ```
 
+## Authorization lifecycle (simulated)
+
+Implemented in `src/domain/missionauth.js` (rules) and `src/domain/store.js` (records, audit), shown in the Mission planning workspace (`#/plan`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Screening: run checks
+  Screening --> Draft: fix and re-screen
+  Screening --> Submitted: no blocking issue
+  Submitted --> UnderReview
+  UnderReview --> Approved: with conditions
+  UnderReview --> Rejected
+  Approved --> Expired: window passed
+  Approved --> Reassess: plan changed
+  Reassess --> Screening
+  Approved --> Active: activate in console
+  Active --> Suspended
+  Suspended --> Active: resume
+  Active --> Revoked
+  Active --> Completed: landed
+  Completed --> Archived
+```
+
+- A decision is bound to a fingerprint of the plan. Any change after approval moves the record to *Reassessment required*; the console refuses to launch on it.
+- An approval past its window becomes *Expired* and cannot be activated.
+- Every transition is written to the record's history and to the app's audit log with the user and time. All decisions are marked *simulated*.
+
 ## Capability matrix
 
 | Capability | Status |
@@ -68,6 +96,9 @@ flowchart LR
 | In-flight breach detection (height, boundary, time) with acknowledgement | Implemented and tested in simulation |
 | Mock UTM provider: request, decision, amendment, suspension, revocation, termination, completion | Implemented and tested in simulation |
 | Post-flight compliance report | Implemented and tested in simulation (not a regulatory record) |
+| Map-based mission planning (route, area, launch point, zones, VLOS, altitude profile, time window) | Implemented in simulation |
+| Printable authorization and post-flight report, marked as demonstration documents | Implemented in simulation |
+| Guided ten-step judge demo on live app state | Implemented |
 | Environmental loop: patrol, camera, on-device detection, observation for review, case, crew | Implemented and tested in simulation |
 | External UTM provider interface | Implemented but not externally integrated (fails closed) |
 | DJI Cloud API remote control and live video | Designed, not integrated |
