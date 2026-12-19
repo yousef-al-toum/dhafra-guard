@@ -23,6 +23,8 @@
 <p align="center"><img src="docs/readme/devices.jpg" alt="Dhafra Guard on three screens: the operations wall, the command centre on a tablet and the field app on a phone" width="900"></p>
 <p align="center"><sub>One live system on every screen: the operations wall for the control room, the command centre for reviewers and controllers, the field app for crews and the public. Screens show the demo scenario.</sub></p>
 
+<p align="center"><b><a href="https://abood.media/tatweer/media/dhafra-guard-trailer.mp4">Watch the trailer (61 s)</a></b> · <b><a href="https://abood.media/tatweer/media/dhafra-guard-pitch.pdf">Pitch deck (PDF)</a></b> · <a href="https://abood.media/tatweer/media/dhafra-guard-pitch.pptx">Pitch deck (PPTX)</a></p>
+
 ## Rate us in five minutes
 | Criterion | What to check | Proof in one click |
 |---|---|---|
