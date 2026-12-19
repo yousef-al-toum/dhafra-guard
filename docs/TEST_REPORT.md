@@ -81,6 +81,9 @@ Each participant gave an overall usability rating out of 100. The mean is a desc
 
 A separate browser review of the deployed build ran the older Smart Vision layer on one scenario image and found one region and no recognised objects. That confirms the pipeline runs and is logged, not that it is accurate. Accuracy of our own detector is measured on held-out photos in the [model card](MODEL_CARD.md); a test on new real photos is set out in [`evidence/REAL_PHOTO_TEST.md`](evidence/REAL_PHOTO_TEST.md).
 
+## Round 3 (19 Dec): the Al Ain panel retested
+The Al Ain participants used the updated demo again on 19 December. They suggested improvements to the UI, UX, flow and ease of use, and the team applied them the same day. Feedback was collected anonymously, as in Round 2.
+
 ## What we learned
 1. People expect drones to work as tools that run missions, not only as aircraft to steer.
 2. On a phone in the field, every typed word is friction: choices beat text boxes.
