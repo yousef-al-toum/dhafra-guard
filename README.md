@@ -44,7 +44,7 @@ Why it matters here, with sources (dugongs, turtles, Marawah, lost nets at Al Mi
 ## The idea
 **Drones do the looking, AI does the spotting, people do the cleaning.** Patrols fly survey lanes along the shore while the on-board AI detects litter, lost nets, oil sheen and wildlife live and raises an alert. Confident detections become cases and crew tasks by themselves. People step in only where they add the most: checking what the AI is unsure of, raising or correcting a detection, flying by hand when a drone is not on auto, and the clean-up on the ground. A drone flies back to prove the result, and every step is recorded.
 
-## Established hardware. Original intelligence.
+## Established hardware. Our Operations and Intelligence.
 We do not build aircraft. The proposed pilot flies commercially available DJI drones, so the work goes into the software that turns flights into action: detection, mission orchestration, the digital twin, incident management, the assistant, regulatory readiness and ground-crew coordination. This means less engineering risk, existing supply chains, spare parts and maintenance, a shorter route to a pilot, less capital up front, and a fleet that can be standardised or changed later.
 
 | Aircraft (proposed pilot) | Job | How Dhafra Guard would connect | Limits |
