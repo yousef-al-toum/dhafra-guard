@@ -96,7 +96,7 @@ async function render() {
     <div class="jg-three">
       <div><span>We protect</span><p>The Al Mirfa coastline in Al Dhafra: beaches, mangroves and the shallows where turtles and dugongs live.</p></div>
       <div><span>The threat</span><p>Litter, lost fishing nets, tar and dumped waste that reach a long, remote shore and can sit there unnoticed.</p></div>
-      <div><span>Our answer</span><p>Established hardware, original intelligence, coordinated action: commercial drones and phones find it, our AI flags it, the right authority and crew respond, evidence proves it.</p></div>
+      <div><span>Our answer</span><p>Satellite imagery, both thermal and visual, tells us where to look. Drones show what is actually happening, at higher resolution and live. AI classifies and prioritises the findings. Dhafra Guard coordinates the response and verifies that the environmental problem has been resolved.</p></div>
     </div>
     <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser. All the proof in one file: <a href="${doc('JUDGES.md')}" target="_blank" rel="noopener">JUDGES.md</a>.</span>
