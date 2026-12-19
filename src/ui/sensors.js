@@ -4,7 +4,7 @@ import { html, raw, fmtAgo, pageHead } from './dom.js';
 import { SENSORS, seriesFor, sensorAlerts } from '../domain/sensors.js';
 import { weatherDeskShell } from './weather.js';
 
-const KIND = { weather: 'Weather', water: 'Water quality', tide: 'Tide', bin: 'Smart bin', soil: 'Soil (agro pilot)' };
+const KIND = { weather: 'Weather', water: 'Water quality', tide: 'Tide', bin: 'Smart bin', thermal: 'Thermal camera', soil: 'Soil (agro pilot)' };
 const THRESH = { wind: 10, gust: 12, oil: 4, fill: 80 };
 const CAVEAT = {
   vwc: 'Calibrated to this soil; a raw probe count is not moisture.',
@@ -31,6 +31,7 @@ const ICON = {
   water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   tide: '<path d="M3 9c3-2.5 6 2.5 9 0s6 2.5 9 0M3 15c3-2.5 6 2.5 9 0s6 2.5 9 0"/>',
   bin: '<path d="M5 7h14M9 7V4h6v3M6.5 7l1 13h9l1-13"/>',
+  thermal: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v7"/>',
   soil: '<path d="M12 20v-7M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5zM4 20h16"/>',
 };
 const icon = (k) => raw(`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`);

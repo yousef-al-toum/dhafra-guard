@@ -8,6 +8,8 @@ export const SENSORS = [
   { id: 'TG-01', kind: 'tide', name: 'Tide gauge, Mirfa jetty', coord: [53.4869, 24.1022], metrics: [['level', 'Water level', 'm']], calibration: 'CAL-TG-2026-09', source: 'replayed' },
   { id: 'BIN-01', kind: 'bin', name: 'Smart bin, corniche north', coord: [53.4815, 24.1005], metrics: [['fill', 'Fill level', '%']], calibration: 'CAL-BIN-2026-12', source: 'simulated' },
   { id: 'BIN-02', kind: 'bin', name: 'Smart bin, public beach access', coord: [53.4640, 24.1112], metrics: [['fill', 'Fill level', '%']], calibration: 'CAL-BIN-2026-12', source: 'simulated' },
+  { id: 'TH-01', kind: 'thermal', name: 'Fixed thermal camera, Mirfa harbour fuel dock', coord: [53.4878, 24.1031], metrics: [['hot', 'Hottest spot', '°C'], ['delta', 'Above background', '°C']], calibration: 'CAL-TH-2026-12', source: 'simulated' },
+  { id: 'TH-02', kind: 'thermal', name: 'Thermal night watch, protected shoreline west', coord: [53.4433, 24.1006], metrics: [['bodies', 'Warm bodies on the shore', 'count'], ['sand', 'Sand surface', '°C']], calibration: 'CAL-TH-2026-12', source: 'simulated' },
   { id: 'SOIL-01', kind: 'soil', name: 'Soil probe, Liwa date-palm farm (pilot)', coord: [53.78, 23.12], metrics: [['vwc', 'Soil moisture (calibrated)', '%'], ['ec', 'Soil salinity (EC)', 'dS/m']], calibration: 'CAL-SOIL-2026-08', source: 'simulated' },
 ];
 
@@ -16,7 +18,8 @@ const hash = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - M
 
 /** Value of one metric at time t (ms). */
 export function valueAt(sensorId, metric, t) {
-  const h = (t / 3600e3) % 24; // hour of day
+  const h = (t / 3600e3) % 24; // hour of day (UTC)
+  const hl = (h + 4) % 24; // local hour, Gulf Standard Time
   const k = Math.floor(t / 600e3);
   const n = hash(k + sensorId.length * 7 + metric.length * 13) - 0.5;
   switch (metric) {
@@ -28,6 +31,11 @@ export function valueAt(sensorId, metric, t) {
     case 'sal': return 43 + n * 0.4;
     case 'level': return 0.9 * Math.sin((h / 12.42) * 2 * Math.PI) + n * 0.05;
     case 'fill': return Math.min(100, (((t / 3600e3) * (sensorId === 'BIN-01' ? 6.5 : 4)) % 110) + n * 4);
+    case 'hot': return valueAt(sensorId, 'bg', t) + valueAt(sensorId, 'delta', t);
+    case 'bg': return 22 + 8 * Math.sin(((hl - 8) / 24) * 2 * Math.PI) + n; // dock deck surface, December
+    case 'delta': return Math.max(2, 6 + n * 3 + (hl > 10.5 && hl < 13 ? 34 * Math.exp(-((hl - 11.8) ** 2) / 0.25) : 0)); // a pump running hot late morning
+    case 'bodies': return hl < 5 || hl > 19 ? Math.round(1 + 3 * (n + 0.5)) : 0;
+    case 'sand': return 21 + 9 * Math.sin(((hl - 8) / 24) * 2 * Math.PI) + n;
     case 'vwc': return 18 + 9 * Math.exp(-(((h + 24 - 5) % 24) / 6)) + n;
     case 'ec': return 4.2 + n * 0.3;
     default: return 0;
@@ -98,5 +106,10 @@ export function sensorAlerts(nowMs = Date.now()) {
     if (r.quality === 'stale') out.push({ tone: 'warn', sensor: id, title: `${id} stopped reporting`, rule: 'No reading for more than 30 minutes. Values shown are the last known.', value: `last ${Math.round(r.value)}%` });
     else if (r.value >= 80) out.push({ tone: 'warn', sensor: id, title: `${sn.name} almost full`, rule: 'Empty bins above 80% before wind spreads the litter: a prevention task, not a clean-up.', value: `${Math.round(r.value)}%` });
   }
+  const th = seriesFor(SENSORS.find((x) => x.id === 'TH-01'), 'delta', nowMs);
+  const thPeak = Math.max(...th.pts.map((p) => p[1]));
+  if (thPeak > 25) out.push({ tone: 'warn', sensor: 'TH-01', title: 'Hot spot at the fuel dock in the last 24 h', rule: 'More than 25 °C above the background: check for fire or overheating equipment. A thermal reading alone does not confirm a fire.', value: `peak +${Math.round(thPeak)} °C` });
+  const nb = seriesFor(SENSORS.find((x) => x.id === 'TH-02'), 'bodies', nowMs).latest;
+  if (nb.value > 0) out.push({ tone: 'info', sensor: 'TH-02', title: 'Warm bodies on the protected shore tonight', rule: 'People, animals or nesting turtles: check the visual view before any action, and keep disturbance low.', value: `${nb.value} now` });
   return out;
 }
