@@ -23,6 +23,17 @@
 <p align="center"><img src="docs/readme/devices.jpg" alt="Dhafra Guard on three screens: the operations wall, the command centre on a tablet and the field app on a phone" width="900"></p>
 <p align="center"><sub>One live system on every screen: the operations wall for the control room, the command centre for reviewers and controllers, the field app for crews and the public. Screens show the demo scenario.</sub></p>
 
+## Rate us in five minutes
+| Criterion | What to check | Proof in one click |
+|---|---|---|
+| **Problem and fit** | A real Al Dhafra coastal problem, with the people who would use it | [The problem](#the-problem), [who would use it](#who-would-use-it) |
+| **Working product** | The full loop runs live: patrol, AI detection, review, case, crew on a phone, evidence, verified close | [Live demo](https://abood.media/tatweer/demo/), [judges path](https://abood.media/tatweer/demo/judges.html) |
+| **Original AI** | Three models we trained, measured on held-out data: litter 86% precision; shells and rocks wrongly flagged drop from 92 to 7; thermal mAP50 0.66 | [Detection stack](#our-detection-stack-three-models-in-layers), [Smart Vision lab](https://abood.media/tatweer/demo/index.html?as=controller#/vision) |
+| **Innovation** | Layered AI, thermal drone view, an operations agent with human approval, a digital twin | [Flight console](https://abood.media/tatweer/demo/index.html?as=controller#/fleet/UAV-06/control), [operations agent](https://abood.media/tatweer/demo/index.html?as=controller#/agent) |
+| **Tested with people** | 12 people outside the team over three rounds; every finding traced to a change | [Tested with real people](#tested-with-real-people) |
+| **Feasibility** | Commercial drones, a costed pilot, and a software-first start with no aircraft | [Established hardware](#established-hardware-our-operations-and-intelligence), [feasibility study](docs/FEASIBILITY.md) |
+| **Engineering quality** | 139 automated tests (128 JavaScript, 11 Python), open source, honest labels on every simulation | [Tests](#tests), [JUDGES.md](JUDGES.md) |
+
 ## What it guards
 | <img src="docs/readme/icons/sense.svg" width="28" alt=""><br>**Clean coast** | <img src="docs/readme/icons/verify.svg" width="28" alt=""><br>**Marine Watch** | <img src="docs/readme/icons/review.svg" width="28" alt=""><br>**Wildlife** | <img src="docs/readme/icons/learn.svg" width="28" alt=""><br>**Coast sensing** |
 |---|---|---|---|
