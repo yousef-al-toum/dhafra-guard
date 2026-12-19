@@ -14,12 +14,12 @@ const GST_MS = 4 * 3600e3;
 
 /** Lifecycle stages shown in the stepper. */
 export const STAGES = ['Draft', 'Preflight screening', 'Submitted', 'Under review', 'Decision', 'Mission active', 'Completed', 'Archived'];
-const STAGE_OF = { DRAFT: 0, SCREEN_FAILED: 1, SCREENED: 1, REASSESS: 1, SUBMITTED: 2, UNDER_REVIEW: 3, APPROVED: 4, REJECTED: 4, EXPIRED: 4, SUSPENDED: 4, REVOKED: 4, ACTIVE: 5, COMPLETED: 6, ARCHIVED: 7 };
+const STAGE_OF = { DRAFT: 0, SCREEN_FAILED: 1, SCREENED: 1, REASSESS: 1, SUBMITTED: 2, UNDER_REVIEW: 3, APPROVED: 4, REJECTED: 4, EXPIRED: 4, SUSPENDED: 4, REVOKED: 4, CANCELLED: 4, ACTIVE: 5, COMPLETED: 6, ARCHIVED: 7 };
 export const stageOf = (status) => STAGE_OF[status] ?? 0;
 export const STATUS_LABEL = {
   DRAFT: 'Draft', SCREEN_FAILED: 'Screening failed', SCREENED: 'Screened', REASSESS: 'Reassessment needed', SUBMITTED: 'Submitted',
   UNDER_REVIEW: 'Under review', APPROVED: 'Approved with conditions', REJECTED: 'Rejected', EXPIRED: 'Expired', SUSPENDED: 'Suspended',
-  REVOKED: 'Revoked', ACTIVE: 'Mission active', COMPLETED: 'Completed', ARCHIVED: 'Archived',
+  REVOKED: 'Revoked', CANCELLED: 'Cancelled by operator', ACTIVE: 'Mission active', COMPLETED: 'Completed', ARCHIVED: 'Archived',
 };
 
 // ---------------------------------------------------------------- scenario data (simulated)
@@ -54,9 +54,9 @@ export const LIMITS = { ceilingM: 90, vlosM: 500, maxWindowMin: 120, minVisKm: 5
 /** Scenario airspace and environmental zones near Al Mirfa. Illustrative shapes, NOT real airspace data. */
 export const ZONES = [
   { id: 'R-SIM-1', kind: 'restricted', name: 'Restricted area R-SIM-1 (scenario)', rule: 'No flight without a specific approval (scenario rule).', floorM: 0, ceilM: 9999,
-    poly: [[53.4668, 24.1146], [53.4712, 24.1146], [53.4712, 24.1186], [53.4668, 24.1186]] },
+    poly: [[53.461238, 24.114148], [53.463899, 24.114148], [53.463899, 24.116127], [53.461238, 24.116127]] },
   { id: 'ENV-SIM-1', kind: 'environment', name: 'Shorebird roost buffer (scenario)', rule: 'Stay at or above 60 m and do not hover over the roost (scenario condition).', minAltM: 60,
-    poly: [[53.4608, 24.1076], [53.4634, 24.1062], [53.4646, 24.1080], [53.4620, 24.1094]] },
+    poly: [[53.465189, 24.11074], [53.466076, 24.1102], [53.465633, 24.109526], [53.464746, 24.110065]] },
 ];
 
 /** Scenario weather for the window. A real deployment reads the provider's weather service. */
@@ -65,10 +65,10 @@ export const WEATHER = { source: 'Scenario forecast (simulated)', windKmh: 14, g
 /** Mission templates for Al Mirfa. `path` is the proposed flight path, starting and ending at launch. */
 export const TEMPLATES = {
   survey: { title: 'Clean Coast survey, Al Mirfa Public Beach', objective: 'Map litter on the tideline after the weekend and send confirmed items to a crew.',
-    path: [[53.4638, 24.1119], [53.4620, 24.1132], [53.4602, 24.1112], [53.4615, 24.1095], [53.4640, 24.1088], [53.4655, 24.1104], [53.4638, 24.1119]] },
+    path: [[53.4638, 24.1119], [53.462736, 24.113708], [53.463564, 24.112763], [53.465041, 24.111145], [53.465987, 24.109661], [53.465396, 24.109337], [53.464214, 24.110956], [53.463031, 24.112494], [53.4638, 24.1119]] },
   // The judge demo's first draft: too high, and it clips the scenario restricted area.
   draft: { title: 'Clean Coast survey, Al Mirfa Public Beach', objective: 'Map litter on the tideline after the weekend and send confirmed items to a crew.',
-    path: [[53.4638, 24.1119], [53.4658, 24.1134], [53.4672, 24.1150], [53.4655, 24.1104], [53.4615, 24.1095], [53.4602, 24.1112], [53.4638, 24.1119]] },
+    path: [[53.4638, 24.1119], [53.462322, 24.114868], [53.462736, 24.113708], [53.463564, 24.112763], [53.465041, 24.111145], [53.465987, 24.109661], [53.465396, 24.109337], [53.464214, 24.110956], [53.4638, 24.1119]] },
 };
 
 // ---------------------------------------------------------------- geometry
@@ -138,12 +138,15 @@ export function gstDate(iso) {
 }
 export const endOf = (plan) => new Date(Date.parse(plan.startUtc) + plan.durationMin * 60000).toISOString();
 
+/** A short survey loop around another aircraft's launch point. */
+export const loopPath = (launch) => [[0, 0], [-160, 120], [160, 120], [160, -90], [-160, -90], [0, 0]].map((q) => fromLocal(q, launch).map((v) => +v.toFixed(6)));
+
 export function newPlan({ uav = 'UAV-01', template = 'survey', now, pilotId = 'plt_01', maxAltM = 60 } = {}) {
   const t = TEMPLATES[template] ?? TEMPLATES.survey;
-  const start = new Date(Math.ceil((Date.parse(now) + 2 * 60000) / 300000) * 300000).toISOString(); // next 5-minute mark
+  const start = new Date(Math.floor(Date.parse(now) / 60000) * 60000).toISOString(); // starts now, to the minute
   return {
     uav, pilotId, title: t.title, purpose: 'Environmental survey: coastal litter', objective: t.objective,
-    launch: [...(LAUNCH[uav] ?? LAUNCH['UAV-01'])], path: t.path.map((p) => [...p]), bufferM: LIMITS.bufferM,
+    launch: [...(LAUNCH[uav] ?? LAUNCH['UAV-01'])], path: uav === 'UAV-01' || !LAUNCH[uav] ? t.path.map((p) => [...p]) : loopPath(LAUNCH[uav]), bufferM: LIMITS.bufferM,
     startUtc: start, durationMin: 40, minAltM: 0, maxAltM, datum: 'AGL', classification: 'VLOS', speedMs: 8,
     camera: { use: true, kind: 'RGB nadir and oblique, shoreline only', privacy: 'Seaward framing; faces and plates blurred before storage' },
     contingency: { lostLink: 'Return to launch at 60 m AGL', lowBattery: 'Return to launch at 25%', flyaway: 'Aircraft geofence at the operating area; notify the provider', emergency: 'Land at the nearest clear point on the beach; report within 3 hours' },
@@ -293,7 +296,7 @@ export function canActivate(rec, now) {
   if (s === 'REASSESS') return err('REASSESS', 'The plan changed after approval. Screen and submit it again.');
   if (s !== 'APPROVED') return err('NOT_APPROVED', `${rec.ref} is ${STATUS_LABEL[s].toLowerCase()}, not approved.`);
   if (fingerprint(rec.plan) !== rec.decision.fingerprint) return err('REASSESS', 'The plan differs from the approved one.');
-  if (Date.parse(now) < Date.parse(rec.decision.validFrom) - 15 * 60000) return err('EARLY', `Valid from ${gstTime(rec.decision.validFrom)} GST.`);
+  if (Date.parse(now) < Date.parse(rec.decision.validFrom) - 60000) return err('EARLY', `Valid from ${gstTime(rec.decision.validFrom)} GST.`);
   return { ok: true };
 }
 
@@ -364,8 +367,11 @@ export function transition(recIn, type, a = {}, { now, others = [] } = {}) {
       rec.flight = a.flight ?? null;
       rec.completedAt = now;
       return step('COMPLETED', `Flight complete${a.flight?.breaches?.length ? ` with ${a.flight.breaches.length} envelope alert${a.flight.breaches.length > 1 ? 's' : ''}` : ', inside the approved envelope'}.`);
+    case 'CANCEL':
+      if (['ACTIVE', 'COMPLETED', 'ARCHIVED', 'REVOKED', 'CANCELLED'].includes(s)) return err('STATE', `${STATUS_LABEL[s]} records cannot be cancelled.`);
+      return step('CANCELLED', a.reason || 'Cancelled by the operator.');
     case 'ARCHIVE':
-      if (!['COMPLETED', 'REJECTED', 'REVOKED', 'EXPIRED', 'DRAFT', 'SCREEN_FAILED'].includes(s)) return err('STATE', `${STATUS_LABEL[s]} records cannot be archived yet.`);
+      if (!['COMPLETED', 'REJECTED', 'REVOKED', 'EXPIRED', 'CANCELLED', 'DRAFT', 'SCREEN_FAILED'].includes(s)) return err('STATE', `${STATUS_LABEL[s]} records cannot be archived yet.`);
       return step('ARCHIVED', 'Archived with its full history.');
     default:
       return err('UNKNOWN', `Unknown step ${type}.`);
