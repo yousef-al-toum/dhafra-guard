@@ -94,9 +94,9 @@ export function evidenceViewer(s, obs, opts = {}) {
   </div>`;
 }
 
-/** Quiet provenance tag (CANON 32): what the media is, in two or three words. */
+/** Quiet provenance tag: what the media is, in two or three words. */
 export function provChip(asset) {
-  if (!asset || asset.assetClass === 'AI_GENERATED_AERIAL') return ''; // disclosed once, in the footer and Sources (CANON 50)
+  if (!asset || asset.assetClass === 'AI_GENERATED_AERIAL') return ''; // disclosed once, in the footer and Sources
   const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source' }[asset.assetClass] ?? 'Media';
   return html`<span class="prov" title="${ASSET_CLASS_LABEL[asset.assetClass] ?? ''}">${label}</span>`;
 }

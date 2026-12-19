@@ -1,5 +1,5 @@
 /* Dhafra Guard brand tokens. Environmental green direction on a light,
-   official, calm canvas (CANON 45). Geometric display type. See docs/BRAND.md.
+   official, calm canvas. Geometric display type. See docs/BRAND.md.
    The --dg-navy-* names are legacy aliases kept so older rules still resolve;
    they hold the GREEN scale now. Prefer --dg-green-* in new code. */
 @font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url('../../vendor/fonts/poppins/poppins-400.woff2') format('woff2'); }

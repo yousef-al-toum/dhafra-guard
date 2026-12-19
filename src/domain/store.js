@@ -29,7 +29,7 @@ export const MAX_UPLOAD_BYTES = 900_000;
 export const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const OPEN_CASE_STATUSES = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
 const ACCEPTED_REVIEW = ['accepted', 'relabelled'];
-/** AI-first: a calibrated model's detections at or above this confidence are confirmed without a person (CANON 62). */
+/** AI-first: a calibrated model's detections at or above this confidence are confirmed without a person. */
 export const AUTO_CONFIDENCE = 0.8;
 
 /** What kind of field work an observation leads to. A surface sheen is never cleaned up from an image: it is sampled. */
@@ -219,7 +219,7 @@ function guard(user, capability, s) {
   return r.ok ? null : fail('FORBIDDEN', r.reason, { suggestion: r.suggestion });
 }
 
-/** AI-first (CANON 62): once every region on an observation is settled, by the AI or a person, the case
+/** AI-first: once every region on an observation is settled, by the AI or a person, the case
  * is opened automatically when the acting role may open cases. Duplicates and other refusals leave it to a person. */
 function autoCase(s, obsId, ctx) {
   const obs = byId(s.observations, obsId);
