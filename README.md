@@ -236,6 +236,8 @@ Twelve people outside the team used it: two at Milestone 3 and ten in Al Ain on 
 | Tester 2 | Field crew lead, then public reporter, on a phone | Fewer keystrokes: choices instead of typing, location filled in automatically |
 | Follow-up feedback | Field app, on a phone | The report became **three short steps** with icon tiles and one dropdown; the crew home shows only the next task |
 
+Staff guide: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+
 ## Run it in one minute
 Needs Python 3 and a current browser. No install, no build step.
 
