@@ -67,7 +67,7 @@ function pixels(source, width) {
  * Returns [{ box: [x1, y1, x2, y2] normalised 0..1, score, label }], strongest first.
  * `width` is the working resolution: 1024 for photos, about 640 for live video.
  */
-export async function detectLitter(source, { width = 1024, threshold = null, max = 60 } = {}) {
+export async function detectLitter(source, { width = 1024, threshold = null, max = 60, layered = true } = {}) {
   const { ort, session, meta } = await loadLitterNet();
   const { data, w, h } = pixels(source, width);
   const n = w * h;
@@ -88,7 +88,56 @@ export async function detectLitter(source, { width = 1024, threshold = null, max
     found.push({ box: [Math.max(0, (cx - bw / 2) / w), Math.max(0, (cy - bh / 2) / h), Math.min(1, (cx + bw / 2) / w), Math.min(1, (cy + bh / 2) / h)], score: v, label: 'litter' });
   }
   found.sort((a, b) => b.score - a.score);
-  return found.slice(0, max);
+  const top = found.slice(0, max);
+  if (layered && top.length) await naturalLayer(top, w, h).catch(() => {}); // the detector's boxes stand if the filter cannot load
+  return top;
+}
+
+// Layer 2: the natural-object filter. Each box the detector proposes is cropped with some context and
+// classified as litter or as something that belongs on a beach (shell, rock, seaweed, driftwood, coral,
+// crab, mangrove, bare ground). Boxes it is confident are natural get `natural: { kind, p }` and are
+// left out of the litter count; they stay visible, greyed, so a person can see what was set aside.
+export const NATURAL_KINDS = { shell: 'Sea shell', rock: 'Rock', seaweed: 'Seaweed', wood: 'Driftwood', coral: 'Coral rubble', crab: 'Crab', mangrove: 'Mangrove root', ground: 'Bare ground' };
+const NAT_CLASSES = ['litter', 'shell', 'rock', 'seaweed', 'wood', 'coral', 'crab', 'mangrove', 'ground'];
+let natReady = null;
+export function loadNaturalFilter() {
+  if (!natReady) {
+    natReady = (async () => {
+      const { ort } = await loadLitterNet();
+      const [session, meta] = await Promise.all([
+        ort.InferenceSession.create('models/dhafra-natural-v1.onnx', { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }),
+        fetch('models/dhafra-natural-v1.json').then((r) => r.json()).catch(() => ({ threshold: 0.7 })),
+      ]);
+      return { ort, session, meta };
+    })();
+    natReady.catch(() => { natReady = null; });
+  }
+  return natReady;
+}
+const crop = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+async function naturalLayer(items, w, h) {
+  const { ort, session, meta } = await loadNaturalFilter();
+  const S = 96, M = 0.35;
+  crop.width = S; crop.height = S;
+  const g = crop.getContext('2d', { willReadFrequently: true });
+  const n = S * S, chw = new Float32Array(items.length * 3 * n);
+  items.forEach((d, k) => {
+    const [x1, y1, x2, y2] = [d.box[0] * w, d.box[1] * h, d.box[2] * w, d.box[3] * h];
+    const s = Math.max(x2 - x1, y2 - y1) * (1 + 2 * M), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    g.clearRect(0, 0, S, S);
+    g.drawImage(canvas, cx - s / 2, cy - s / 2, s, s, 0, 0, S, S);
+    const px = g.getImageData(0, 0, S, S).data, o = k * 3 * n;
+    for (let i = 0, j = 0; i < n; i++, j += 4) { chw[o + i] = px[j]; chw[o + n + i] = px[j + 1]; chw[o + 2 * n + i] = px[j + 2]; }
+  });
+  const out = await session.run({ crops: new ort.Tensor('float32', chw, [items.length, 3, S, S]) });
+  const P = out.probs.data, C = NAT_CLASSES.length, thr = meta.threshold ?? 0.7;
+  items.forEach((d, k) => {
+    const row = Array.from(P.slice(k * C, (k + 1) * C));
+    const pNat = 1 - row[0];
+    let best = 1; for (let c = 2; c < C; c++) if (row[c] > row[best]) best = c;
+    d.pLitter = row[0];
+    if (pNat >= thr) d.natural = { kind: NAT_CLASSES[best], label: NATURAL_KINDS[NAT_CLASSES[best]], p: pNat };
+  });
 }
 
 /**
@@ -109,10 +158,10 @@ export class Tracker {
       dets.forEach((d, i) => { if (!used.has(i)) { const o = iou(t.box, d.box); if (o > best) { best = o; bi = i; } } });
       if (best > 0.15) {
         const d = dets[bi]; used.add(bi);
-        t.box = t.box.map((v, j) => v * 0.4 + d.box[j] * 0.6); t.score = t.score * 0.5 + d.score * 0.5; t.hits++; t.miss = 0;
+        t.box = t.box.map((v, j) => v * 0.4 + d.box[j] * 0.6); t.score = t.score * 0.5 + d.score * 0.5; t.hits++; t.miss = 0; t.natural = d.natural; t.pLitter = d.pLitter;
       } else t.miss++;
     }
-    dets.forEach((d, i) => { if (!used.has(i)) this.tracks.push({ id: this.next++, box: d.box, score: d.score, hits: 1, miss: 0 }); });
+    dets.forEach((d, i) => { if (!used.has(i)) this.tracks.push({ id: this.next++, box: d.box, score: d.score, natural: d.natural, pLitter: d.pLitter, hits: 1, miss: 0 }); });
     this.tracks = this.tracks.filter((t) => t.miss < 4);
     return this.tracks.filter((t) => t.hits >= 2);
   }

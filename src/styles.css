@@ -1845,3 +1845,19 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .ib-flow-h h2 { margin: 0; font-size: 18px; }
 .ib-flow-h span { color: var(--muted, #6b7680); font-size: 13.5px; }
 .ib-flow .oc-board { border: 0; background: none; margin: 0; }
+/* Smart Vision lab: modes, layered boxes, legend */
+.vl-modes { display: inline-flex; gap: 4px; padding: 4px; background: #eef1f3; border-radius: 12px; align-self: flex-end; }
+.vl-modes button { border: 0; background: none; padding: 9px 14px; border-radius: 9px; font: 600 13.5px/1 var(--font-ui, inherit); color: #4a5560; cursor: pointer; }
+.vl-modes button[aria-selected="true"] { background: #fff; color: #0b2540; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.vl-box.nat { border: 1.5px dashed rgba(235,240,245,.9); box-shadow: none; opacity: .85; }
+.vl-box.nat span { background: rgba(40,48,56,.85); color: #e9eef2; font-weight: 600; }
+.vl-box.th { border-color: var(--bc); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.vl-box.th span { background: var(--bc); color: #111; }
+.vl-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 12.5px; color: #4a5560; margin: 10px 0 0; }
+.vl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.vl-legend i { width: 14px; height: 10px; border-radius: 2px; border: 2px solid var(--bc, #ffb547); display: inline-block; }
+.vl-legend i.nat { border: 1.5px dashed #7b8790; }
+.vl-legend small { flex-basis: 100%; color: #6b7680; }
+.vl-src[hidden], #vl-cam[hidden] { display: none !important; }
+.vl-l2 { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line, #e4e7ea); }
+.vl-l2 h3 { margin: 0 0 8px; font-size: 14px; }

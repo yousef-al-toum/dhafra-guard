@@ -1,0 +1,139 @@
+{
+ "model": "dhafra-natural-v1",
+ "threshold": 0.8,
+ "classes": [
+  "litter",
+  "shell",
+  "rock",
+  "seaweed",
+  "wood",
+  "coral",
+  "crab",
+  "mangrove",
+  "ground"
+ ],
+ "input": "N x 3 x 96 x 96 RGB 0..255: the detector box, square, with 0.35 of its size added on each side",
+ "natural": {
+  "objects": 104,
+  "detector_flagged": 92,
+  "after_filter": 7,
+  "per_class": {
+   "shell": {
+    "objects": 27,
+    "detector_flagged": 24,
+    "after_filter": 1
+   },
+   "rock": {
+    "objects": 27,
+    "detector_flagged": 22,
+    "after_filter": 3
+   },
+   "seaweed": {
+    "objects": 23,
+    "detector_flagged": 22,
+    "after_filter": 1
+   },
+   "wood": {
+    "objects": 17,
+    "detector_flagged": 17,
+    "after_filter": 1
+   },
+   "crab": {
+    "objects": 2,
+    "detector_flagged": 2,
+    "after_filter": 0
+   },
+   "mangrove": {
+    "objects": 8,
+    "detector_flagged": 5,
+    "after_filter": 1
+   }
+  }
+ },
+ "control": {
+  "objects": 150,
+  "detector_flagged": 141,
+  "kept": 132
+ },
+ "photos": {
+  "litter_items": 401,
+  "precision_before": 0.861,
+  "precision_after": 0.863,
+  "recall_before": 0.636,
+  "recall_after": 0.628,
+  "real_litter_dropped": 3,
+  "false_boxes_removed": 1
+ },
+ "coast_frames": {
+  "frames": 38,
+  "false_alarms_per_frame_before": 0.342,
+  "after": 0.316
+ },
+ "sweep": [
+  {
+   "threshold": 0.6,
+   "A_precision": 0.868,
+   "A_recall": 0.621,
+   "A_real_litter_dropped": 6,
+   "A_false_boxes_removed": 3,
+   "B_false_alarms_per_frame": 0.316,
+   "B_set_aside_as": {
+    "wood": 1
+   },
+   "C_natural_still_litter": 3,
+   "C_control_litter_kept": 124
+  },
+  {
+   "threshold": 0.7,
+   "A_precision": 0.866,
+   "A_recall": 0.628,
+   "A_real_litter_dropped": 3,
+   "A_false_boxes_removed": 2,
+   "B_false_alarms_per_frame": 0.316,
+   "B_set_aside_as": {
+    "wood": 1
+   },
+   "C_natural_still_litter": 5,
+   "C_control_litter_kept": 127
+  },
+  {
+   "threshold": 0.8,
+   "A_precision": 0.863,
+   "A_recall": 0.628,
+   "A_real_litter_dropped": 3,
+   "A_false_boxes_removed": 1,
+   "B_false_alarms_per_frame": 0.316,
+   "B_set_aside_as": {
+    "wood": 1
+   },
+   "C_natural_still_litter": 7,
+   "C_control_litter_kept": 132
+  },
+  {
+   "threshold": 0.85,
+   "A_precision": 0.863,
+   "A_recall": 0.631,
+   "A_real_litter_dropped": 2,
+   "A_false_boxes_removed": 1,
+   "B_false_alarms_per_frame": 0.316,
+   "B_set_aside_as": {
+    "wood": 1
+   },
+   "C_natural_still_litter": 11,
+   "C_control_litter_kept": 136
+  },
+  {
+   "threshold": 0.9,
+   "A_precision": 0.861,
+   "A_recall": 0.636,
+   "A_real_litter_dropped": 0,
+   "A_false_boxes_removed": 0,
+   "B_false_alarms_per_frame": 0.342,
+   "B_set_aside_as": {},
+   "C_natural_still_litter": 13,
+   "C_control_litter_kept": 137
+  }
+ ],
+ "data": "Litter: UAVVaste (CC BY 4.0) training flights. Natural objects: 493 Wikimedia Commons photos (CC0, PD, CC BY, CC BY-SA), docs/data/natural-filter-credits.md. Ground: Al Dhafra coast frames.",
+ "limits": "Natural-object photos are close-ups from other coasts, shrunk to drone scale and placed on coast frames; no coral photos were found. To be checked on labelled shells and rocks from our own Al Mirfa flights."
+}

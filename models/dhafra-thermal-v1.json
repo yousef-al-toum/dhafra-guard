@@ -1,0 +1,46 @@
+{
+ "model": "dhafra-thermal-v1",
+ "threshold": 0.4,
+ "classes": {
+  "person": {
+   "objects": 2611,
+   "ap50": 0.621
+  },
+  "vehicle": {
+   "objects": 1373,
+   "ap50": 0.672
+  },
+  "bicycle": {
+   "objects": 796,
+   "ap50": 0.427
+  }
+ },
+ "input": "one grey channel 0..255, white-hot",
+ "images": 579,
+ "map50": 0.573,
+ "curve": [
+  {
+   "threshold": 0.2,
+   "precision": 0.325,
+   "recall": 0.743
+  },
+  {
+   "threshold": 0.3,
+   "precision": 0.518,
+   "recall": 0.707
+  },
+  {
+   "threshold": 0.4,
+   "precision": 0.665,
+   "recall": 0.645
+  },
+  {
+   "threshold": 0.5,
+   "precision": 0.778,
+   "recall": 0.526
+  }
+ ],
+ "note": "Precision and recall count a box as right only when it overlaps a labelled object of the same class by IoU 0.5 or more. Test frames are the HIT-UAV test split (579 frames, 60 to 130 m, day and night), never used in training. These frames are from another country, not Al Dhafra: to be checked on our own Mavic 3T flights.",
+ "data": "HIT-UAV (Suo et al., Scientific Data 10:227, 2023), CC BY 4.0",
+ "training": "900 steps on CPU, 256 px crops, batch 12, from ImageNet weights"
+}

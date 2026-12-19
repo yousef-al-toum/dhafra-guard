@@ -177,6 +177,36 @@ Click any screenshot to open that page in the live demo.
 
 The flight console opens with control granted. Before take-off, the **mission readiness** card checks the plan against a simulated permission (window, altitude ceiling, area, aircraft registration and camera clearance) and asks a mock UTM provider for clearance. Each drone starts where its footage was filmed and flies in 3D over detailed satellite imagery (Esri) with the town's buildings in 3D, built from open footprint data. A street minimap sits bottom left and the camera view top right. Fly with the on-screen remote or the keyboard (W A S D and the arrow keys), or send an **auto survey** that flies lawnmower lanes at 60 m and comes home. The console follows DJI's remote-control pattern: the pilot approves control and can take it back at any moment, with the aircraft's own geofence and height limit, and automatic return home on low battery. If the aircraft has no usable authorization, the demo issues a simulated one on the spot, so take-off always works; the planner shows each step and each refusal for anyone who wants them. Press **Patrol demo** for a 90-second patrol: clearance, take-off, beach strip, zoom, detection, return home. **It is a simulation: no commands reach an aircraft.**
 
+## Our detection stack: three models, in layers
+We trained three models for this project and they work together. Each one does one job, and the second checks the first.
+
+```mermaid
+flowchart LR
+  F[Drone frame, visible] --> L1[Layer 1: litter detector<br>finds every candidate]
+  L1 --> L2[Layer 2: natural-object filter<br>shell, rock, seaweed, driftwood,<br>crab, mangrove root, bare ground?]
+  L2 -->|litter| K[Litter box]
+  L2 -->|belongs on the beach| A[Set aside, shown greyed]
+  T[Drone frame, thermal] --> T1[Thermal detector<br>people, vehicles, bicycles]
+  T --> T2[Heat rules<br>hot spot, warm engine, roost]
+  K --> P[A person confirms]
+  T1 --> P
+  T2 --> P
+```
+
+| Model | Job | Trained on | Result on data it never trained on | Size, speed |
+|---|---|---|---|---|
+| **Litter detector** (layer 1) | Box every possible litter item | 283 UAVVaste drone photos, 1,509 boxes drawn by people; real litter pasted on Al Dhafra coast frames; wildlife frames with no litter | AP50 0.69; 86% of boxes are litter (IoU 0.5), finds 64% (401 items, 62 photos) | 11.4 MB, about 0.5 s a frame in a browser |
+| **Natural-object filter** (layer 2) | Say whether a box is litter or something that belongs on a beach | Litter crops from the same drone photos; 493 openly licensed photos of shells, rocks, seaweed, driftwood, crabs and mangrove roots, shrunk to drone scale; Al Dhafra ground | Of 104 shells, rocks, seaweed and driftwood at drone scale, layer 1 alone calls 92 litter; after layer 2, 7. It keeps 94% of litter shown the same way | 16.9 MB, one batch per frame |
+| **Thermal detector** | Find people, vehicles and bicycles by heat | HIT-UAV: 2,029 drone infrared frames, 17,518 boxes, 60 to 130 m, day and night | mAP50 0.57 (vehicle 0.67, person 0.62, bicycle 0.43) on 579 test frames; at threshold 0.4, 67% of boxes are right and it finds 65% | 11.4 MB, about 1.4 s a frame in a browser |
+
+All three run on the device (ONNX Runtime Web), so no image leaves it, and every find still goes to a person.
+
+**Why a second layer.** A beach is full of things that look like litter from 30 m up: shells, pale rocks, clumps of seaweed, bleached driftwood. Our litter detector, on its own, called 92 of 104 such objects litter. Retraining it to ignore them would cost it litter it should find. So a second model looks only at the boxes the first one draws, with some sand around each, and answers *litter* or names what it is. Boxes it is confident are natural (0.8 or more) are set aside, not deleted: the reviewer sees them greyed, labelled *Sea shell, not litter*. On real held-out drone photos it costs little: 3 of 255 found items are set aside (recall 63.6% to 62.8%), and precision moves from 86.1% to 86.3%. Coast frames with no litter barely change (0.34 to 0.32 false alarms a frame): the filter does not see shells or rocks in most of those boxes, so they stay for layer 1 to improve on.
+
+**How we kept it honest.** The first version of the filter looked too good: it set aside every natural object in the test. We checked why with a control: real litter pasted onto the coast the same way. It set aside 84% of that too. It had learned "pasted" rather than "shell". We fixed the training so litter is pasted the same way half the time, retrained, and kept the control in the evaluation. The numbers above are from the fixed model; it keeps 132 of 141 pasted litter items as litter. The full threshold sweep is in `models/dhafra-natural-v1.json`. Natural-object photos are close-ups from other coasts, shrunk to drone scale: the next step is labelled shells and rocks from our own Al Mirfa flights.
+
+**Try it.** In the [Smart Vision lab](https://abood.media/tatweer/demo/index.html?as=controller#/vision), *Visible: litter* runs layers 1 and 2 on drone clips, your camera or your own file. *Thermal: people and vehicles* runs the thermal detector on real drone infrared frames from the HIT-UAV test split. Training code, evaluation and results: [`ml/`](ml/), [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
+
 ## Thermal: drone and satellite
 Two separate layers. Neither is presented as something it is not.
 
@@ -365,4 +395,4 @@ Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.
 The approved Dhafra Guard identity (falcon, mangrove, dunes and the blue Gulf) lives in `assets/brand/kit/`. `00-approved-master.png` is the master and stays unchanged (checksum in `SHA256.txt`). Rules: [`docs/VISUAL_IDENTITY.md`](docs/VISUAL_IDENTITY.md).
 
 ## Licence and credits
-Our code is [MIT](LICENSE). Third-party code, maps, imagery, fonts, the DJI aircraft models and the logo keep their own terms: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). The DJI aircraft models are DJI's property, included for this prototype without a licence from DJI. No government or DJI endorsement is implied.
+Our code is [MIT](LICENSE). Training data: UAVVaste (CC BY 4.0, Kraft et al. 2021); HIT-UAV (CC BY 4.0, Suo et al. 2023), whose test-split frames appear in the Smart Vision lab; 493 Wikimedia Commons photos for the natural-object filter, credited one by one in [`docs/data/natural-filter-credits.md`](docs/data/natural-filter-credits.md). Third-party code, maps, imagery, fonts, the DJI aircraft models and the logo keep their own terms: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). The DJI aircraft models are DJI's property, included for this prototype without a licence from DJI. No government or DJI endorsement is implied.

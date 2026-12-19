@@ -61,3 +61,46 @@ A first round without the wildlife frames raised 3.2 false alarms per wildlife f
 Code: `ml/`. Get UAVVaste with `ml/fetch_uavvaste.py`, cut frames with `ml/make_backgrounds.py`, then run `train.py`, `evaluate.py` and `export.py`. The dataset is not stored in this repository.
 
 UAVVaste: Kraft, M., Piechocki, M., Ptak, B., Walas, K. "Autonomous, Onboard Vision-Based Trash and Litter Detection in Low Altitude Aerial Images Collected by an Unmanned Aerial Vehicle." Remote Sensing 13(5), 965, 2021. CC BY 4.0.
+
+---
+
+# Model card: Dhafra natural-object filter v1 (layer 2)
+
+`models/dhafra-natural-v1.onnx` (16.9 MB) runs after the litter detector. For each box the detector draws, it looks at the box with some ground around it and answers **litter**, or names what it is: shell, rock, seaweed, driftwood, crab, mangrove root or bare ground. Boxes it is 0.8 or more sure are natural are set aside: shown greyed with their name (*Sea shell, not litter*), left out of the litter count, never deleted.
+
+## What it is
+- **Task:** 9 classes: litter, shell, rock, seaweed, wood, coral, crab, mangrove, ground. "Natural" is 1 minus the litter probability. (Coral has no training photos yet; see Limits.)
+- **Model:** MobileNetV3-Large classifier, ImageNet weights, first blocks frozen. Input: the box made square with 0.35 of its size added on each side, resized to 96 × 96 RGB.
+- **Trained:** 19 Dec 2026 on a laptop CPU, 700 steps, batch 48, AdamW one-cycle, label smoothing 0.05, litter weighted 1.5 so doubtful boxes stay litter.
+
+## Training data
+| Source | What | Count (train) |
+|---|---|---|
+| UAVVaste training flights (CC BY 4.0) | Litter boxes drawn by people, cropped with context | 1,403 crops |
+| Wikimedia Commons (CC0, PD, CC BY, CC BY-SA) | Shells, rocks, seaweed, driftwood, crabs, mangrove roots. Credits per file: [`docs/data/natural-filter-credits.md`](data/natural-filter-credits.md) | 389 photos (4 in 5) |
+| Al Dhafra coast frames (training set) | Bare ground: sand, water, mangrove, sabkha | 130 frames |
+
+Every crop is made to look like a drone sees it: shrunk to 12 to 96 pixels, softened, JPEG-compressed, light and colour varied, rotated. Natural photos are close-ups, so half are placed on coast ground at drone scale. **Litter is placed the same way half the time**, so the way an object is placed is never a clue (see below).
+
+## How it was tested
+All on data neither model trained on: UAVVaste test flights, 1 in 5 Commons photos (by page id), and the 38 coast test frames. Script: `ml/eval_layers.py`. Litter detector threshold 0.4, filter threshold 0.8.
+
+| Test | Litter detector alone | With the filter |
+|---|---|---|
+| 104 held-out shells, rocks, seaweed, driftwood, crabs and mangrove roots, placed on coast frames at drone scale | 92 called litter | **7** still called litter (92% set aside) |
+| Control: 150 held-out litter items placed the same way | 141 called litter | **132** still litter (94% kept) |
+| 62 held-out drone photos, 401 litter items, IoU 0.5 | precision 86.1%, recall 63.6% | precision 86.3%, recall 62.8% (3 found items set aside, 1 false box removed) |
+| 38 coast frames with no litter | 0.34 false alarms a frame | 0.32 |
+
+Per class (natural objects left after the filter / called litter by the detector): shell 1/24, rock 3/22, seaweed 1/22, driftwood 1/17, crab 0/2, mangrove root 1/5. The full threshold sweep (0.6 to 0.9) is in `models/dhafra-natural-v1.json`.
+
+**A mistake we caught.** The first version set aside 100% of the natural objects in this test. Too good, so we added the control above: it also set aside 84% of litter placed the same way. It had learned how the test objects were placed, not what they were. We changed the training so litter is placed the same way half the time, retrained, and kept the control in the evaluation for good.
+
+## Limits
+- The natural-object photos are close-ups from other coasts, shrunk to drone scale and placed on frames. That is not the same as a shell photographed from 30 m over Al Mirfa. The test shows the filter can tell the objects apart at that size; it does not yet prove it on our own flights.
+- No openly licensed coral-rubble photos were found in time, and only 10 crab photos: coral is untrained and crab is weak.
+- On the coast test frames it removes almost none of the false alarms, because those are mostly not shells or rocks.
+- It can only remove boxes, never add them: it cannot raise recall.
+
+## Next
+Label shells, rocks and seaweed in our own Al Mirfa flights; every reviewer "not litter" correction in the app is already stored as a labelled box for this.
