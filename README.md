@@ -58,16 +58,16 @@ None of these links runs in the demo: the flight console is a simulator and no c
 ## One platform, multiple missions
 The same map, cases, crews, field app, fleet, audit log and assistant serve every mission, so a new environmental problem adds a module, not another fleet, app and control room. Maturity differs by module:
 
-| Mission | What runs today | What it still needs |
+| Mission | What runs today | Next step to scale |
 |---|---|---|
-| Coastal litter and lost nets | Full loop, own detector on the device, verified close | Calibration on Al Dhafra flights; a dedicated net class |
-| Suspected oil sheen | Sampling cases, drift forecast, sampling team flow | A validated detection model; lab confirmation is always required |
-| Illegal dumping | Same loop; reviewers label dumping | Training data for dumping classes |
-| Marine and desert wildlife | Sighting review, zone-level privacy, permit gating | Thermal flights and a validated species model (detections are scenario replays) |
-| Protected-area surveillance | Permit and EAD-zone checks in mission planning | Real airspace and protected-area data feeds |
-| Mangrove monitoring | Habitat layers on the map | Multispectral imagery or satellite indices; change detection |
-| Agriculture and water | Prototype kept out of the demo | Field sensors and a partner use case |
-| Incident coordination | Built: routing, crews, escalation, reporting | Approved links to authority systems |
+| Coastal litter and lost nets | Full loop, own detector on the device, verified close | Fine-tune on Al Dhafra flights; add a lost-net class |
+| Suspected oil sheen | Sampling cases, drift forecast, sampling team flow | Train a sheen model on pilot flights; lab confirmation stays in the loop |
+| Illegal dumping | Same loop; reviewers label dumping | Add dumping classes from the labels reviewers already make |
+| Marine and desert wildlife | Sighting review, zone-level privacy, permit gating | Extend our thermal model from people and vehicles to species (species detections shown are scenario replays) |
+| Protected-area surveillance | Permit and EAD-zone checks in mission planning | Plug in live airspace and protected-area feeds |
+| Mangrove monitoring | Habitat layers on the map | Add satellite vegetation indices and change detection |
+| Agriculture and water | Prototype kept out of the demo | Add field sensors with a partner use case |
+| Incident coordination | Built: routing, crews, escalation, reporting | Connect to authority systems once approved |
 
 ## Who would use it
 These are **prospective** stakeholders. None of them is a partner, customer or endorser of Dhafra Guard, and no data is exchanged with them.

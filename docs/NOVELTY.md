@@ -1,6 +1,6 @@
 # What is new in Dhafra Guard
 
-**Established hardware. Original intelligence. Coordinated action.**
+**Established hardware. Our Operations and Intelligence. Coordinated action.**
 
 ## Where the originality is, and where it is not
 We do not build aircraft. Dhafra Guard flies commercially available drones (a DJI Mavic 3 Enterprise, a Mavic 3 Thermal and small DJI Mini 3 patrol drones) and puts the new work in the software that turns their flights into environmental action. That choice lowers engineering risk, uses existing supply chains, spare parts and maintenance, shortens the time to a pilot and keeps the capital needed small. The platform is hardware-adaptable: another aircraft can be added where its maker offers an SDK.
