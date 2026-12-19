@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-125%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-128%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -197,7 +197,7 @@ flowchart LR
 |---|---|---|---|---|
 | **Litter detector** (layer 1) | Box every possible litter item | 283 UAVVaste drone photos, 1,509 boxes drawn by people; real litter pasted on Al Dhafra coast frames; wildlife frames with no litter | AP50 0.69; 86% of boxes are litter (IoU 0.5), finds 64% (401 items, 62 photos) | 11.4 MB, about 0.5 s a frame in a browser |
 | **Natural-object filter** (layer 2) | Say whether a box is litter or something that belongs on a beach | Litter crops from the same drone photos; 493 openly licensed photos of shells, rocks, seaweed, driftwood, crabs and mangrove roots, shrunk to drone scale; Al Dhafra ground | Of 104 shells, rocks, seaweed and driftwood at drone scale, layer 1 alone calls 92 litter; after layer 2, 7. It keeps 94% of litter shown the same way | 16.9 MB, one batch per frame |
-| **Thermal detector** | Find people, vehicles and bicycles by heat | HIT-UAV: 2,029 drone infrared frames, 17,518 boxes, 60 to 130 m, day and night | mAP50 0.57 (vehicle 0.67, person 0.62, bicycle 0.43) on 579 test frames; at threshold 0.4, 67% of boxes are right and it finds 65% | 11.4 MB, about 1.4 s a frame in a browser |
+| **Thermal detector** | Find people, vehicles and bicycles by heat | HIT-UAV: 2,029 drone infrared frames, 17,518 boxes, 60 to 130 m, day and night | mAP50 0.66 (vehicle 0.79, person 0.66, bicycle 0.53) on 579 test frames; at threshold 0.4, 69% of boxes are right and it finds 71% | 11.4 MB, about 1.4 s a frame in a browser |
 
 All three run on the device (ONNX Runtime Web), so no image leaves it, and every find still goes to a person.
 
@@ -386,7 +386,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 125 tests: workflow rules, permissions, thermal, mission authorization, routing, escalation, the assistant, cost model
+node --test                                          # 128 tests: workflow rules, permissions, thermal, model claims, mission authorization, routing, escalation, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).

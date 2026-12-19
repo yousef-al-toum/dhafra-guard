@@ -104,3 +104,38 @@ Per class (natural objects left after the filter / called litter by the detector
 
 ## Next
 Label shells, rocks and seaweed in our own Al Mirfa flights; every reviewer "not litter" correction in the app is already stored as a labelled box for this.
+
+---
+
+# Model card: Dhafra thermal detector v1
+
+`models/dhafra-thermal-v1.onnx` (11.4 MB) finds **people, vehicles and bicycles** in drone infrared frames by their heat. It runs in the browser (ONNX Runtime Web) in the Smart Vision lab, *Thermal* mode.
+
+## What it is
+- **Model:** the same centre-point design as the litter detector (MobileNetV3-Large backbone, feature pyramid, stride-4 heads) with three heat classes. 2.9 M parameters.
+- **Input:** one grey channel, white-hot (hotter is brighter). A colour-palette frame is turned into brightness first, which keeps hot-to-cold order.
+- **Trained:** 19 Dec 2026 on a laptop CPU. Round 1: 900 steps from ImageNet weights. Round 2: 600 fine-tuning steps at a lower learning rate. 256 px crops, batch 12; flips, rotation, gain, offset, gamma, noise and blur so it copes with different cameras and auto-gain settings.
+
+## Training data
+HIT-UAV (Suo et al., Scientific Data 10:227, 2023, CC BY 4.0): 2,898 drone infrared frames at 640 × 512, filmed at 60 to 130 m, camera angle 30 to 90 degrees, day and night. Training split: 2,029 frames, 17,518 boxes. *Car* and *OtherVehicle* are merged into *vehicle*; *DontCare* is ignored. Its own test split (579 frames) never reaches training.
+
+## How it was tested
+579 test frames, 4,780 objects. A box counts as right only when it has the right class and overlaps a labelled object by IoU 0.5 or more. Script: `python ml/thermal.py eval`.
+
+| | Round 1 | Round 2 (shipped) |
+|---|---|---|
+| mAP50 | 0.573 | **0.66** |
+| AP50 vehicle (1,373) | 0.672 | **0.79** |
+| AP50 person (2,611) | 0.621 | **0.658** |
+| AP50 bicycle (796) | 0.427 | **0.533** |
+| Precision / recall at 0.4 | 66.5% / 64.5% | **68.8% / 70.5%** |
+
+At 0.5: precision 80.4%, recall 58.8%. The app uses 0.4 because a person reviews every find.
+
+## Limits
+- The frames are from another country: schools, roads and car parks, not Al Dhafra beaches, sabkha or mangrove. It has never seen an oryx, a dugong or a turtle; animals are not a class yet.
+- 8-bit frames, not radiometric: it detects shapes of heat, not temperatures. Hot spots and fires stay with the rules-based heat check in the flight console.
+- Small, distant people at 130 m are its weakest case.
+
+## Next
+Fine-tune on our own Mavic 3T flights over Al Mirfa, and add animal classes from openly licensed conservation-drone thermal data.

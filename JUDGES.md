@@ -111,6 +111,8 @@ We do not build aircraft; the original work is in the software. The parts on the
 | Innovation | See it | Code |
 |---|---|---|
 | Our own litter detector, trained for this project, running in the browser, measured on photos it never saw | [Smart Vision lab](https://abood.media/tatweer/demo/index.html?as=controller#/vision) | [`models/`](models/), [model card](docs/MODEL_CARD.md) |
+| A second model that checks the first: it sets aside shells, rocks, seaweed and driftwood the litter detector boxed. On held-out objects at drone scale, 92 called litter by the detector alone, 7 after the filter; 94% of litter kept. Tested with a control after it first fooled us | [Smart Vision lab](https://abood.media/tatweer/demo/index.html?as=controller#/vision), *Visible* | [`natural_filter.py`](ml/natural_filter.py), [`eval_layers.py`](ml/eval_layers.py), [model card](docs/MODEL_CARD.md) |
+| Our thermal detector: people, vehicles and bicycles in drone infrared frames, mAP50 0.66 on 579 frames it never trained on | [Smart Vision lab](https://abood.media/tatweer/demo/index.html?as=controller#/vision), *Thermal* | [`thermal.py`](ml/thermal.py), [model card](docs/MODEL_CARD.md) |
 | Explained priority: every case shows the factors and weights that ranked it | [A case](https://abood.media/tatweer/demo/index.html?as=reviewer#/cases) | [`priority.js`](src/domain/priority.js) |
 | Crew choice by capacity, distance and shift | [Crews](https://abood.media/tatweer/demo/index.html?as=controller#/crews) | `crewSuggestions` in [`store.js`](src/domain/store.js) |
 | A case closes only on evidence: after photo, drone re-check, sign-off | [Field app](https://abood.media/tatweer/demo/field.html?as=crew) | `VERIFY_CLOSE` in [`store.js`](src/domain/store.js) |
@@ -138,7 +140,7 @@ python scripts/serve.py            # then open http://localhost:8080
 
 **Tests.**
 ```bash
-node --test                                           # 125 tests
+node --test                                           # 128 tests
 python -m unittest discover -s tests -p "test_*.py"   # 11 tests
 ```
 They cover the workflow rules, role permissions, mission authorization, routing and escalation, the assistant's policy limits, the benchmark and both cost models.
@@ -189,6 +191,8 @@ GCAA and EAD permission fees and real supplier quotes are kept as **missing**, n
 | Part | Status | Notes |
 |---|---|---|
 | Litter detector | Implemented | Our model; accuracy above |
+| Natural-object filter (layer 2) | Implemented | Our model; trained on open-licence photos from other coasts, not yet checked on our own flights |
+| Thermal detector | Implemented | Our model on real drone infrared frames (HIT-UAV), not yet Al Dhafra frames |
 | Cases, tasks, roles, audit log, escalation | Implemented | Rules engine with tests |
 | Field app on phones, offline, shared state | Implemented | Used by testers on their own phones |
 | Dhafra Intelligence assistant | Implemented | Rules, no language model; human approval for every record change |
