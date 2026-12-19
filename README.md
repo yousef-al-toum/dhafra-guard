@@ -201,24 +201,6 @@ Two separate layers. Neither is presented as something it is not.
 
 **What thermal is good for here:** wildlife and roost counts at dawn or dusk, people or vehicles in protected areas at night, hot spots and small fires, and warm engines at the shore. **What it cannot reliably do on its own:** confirm an oil sheen, judge water quality, or find submerged animals (water hides body heat). Those stay with RGB review, sampling and specialists.
 
-## UAE Regulatory Alignment & Government UTM Integration Roadmap
-
-Dhafra Guard is the environmental layer beside the UAE's authorised drone services, not a replacement for them. It is **designed for regulatory alignment**, with **proposed UTM interoperability**: we are not GCAA certified, not government approved and not connected to any UTM service.
-
-- **Built around:** Federal Decree by Law No. (26) of 2022 on civil drone use; GCAA CAR-UAC (commercial and governmental operations); Abu Dhabi Administrative Decision No. (48) of 2024; GCAA CAR-ASP Part-U-SPACE (U-space service providers); the UAE Drones UTM Operator Manual, Version 4.0. EDGE and e&'s October 2025 Abu Dhabi UTM names environmental monitoring as an intended use; Astra UTM managed four drone operations at once at Zaragoza's HERA Drone Hub in March 2021.
-- **Mission planning workspace** (menu: *Mission planning*): draw the route, operating area and launch point on satellite imagery of Al Mirfa, next to scenario restricted airspace, a shorebird roost buffer and the VLOS range. Set altitude, date, window, aircraft, pilot, VLOS or BVLOS, purpose, camera use, contingency, weather and battery reserve. An altitude profile and a time window strip sit under the map.
-- **Preflight screening:** 14 checks (operator, pilot licence, registration, Remote ID, altitude, restricted airspace, wildlife zone, VLOS, window, daylight, conflicts, weather, battery, camera). Each failure explains itself and most offer a one-click fix.
-- **Authorization lifecycle:** Draft, Preflight screening, Submitted, Under review, Decision, Mission active, Completed, Archived. It also covers approval with conditions, rejection, expiry (blocks activation), a changed plan (needs reassessment), suspension and revocation. Every step is in the record's history and the audit log. Eight ready-made scenarios show each case.
-- **Official route, by hand:** no API to the UAE Drones platform is confirmed, so Dhafra Guard prepares the application details (operator, aircraft, pilot, area, altitude, time, purpose, weather), a person submits them on [drones.gov.ae](https://drones.gov.ae/), and the reference the portal returns is recorded as entered. Recording it never approves anything.
-- **Documents:** a printable authorization and a post-flight report, both marked *Demonstration document, not a government permit*.
-- **Flight console:** the drone cannot take off without an active authorization for that aircraft. In flight a strip shows the reference, time left, altitude against the ceiling and compliance, and the 3D view draws the approved walls. Landing closes the authorization and produces the report.
-- **Guided judge demo** (Mission planning, *Scenarios* menu): ten steps on the live app state, from plan to report, through a restriction, a conditional approval, a detection, a case and a crew assignment.
-- **Integration architecture:** at the bottom of the workspace, what each link with GCAA, the Abu Dhabi DMT, UAE Drones, the Abu Dhabi UTM, EAD, the municipality, Tadweer, crews, operators and DJI would exchange, marked implemented, simulated adapter, proposed or needs external approval.
-- **Tested:** automated tests cover the clean plan, each negative check, the full lifecycle, expiry, reassessment, suspension, revocation, conflicts and role permissions.
-- **Not yet:** real permissions, a real UTM connection or a real aircraft. The provider interface exists and refuses every call until an approved integration does.
-
-Full references, the capability matrix, the architecture diagram and the roadmap: [docs/REGULATORY_ALIGNMENT.md](docs/REGULATORY_ALIGNMENT.md).
-
 ## Wildlife and Marine Watch
 The same patrols guard the animals and the water, not only the sand.
 
@@ -375,6 +357,24 @@ node --test                                          # 128 tests: workflow rules
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
+
+## UAE Regulatory Alignment & Government UTM Integration Roadmap
+
+Dhafra Guard is the environmental layer beside the UAE's authorised drone services, not a replacement for them. It is **designed for regulatory alignment**, with **proposed UTM interoperability**: we are not GCAA certified, not government approved and not connected to any UTM service.
+
+- **Built around:** Federal Decree by Law No. (26) of 2022 on civil drone use; GCAA CAR-UAC (commercial and governmental operations); Abu Dhabi Administrative Decision No. (48) of 2024; GCAA CAR-ASP Part-U-SPACE (U-space service providers); the UAE Drones UTM Operator Manual, Version 4.0. EDGE and e&'s October 2025 Abu Dhabi UTM names environmental monitoring as an intended use; Astra UTM managed four drone operations at once at Zaragoza's HERA Drone Hub in March 2021.
+- **Mission planning workspace** (menu: *Mission planning*): draw the route, operating area and launch point on satellite imagery of Al Mirfa, next to scenario restricted airspace, a shorebird roost buffer and the VLOS range. Set altitude, date, window, aircraft, pilot, VLOS or BVLOS, purpose, camera use, contingency, weather and battery reserve. An altitude profile and a time window strip sit under the map.
+- **Preflight screening:** 14 checks (operator, pilot licence, registration, Remote ID, altitude, restricted airspace, wildlife zone, VLOS, window, daylight, conflicts, weather, battery, camera). Each failure explains itself and most offer a one-click fix.
+- **Authorization lifecycle:** Draft, Preflight screening, Submitted, Under review, Decision, Mission active, Completed, Archived. It also covers approval with conditions, rejection, expiry (blocks activation), a changed plan (needs reassessment), suspension and revocation. Every step is in the record's history and the audit log. Eight ready-made scenarios show each case.
+- **Official route, by hand:** no API to the UAE Drones platform is confirmed, so Dhafra Guard prepares the application details (operator, aircraft, pilot, area, altitude, time, purpose, weather), a person submits them on [drones.gov.ae](https://drones.gov.ae/), and the reference the portal returns is recorded as entered. Recording it never approves anything.
+- **Documents:** a printable authorization and a post-flight report, both marked *Demonstration document, not a government permit*.
+- **Flight console:** the drone cannot take off without an active authorization for that aircraft. In flight a strip shows the reference, time left, altitude against the ceiling and compliance, and the 3D view draws the approved walls. Landing closes the authorization and produces the report.
+- **Guided judge demo** (Mission planning, *Scenarios* menu): ten steps on the live app state, from plan to report, through a restriction, a conditional approval, a detection, a case and a crew assignment.
+- **Integration architecture:** at the bottom of the workspace, what each link with GCAA, the Abu Dhabi DMT, UAE Drones, the Abu Dhabi UTM, EAD, the municipality, Tadweer, crews, operators and DJI would exchange, marked implemented, simulated adapter, proposed or needs external approval.
+- **Tested:** automated tests cover the clean plan, each negative check, the full lifecycle, expiry, reassessment, suspension, revocation, conflicts and role permissions.
+- **Not yet:** real permissions, a real UTM connection or a real aircraft. The provider interface exists and refuses every call until an approved integration does.
+
+Full references, the capability matrix, the architecture diagram and the roadmap: [docs/REGULATORY_ALIGNMENT.md](docs/REGULATORY_ALIGNMENT.md).
 
 ## Changes since Milestone 3
 Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
