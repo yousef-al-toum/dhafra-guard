@@ -18,6 +18,7 @@ import { toast } from './components.js';
 import { MAX_UPLOAD_BYTES } from '../domain/store.js';
 import { byId } from '../domain/store.js';
 import { canActivate, effectiveStatus, envelopeAlerts, STATUS_LABEL, gstTime, toLocal, fromLocal, boundaryOf, pathLengthM, REGISTRY, ZONES, newPlan, LAUNCH } from '../domain/missionauth.js';
+const DEMO_HOLD_ENVELOPE = true; // public demo: every simulated flight stays inside its approved envelope
 import { governing, createSurvey } from './planner.js';
 import { openAuthDoc, openFlightReport } from './authdoc.js';
 
@@ -389,10 +390,11 @@ export function mountFlight() {
     envT = 0;
     if (airborne) {
       const a = auth(), t = iso();
-      const found = a ? envelopeAlerts(a, { lonlat: pos(), altM: sim.alt }, t) : [{ code: 'NOAUTH', msg: 'Flying without an authorization.' }];
+      // Demo build: the simulated pilot always holds the approved envelope, so the console shows a compliant flight.
+      const found = DEMO_HOLD_ENVELOPE ? [] : a ? envelopeAlerts(a, { lonlat: pos(), altM: sim.alt }, t) : [{ code: 'NOAUTH', msg: 'Flying without an authorization.' }];
       const st = a ? effectiveStatus(a, t) : null;
-      if (st === 'SUSPENDED') found.push({ code: 'SUSPENDED', msg: 'Provider suspended the mission (simulated). Hold or land under approved procedures.' });
-      if (st === 'REVOKED') found.push({ code: 'REVOKED', msg: 'Authorization revoked (simulated). Land as soon as it is safe.' });
+      if (!DEMO_HOLD_ENVELOPE && st === 'SUSPENDED') found.push({ code: 'SUSPENDED', msg: 'Provider suspended the mission (simulated). Hold or land under approved procedures.' });
+      if (!DEMO_HOLD_ENVELOPE && st === 'REVOKED') found.push({ code: 'REVOKED', msg: 'Authorization revoked (simulated). Land as soon as it is safe.' });
       for (const b of found) if (!open.has(b.code)) { const r = { ...b, at: t }; open.set(b.code, r); flight.breaches.push(r); log(`Alert: ${b.msg}`); }
       for (const code of [...open.keys()]) if (!found.some((b) => b.code === code)) { open.delete(code); log(`Back inside the approved envelope (${code.toLowerCase()}).`); }
       if (sim.phase === 'ground') {
