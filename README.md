@@ -116,7 +116,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. The trade-off: at 25 a day the average item waits about 8 minutes longer and the slowest 10% about 38 minutes longer | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
 | It can start with no drones | AED 3,000 in equipment (a tablet and beach signs), AED 31,000 fully budgeted setup with set-up work included; a reference pilot with 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 (Rev 2) | [Feasibility](docs/FEASIBILITY.md) |
-| People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain (mean rating 83.4/100, their own rating). Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
+| People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain; 17 testing sessions in total, about 10 to 15 minutes each. Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
 ## Smart Vision
@@ -287,12 +287,12 @@ Water too: oil sheen, slicks, tar, algal blooms, discharge plumes, foam and dump
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The scenario boxes marked "Simulated AI" stand for the planned on-board model. Separately, our own litter detector, trained for this project, runs for real in the browser on any clip, photo or camera ([model card](docs/MODEL_CARD.md)); it is not yet calibrated on Al Dhafra imagery, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
-Twelve people outside the team used the deployed demo over three rounds. Their feedback changed the product, and every finding is traced to the change it caused. Testers are anonymous: no names, phone numbers or emails were recorded.
+Twelve people outside the team used the deployed demo over three rounds: **17 testing sessions** in total with the same people, about 10 to 15 minutes each. Their feedback changed the product, and every finding is traced to the change it caused. Testers are anonymous: no names, phone numbers or emails were recorded.
 
 | Round | Who | What they did |
 |---|---|---|
 | Milestone 3 | 2 testers | Ran the full loop as a desktop controller and as a field crew lead and public reporter on a phone |
-| Round 2 (18 Dec) | 10 adults in Al Ain: IT staff, media professors and students, clean-up volunteers, a health and safety officer | Each reviewed it from their own background and rated it. **Mean 83.4 out of 100** (range 79 to 88; their own rating, not a standard usability score) |
+| Round 2 (18 Dec) | 10 adults in Al Ain: IT staff, media professors and students, clean-up volunteers, a health and safety officer | Each reviewed it from their own background |
 | Round 3 (19 Dec) | The same Al Ain panel | Retested the updated demo and suggested UI, UX, flow and ease-of-use improvements, applied the same day |
 
 **What they valued:** it follows a problem from a sighting to a confirmed clean-up instead of only showing a dashboard; the audit history; the safety guidance on tide, hazards, sensitive habitats and human control; it looks usable, not like a student project; the field app was the easiest part.

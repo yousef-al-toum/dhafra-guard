@@ -159,7 +159,7 @@ Held-out photos are public drone imagery from outside the UAE; the wildlife fram
 Our dispatch rules against simple baselines, 200 simulated days each: high-priority items reached **24% faster** than first come, first served (0.81 h against 1.06 h at 25 incidents a day), with fewer missed due times. The cost, which we show: low-priority items wait longer. Method, results and where we lose: [docs/OPERATIONS_RESEARCH.md](docs/OPERATIONS_RESEARCH.md).
 
 ### Real people (recorded)
-- **12 people outside the team** used it: 2 at Milestone 3 and 10 adults in Al Ain on 18 December (IT staff, media professors and students, clean-up volunteers, a health and safety officer), who retested on 19 December; their UI, UX and flow suggestions were applied the same day. Mean rating 83.4 out of 100 for this panel (not a standard usability score). [Test report](docs/TEST_REPORT.md)
+- **12 people outside the team** used it: 2 at Milestone 3 and 10 adults in Al Ain on 18 December (IT staff, media professors and students, clean-up volunteers, a health and safety officer), who retested on 19 December; their UI, UX and flow suggestions were applied the same day. 17 testing sessions in total with the same people, about 10 to 15 minutes each. [Test report](docs/TEST_REPORT.md)
 - Each finding, the change it caused, its commit and its retest: [FEEDBACK_TRACEABILITY.md](docs/evidence/FEEDBACK_TRACEABILITY.md).
 - Testers are anonymous by their choice; the team can put a verifier in touch on request.
 

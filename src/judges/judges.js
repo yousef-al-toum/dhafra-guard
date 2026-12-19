@@ -64,7 +64,7 @@ function cards(model, bench, econ, exp) {
   out.econ = { k: 'Pilot cost (Rev 2)', big: aed(ref.envelope90), unit: `90-day pilot envelope: 1 Mavic 3E, 1 Mavic 3T, ${ref.minis} Mini 3`,
     lines: [`Setup ${aed(ref.setup)} with a 15% contingency; ${aed(ref.cash3)} cash over 3 years`, `Software first, no aircraft: ${aed(sw.setup)} setup`, 'GCAA, EAD permission fees and supplier quotes are kept as missing, not guessed'],
     link: doc('docs/FEASIBILITY.md'), cta: 'Feasibility, Revision 2' };
-  out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 at Milestone 3, 10 in Al Ain on 18 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', 'Al Ain panel rated it 83.4 out of 100 on average (their own rating, not a standard score)', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
+  out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 at Milestone 3, 10 in Al Ain on 18 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', '17 testing sessions in total with the same people, about 10 to 15 minutes each', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
   return out;
 }
 
