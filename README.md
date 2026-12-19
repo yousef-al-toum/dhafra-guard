@@ -97,22 +97,6 @@ Each case shows a proposed responsible authority with the reason (`src/domain/ro
 
 Every action lands in an append-only audit log, checked against the signed-in role on the server.
 
-## Changes since Milestone 3
-Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
-
-- **Our own AI.** A litter detector trained for this project (2.9 million parameters) runs in the browser on drone clips, your own photos and videos, or a live phone camera. Measured on photos it never saw: see the [model card](docs/MODEL_CARD.md).
-- **From camera to case.** Any frame in the Smart Vision lab can be logged as an observation with the model's boxes, then reviewed, assigned, cleaned and verified in the normal flow.
-- **Operations agent.** Six rule-based agents propose the next step; low-risk steps run after a stoppable countdown, sensitive ones wait for a person, and every step is in the audit log.
-- **Tested decisions and costs.** The dispatch and survey rules were benchmarked against simple baselines ([results](docs/OPERATIONS_RESEARCH.md)), which led us to add a 72-hour coverage limit to drone surveys. A cost model covers three deployment levels ([feasibility](docs/FEASIBILITY.md)).
-- **What testers asked for.** After Milestone 3, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
-- **Ten more testers in Al Ain (18 Dec).** They found contradictory safety details on one case (travel time, access window, weather advice), no clear starting point, and empty screens without 3D. All fixed and traced in [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md).
-- **They retested on 19 Dec.** The same panel came back with UI, UX, flow and ease-of-use improvements, and we applied them the same day.
-- **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.
-- **For judges.** A [page for judges](https://abood.media/tatweer/demo/judges.html) with a three-minute path, the numbers, a cost calculator and what is real vs simulated.
-- **Dhafra Intelligence (19 Dec).** Type a request such as "Prepare a coastal litter survey at Al Mirfa tomorrow morning" and get a mission draft: aircraft chosen by camera, time, altitude, route, pilot, weather, documents and a risk draft, each field marked with where it came from. Blockers come with proposed corrections, and nothing is saved, sent or assigned until a person approves it. See [Dhafra Intelligence](#dhafra-intelligence).
-- **Rev 2 fleet and cost model.** 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 in the app, with a tested cost model for 5 to 10 Mini 3 ([feasibility](docs/FEASIBILITY.md)).
-- **Faster and plainer.** Drone 3D models load 20 times faster (23.6 MB to 1.2 MB); plainer copy across the app.
-
 ## What we measured
 Every number below comes from a file in this repository that anyone can rerun.
 
@@ -391,6 +375,22 @@ node --test                                          # 128 tests: workflow rules
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
+
+## Changes since Milestone 3
+Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
+
+- **Our own AI.** A litter detector trained for this project (2.9 million parameters) runs in the browser on drone clips, your own photos and videos, or a live phone camera. Measured on photos it never saw: see the [model card](docs/MODEL_CARD.md).
+- **From camera to case.** Any frame in the Smart Vision lab can be logged as an observation with the model's boxes, then reviewed, assigned, cleaned and verified in the normal flow.
+- **Operations agent.** Six rule-based agents propose the next step; low-risk steps run after a stoppable countdown, sensitive ones wait for a person, and every step is in the audit log.
+- **Tested decisions and costs.** The dispatch and survey rules were benchmarked against simple baselines ([results](docs/OPERATIONS_RESEARCH.md)), which led us to add a 72-hour coverage limit to drone surveys. A cost model covers three deployment levels ([feasibility](docs/FEASIBILITY.md)).
+- **What testers asked for.** After Milestone 3, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
+- **Ten more testers in Al Ain (18 Dec).** They found contradictory safety details on one case (travel time, access window, weather advice), no clear starting point, and empty screens without 3D. All fixed and traced in [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md).
+- **They retested on 19 Dec.** The same panel came back with UI, UX, flow and ease-of-use improvements, and we applied them the same day.
+- **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.
+- **For judges.** A [page for judges](https://abood.media/tatweer/demo/judges.html) with a three-minute path, the numbers, a cost calculator and what is real vs simulated.
+- **Dhafra Intelligence (19 Dec).** Type a request such as "Prepare a coastal litter survey at Al Mirfa tomorrow morning" and get a mission draft: aircraft chosen by camera, time, altitude, route, pilot, weather, documents and a risk draft, each field marked with where it came from. Blockers come with proposed corrections, and nothing is saved, sent or assigned until a person approves it. See [Dhafra Intelligence](#dhafra-intelligence).
+- **Rev 2 fleet and cost model.** 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 in the app, with a tested cost model for 5 to 10 Mini 3 ([feasibility](docs/FEASIBILITY.md)).
+- **Faster and plainer.** Drone 3D models load 20 times faster (23.6 MB to 1.2 MB); plainer copy across the app.
 
 ## Brand
 The approved Dhafra Guard identity (falcon, mangrove, dunes and the blue Gulf) lives in `assets/brand/kit/`. `00-approved-master.png` is the master and stays unchanged (checksum in `SHA256.txt`). Rules: [`docs/VISUAL_IDENTITY.md`](docs/VISUAL_IDENTITY.md).
