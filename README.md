@@ -276,15 +276,31 @@ Water too: oil sheen, slicks, tar, algal blooms, discharge plumes, foam and dump
 This is a working MVP on test data. The demo runs a test scenario at real Al Mirfa coordinates, so anyone can run the full loop safely. Maps (OpenStreetMap), satellite imagery (Sentinel-2 and Esri World Imagery) and weather are live open data, credited in [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md). Cases, crews and sensor readings are test records, the aerial scenes are AI-generated test imagery, and the AI detections on them, with their confidence values, are simulated. All of this is labelled in the app. The scenario boxes marked "Simulated AI" stand for the planned on-board model. Separately, our own litter detector, trained for this project, runs for real in the browser on any clip, photo or camera ([model card](docs/MODEL_CARD.md)); it is not yet calibrated on Al Dhafra imagery, so everything it finds goes to a person. Each input arrives through a defined source, so going live means connecting real drone feeds (DJI Cloud API or Mobile SDK V5), field reports and sensors. The rules, roles and audit trail stay the same.
 
 ## Tested with real people
-Twelve people outside the team used it: two at Milestone 3 and ten in Al Ain on 18 December (IT staff, media professors and students, volunteers and a health and safety officer), who retested on 19 December. Their feedback changed the product. Testers are not named. Full write-up: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
+Twelve people outside the team used the deployed demo over three rounds. Their feedback changed the product, and every finding is traced to the change it caused. Testers are anonymous: no names, phone numbers or emails were recorded.
 
-| Tester | Demo role used | What changed because of them |
+| Round | Who | What they did |
 |---|---|---|
-| Tester 1 | Environment controller, on a desktop | **Auto survey** missions in the flight console; clearer drone screens; desktop layout fixes |
-| Tester 2 | Field crew lead, then public reporter, on a phone | Fewer keystrokes: choices instead of typing, location filled in automatically |
-| Follow-up feedback | Field app, on a phone | The report became **three short steps** with icon tiles and one dropdown; the crew home shows only the next task |
+| Milestone 3 | 2 testers | Ran the full loop as a desktop controller and as a field crew lead and public reporter on a phone |
+| Round 2 (18 Dec) | 10 adults in Al Ain: IT staff, media professors and students, clean-up volunteers, a health and safety officer | Each reviewed it from their own background and rated it. **Mean 83.4 out of 100** (range 79 to 88; their own rating, not a standard usability score) |
+| Round 3 (19 Dec) | The same Al Ain panel | Retested the updated demo and suggested UI, UX, flow and ease-of-use improvements, applied the same day |
 
-Staff guide: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+**What they valued:** it follows a problem from a sighting to a confirmed clean-up instead of only showing a dashboard; the audit history; the safety guidance on tide, hazards, sensitive habitats and human control; it looks usable, not like a student project; the field app was the easiest part.
+
+**What they found, and what we changed**
+
+| They found | We changed |
+|---|---|
+| Auto missions were missing; drone screens were hard to read (Milestone 3) | **Auto survey** missions in the flight console; clearer drone screens; desktop layout fixes |
+| Too much typing on a phone (Milestone 3) | Choices instead of typing, location filled in automatically; the report became **three short steps** with icon tiles |
+| No obvious place to start among ten roles (Round 2) | Four starting points on the first screen: Guided tour, Command centre, Field crew, Report on the beach |
+| Safety details disagreed on one case: travel time, access window, weather advice (Round 2) | One road-route travel time, fixed access windows, and one flight recommendation for the whole app, always with its source and time |
+| Without 3D, some screens were empty (Round 2) | Labelled still images and 2D fallbacks; the remote, log and takeover still work |
+| Without GPS the place picker was hidden (Round 2) | The place chooser opens by itself when location is off |
+| Battery charge and battery health were easy to confuse (Round 2) | Every fleet battery figure is labelled as health |
+
+Arabic was asked for, starting with public reporting. It is planned, not in this version.
+
+Full write-up with each tester's background and rating: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md). Each finding, its commit and how it was checked: [`docs/evidence/FEEDBACK_TRACEABILITY.md`](docs/evidence/FEEDBACK_TRACEABILITY.md). Staff guide: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 
 ## Run it in one minute
 Needs Python 3 and a current browser. No install, no build step.
