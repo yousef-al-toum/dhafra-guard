@@ -169,7 +169,7 @@ Click any screenshot to open that page in the live demo.
 </table>
 
 ## Fly a patrol
-<p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-03/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console: 3D aircraft over detailed satellite imagery and 3D buildings of Al Mirfa, street minimap, camera view inset, simulated remote controller below" width="880"></a></p>
+<p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-03/control"><img src="docs/screenshots/flight-console.jpg" alt="Flight console on UAV-03, a Mini 3: 3D aircraft over detailed satellite imagery of Al Mirfa, street minimap, camera view inset, mission authorization panel and simulated remote below" width="880"></a></p>
 <p align="center"><a href="https://abood.media/tatweer/demo/#/fleet/UAV-06/control"><img src="docs/screenshots/flight-thermal.jpg" alt="Flight console in thermal mode on UAV-06, a Mavic 3T: Ironbow palette, on-board thermal AI labelling warm bodies, a warm engine and a hot spot, with temperature scale and mission authorization panel" width="880"></a></p>
 <p align="center"><sub>Thermal mode on UAV-06 (Mavic 3T). The thermal view is simulated in the browser from satellite imagery and placed heat sources, not real footage.</sub></p>
 
