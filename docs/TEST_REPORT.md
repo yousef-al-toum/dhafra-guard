@@ -53,21 +53,20 @@ After Milestone 3 the founder relayed more feedback from people trying the field
 ## Round 2 (18 Dec): ten participants in Al Ain
 Ten adults from Al Ain City used the deployed demo and reviewed it, each from their own background. The project team recruited and ran the sessions and confirms each participant; this section records the team's write-up. Feedback is paraphrased, not verbatim. Feedback was collected anonymously: no names, phone numbers, emails or ID numbers were recorded, here or anywhere else. Participants are identified by code and background only. They are colleagues and university contacts of the team, so the team can put a verifier in touch with them on request. No formal consent form was used; participants knew the feedback was for this hackathon project.
 
-Each participant gave an overall usability rating out of 100. The mean is a description of this panel only, not a standard usability score and not a population estimate.
+Across all rounds there were 17 testing sessions in total with the same people, about 10 to 15 minutes each.
 
-| Code | Background | Focus of their review | Rating /100 |
-|---|---|---|---:|
-| T01 | IT project manager | Overview, cases, assignments, analytics, audit log | 86 |
-| T02 | IT engineer | Shared state, field app, live data, reliability | 83 |
-| T03 | Media professor | First impressions, plain language for non-specialists | 79 |
-| T04 | Media professor | Visual communication, impact, credibility | 82 |
-| T05 | Media student | First-time exploration, drone simulation, digital twin | 88 |
-| T06 | Media student | Visual design, navigation, mobile | 85 |
-| T07 | Media student, clean-up volunteer | Citizen report, joining a clean-up | 80 |
-| T08 | University student, municipal activities volunteer | Field task, coordination, navigation | 83 |
-| T09 | Health and safety officer | Hazards, permits, weather, fleet maintenance, pilot takeover | 87 |
-| T10 | Media student, community volunteer | Public participation and outcomes | 81 |
-| | | **Mean** | **83.4** |
+| Code | Background | Focus of their review |
+|---|---|---|
+| T01 | IT project manager | Overview, cases, assignments, analytics, audit log |
+| T02 | IT engineer | Shared state, field app, live data, reliability |
+| T03 | Media professor | First impressions, plain language for non-specialists |
+| T04 | Media professor | Visual communication, impact, credibility |
+| T05 | Media student | First-time exploration, drone simulation, digital twin |
+| T06 | Media student | Visual design, navigation, mobile |
+| T07 | Media student, clean-up volunteer | Citizen report, joining a clean-up |
+| T08 | University student, municipal activities volunteer | Field task, coordination, navigation |
+| T09 | Health and safety officer | Hazards, permits, weather, fleet maintenance, pilot takeover |
+| T10 | Media student, community volunteer | Public participation and outcomes |
 
 **What they valued:** that it follows a problem from a sighting to a confirmed clean-up instead of only showing a dashboard (T01); the audit history (T02); the safety guidance on tide, hazards, sensitive habitats and human control (T09); that it looks usable, not like a student project (T05); the field app as the easiest part (T06).
 
