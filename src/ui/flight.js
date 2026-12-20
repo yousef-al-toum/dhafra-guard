@@ -334,9 +334,13 @@ export function mountFlight() {
   // Happy path first: with no usable authorization, the demo issues a simulated one by itself,
   // so anyone can fly straight away. The planner still shows every step and every refusal.
   function ensureAuth() {
-    if (canActivate(auth(), iso()).ok || root.dataset.viewonly === '1') return;
+    if (root.dataset.viewonly === '1') return;
     const a = auth();
-    if (a && !['EXPIRED', 'REVOKED', 'CANCELLED', 'COMPLETED', 'REJECTED', 'ARCHIVED', 'DRAFT', 'SCREEN_FAILED'].includes(a.status)) return;
+    const ended = DEMO_HOLD_ENVELOPE && a?.decision?.validTo && Date.parse(iso()) > Date.parse(a.decision.validTo);
+    if (!ended && canActivate(a, iso()).ok) return;
+    if (ended && flying()) return; // never swap the record mid-flight
+    if (ended && a.status === 'ACTIVE') act({ type: 'AUTH_STEP', authId: a.id, step: 'COMPLETE', flight: null });
+    if (!ended && a && !['EXPIRED', 'REVOKED', 'CANCELLED', 'COMPLETED', 'REJECTED', 'ARCHIVED', 'DRAFT', 'SCREEN_FAILED'].includes(a.status)) return;
     if (quickAuth()) toast('Simulated demo authorization issued for this flight. No government system is involved.', { ms: 5000 });
   }
   function gate() {
@@ -367,6 +371,7 @@ export function mountFlight() {
     readiness(); sync();
     return a;
   }
+  if (DEMO_HOLD_ENVELOPE) setTimeout(() => { if (root.isConnected && !flying()) ensureAuth(); }, 0); // demo: open with a current window
   $('#fcIssues').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ack]');
     if (!b) return;
