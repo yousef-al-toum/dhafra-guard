@@ -371,7 +371,7 @@ export function mountFlight() {
     readiness(); sync();
     return a;
   }
-  if (DEMO_HOLD_ENVELOPE) setTimeout(() => { if (root.isConnected && !flying()) ensureAuth(); }, 0); // demo: open with a current window
+  if (DEMO_HOLD_ENVELOPE) for (const ms of [2500, 6000]) setTimeout(() => { if (root.isConnected && !flying() && !canActivate(auth(), iso()).ok) ensureAuth(); }, ms); // demo: open with a current window, after shared state loads
   $('#fcIssues').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ack]');
     if (!b) return;
