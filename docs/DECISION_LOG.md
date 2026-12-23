@@ -74,4 +74,4 @@ Each entry records a decision, why we made it, and its status. The newest entrie
 - Each incident gets a proposed responsible authority with the reason. Organisations are named as prospective stakeholders only; none is a partner, customer or endorser.
 - Field crews can raise a blocker that alerts the supervisor and returns the answer to the phone, so a task that cannot be done is escalated instead of left open.
 - The novelty page now describes what is new in our own workflow rather than comparing named products.
-
+- 2026-12-23: Frames from the flight console are logged as simulated drone frames, not field photos. Their evidence weight is the simulated one, so a test scan never counts as a measurement.

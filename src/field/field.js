@@ -132,7 +132,7 @@ function taskBits(s, t) {
 function heroMedia(s, obs, zone) {
   const a = obs ? byId(s.assets, obs.evidenceAssetId) : null;
   if (a?.src) return { src: a.src, prov: a.assetClass === 'TEAM_CAPTURED' ? 'Field photo' : a.kind === 'aerial_image' ? '' : 'AI-generated image', alt: a.caption ?? `${zone?.name ?? 'Site'} image` };
-  if (a?.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(a.dataUrl ?? '')) return { src: a.dataUrl, prov: 'Field photo', alt: a.caption ?? 'Photo from the field report' };
+  if (a?.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(a.dataUrl ?? '')) return { src: a.dataUrl, prov: a.capture === 'drone' ? 'Drone frame' : 'Field photo', alt: a.caption ?? 'Photo from the field report' };
   return { src: STILL + (ZONE_STILL[zone?.id] ?? 'coast-golden-a.jpg'), prov: '', alt: `Aerial view of ${zone?.name ?? 'the coast'} (AI-generated illustration)` };
 }
 

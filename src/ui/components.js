@@ -46,6 +46,7 @@ export const ASSET_CLASS_LABEL = {
   DRONE_RECHECK: 'Drone re-check from above',
   AI_GENERATED_AERIAL: 'AI-generated aerial image',
   AUTHENTIC_PUBLIC_SOURCE: 'Public source media',
+  SIMULATED: 'Drone camera frame from the simulator (test scenario)',
 };
 
 /** Media element for an asset. Scenes are SVG we generate; uploads are validated data URLs. */
@@ -97,7 +98,7 @@ export function evidenceViewer(s, obs, opts = {}) {
 /** Quiet provenance tag: what the media is, in two or three words. */
 export function provChip(asset) {
   if (!asset || asset.assetClass === 'AI_GENERATED_AERIAL') return ''; // disclosed once, in the footer and Sources
-  const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source' }[asset.assetClass] ?? 'Media';
+  const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source', SIMULATED: 'Simulated drone frame' }[asset.assetClass] ?? 'Media';
   return html`<span class="prov" title="${ASSET_CLASS_LABEL[asset.assetClass] ?? ''}">${label}</span>`;
 }
 

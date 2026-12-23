@@ -83,6 +83,7 @@ const newestFirst = (list) => list.map((e, i) => [e, i]).sort((a, b) => (Date.pa
 function firstStepLabel(s, obs) {
   const a = byId(s.assets, obs.evidenceAssetId);
   if (!a) return '<span>Field report</span><em>No photo · confirmed by a reviewer</em>';
+  if (a.capture === 'drone') return `<span>Drone scan</span><em>${esc(a.feed ?? 'Drone camera')} · from above${a.assetClass === 'SIMULATED' ? ' · simulated' : ''}</em>`;
   if (a.kind === 'upload') return '<span>Field photo</span><em>Phone · ground level</em>';
   return `<span>Drone detection</span><em>${esc(a.feed ?? 'Aerial')} · from above</em>`;
 }
@@ -574,7 +575,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
-        <div class="card"><div class="card-h"><h3>Where it is</h3></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.capture === 'drone' ? 'Drone frame logged against this zone. The simulator has no GPS fix, so the circle covers the whole zone.' : byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
         ${sheenObs ? driftCard(obs) : ''}
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
@@ -687,7 +688,8 @@ function viewCase(s, id) {
   const pending = (title, sub) => html`<div class="chain-empty"><strong>${title}</strong><span>${sub}</span></div>`;
   const firstAsset = byId(s.assets, primaryObs.evidenceAssetId);
   const recheckAngle = firstAsset?.recheckView ? firstAsset.recheckView.replace(/ \(.*\)$/, '') : 'same angle as step 1';
-  const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
+  // Offer a re-check only where the demo has a drone after-image for this spot (the store refuses otherwise).
+  const canRecheck = k.status === 'AWAITING_VERIFICATION' && !recheck && Boolean(firstAsset?.afterSrc) && can(user, 'REQUEST_DRONE_RECHECK', s.roles).ok;
   const evidence = html`<div class="card"><div class="card-h"><h3>Evidence chain</h3></div><div class="card-b">
     <ol class="chain">
       <li class="chain-step done"><div class="chain-h"><b>1</b>${raw(firstStepLabel(s, primaryObs))}</div>
@@ -699,7 +701,7 @@ function viewCase(s, id) {
       <li class="chain-step ${recheck ? 'done' : ''}"><div class="chain-h"><b>3</b><span>Drone re-check</span><em>${recheck?.feed ?? 'Aerial'} · ${recheckAngle}</em></div>
         ${recheck ? shot(recheck, 'Drone re-check', firstAsset?.recheckView ? 'Compare with step 1: same site from a second angle, so the clean-up is not judged from one view' : 'Compare with step 1: same frame, cleaned shoreline')
           : canRecheck ? html`<div class="chain-empty"><strong>Confirm from above</strong><span>Send the drone back over the same spot before closing.</span><button class="btn sm primary" data-action="recheck" data-id="${k.id}">Request drone re-check</button></div>`
-          : pending('After the crew photo', 'A reviewer sends the drone back over the site.')}</li>
+          : k.status === 'AWAITING_VERIFICATION' && !firstAsset?.afterSrc ? pending('No drone re-check for this spot', 'Verify from the crew photo, or return the task to the field.') : pending('After the crew photo', 'A reviewer sends the drone back over the site.')}</li>
     </ol>
     ${k.observationIds.length > 1 ? html`<div class="small" style="margin-top:10px">Also linked: ${k.observationIds.slice(1).map((oid) => html`<a href="#/observations/${oid}">${oid}</a> `)}(duplicate reports)</div>` : ''}
   </div></div>`;

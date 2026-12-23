@@ -599,7 +599,7 @@ export function mountFlight() {
     if (!upload) { toast('This frame is too large to save.', { error: true }); return; }
     const spots = [...$('#fcTSpots').children].map((x) => x.textContent).join(', ');
     const ai = aiFound.length ? ` Thermal anomaly AI (${THERMAL_DETECTOR.version}): ${aiFound.slice(0, 4).map((a) => `${a.label}, ${a.why}, confidence ${Math.round(a.confidence * 100)}%`).join('; ')}.` : '';
-    const r = act({ type: 'CREATE_OBSERVATION', title: `Thermal anomaly for specialist review (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'thermal', consent: true, simulated: true, upload,
+    const r = act({ type: 'CREATE_OBSERVATION', title: `Thermal anomaly for specialist review (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'thermal', consent: true, simulated: true, capture: 'drone', upload,
       note: `Simulated thermal frame from the flight console (${$('#fcCamLbl').textContent}). Centre spot ${t == null ? 'n/a' : `${t.toFixed(1)} °C`}${spots ? `; spot readings ${spots}` : ''}.${ai} Thermal alone does not confirm what it is: compare with the visual image and check on site.` });
     if (!r.ok) { toast(r.error ?? 'Could not send the frame.', { error: true }); return; }
     log(`Sent ${r.data.observationId} for specialist review.`);
@@ -781,7 +781,7 @@ export function mountFlight() {
     const what = lastScan.src === 'rec'
       ? `recorded footage (${m?.title}, ${m?.where}; not filmed at Al Mirfa)`
       : 'the simulated camera (satellite imagery of Al Mirfa; close-ups are generated test scenes)';
-    const r = act({ type: 'CREATE_OBSERVATION', title: found.length ? `Drone scan: ${found.length} possible litter item${found.length === 1 ? '' : 's'} (${root.dataset.uav})` : `Drone scan, nothing flagged (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'litter', consent: true, upload, note: `Scanned in the flight console from ${what}. Test scenario, not a field sighting.` });
+    const r = act({ type: 'CREATE_OBSERVATION', title: found.length ? `Drone scan: ${found.length} possible litter item${found.length === 1 ? '' : 's'} (${root.dataset.uav})` : `Drone scan, nothing flagged (${root.dataset.uav})`, zoneId: ZONE[root.dataset.uav] ?? 'zn_mirfa_public_beach', category: 'litter', consent: true, simulated: true, capture: 'drone', captureNote: `Frame from ${what} in the flight console.`, upload, note: `Scanned in the flight console from ${what}. Test scenario, not a field sighting.` });
     if (!r.ok) { toast(r.error ?? 'Could not log the scan.', { error: true }); return; }
     const id = r.data.observationId;
     if (found.length) {

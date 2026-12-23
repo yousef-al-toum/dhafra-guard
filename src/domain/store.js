@@ -300,6 +300,13 @@ const HANDLERS = {
       sourceId = 'src_field_upload';
       // A frame from the simulated drone camera is a test picture, not a measurement.
       if (a.simulated === true) { sourceMode = 'synthetic'; s.assets.at(-1).assetClass = 'SIMULATED'; s.assets.at(-1).caption = 'Frame from the simulated drone camera in the flight console.'; }
+      // A frame taken from the aircraft, not a phone: label it as a drone frame everywhere.
+      if (a.capture === 'drone') {
+        const x = s.assets.at(-1);
+        x.capture = 'drone';
+        x.feed = x.feed ?? 'Drone camera';
+        if (typeof a.captureNote === 'string' && a.captureNote.trim()) x.caption = a.captureNote.trim().slice(0, 240);
+      }
     }
     const id = nextId(s, 'observation', 'obs_', 3);
     s.observations.push({

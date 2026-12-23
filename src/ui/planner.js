@@ -78,17 +78,26 @@ function runScenario(key) {
 /** Apply the fix a failed check proposes, then screen again. */
 function applyFix(rec, id) {
   const p = rec.plan;
-  const patch = {
-    altitude: { maxAltM: 60 }, environment: { maxAltM: 60 },
-    restricted: { path: TEMPLATES.survey.path, launch: LAUNCH[p.uav] ?? LAUNCH['UAV-01'] },
-    pilot: { pilotId: 'plt_01' },
-    remoteId: { uav: 'UAV-01', launch: LAUNCH['UAV-01'], path: TEMPLATES.survey.path },
-    registration: { uav: 'UAV-01', launch: LAUNCH['UAV-01'], path: TEMPLATES.survey.path },
-    vlos: { classification: 'VLOS', ...(reachM(p) > LIMITS.vlosM ? { path: TEMPLATES.survey.path } : {}) },
-    window: { startUtc: newPlan({ now: now() }).startUtc, durationMin: Math.min(p.durationMin, LIMITS.maxWindowMin) },
-    conflict: { startUtc: new Date(Math.max(...(getState().authorizations ?? []).filter((o) => o.id !== rec.id && o.uav === p.uav && ['APPROVED', 'ACTIVE'].includes(effectiveStatus(o, now()))).map((o) => Date.parse(endOf(o.plan)))) + 5 * 60000).toISOString() },
-  }[id];
-  if (!patch) return;
+  // Each fix is built only when it is the one chosen, so one fix can never break another.
+  const fixes = {
+    altitude: () => ({ maxAltM: 60 }), environment: () => ({ maxAltM: 60 }),
+    restricted: () => ({ path: TEMPLATES.survey.path, launch: LAUNCH[p.uav] ?? LAUNCH['UAV-01'] }),
+    pilot: () => ({ pilotId: 'plt_01' }),
+    remoteId: () => ({ uav: 'UAV-01', launch: LAUNCH['UAV-01'], path: TEMPLATES.survey.path }),
+    registration: () => ({ uav: 'UAV-01', launch: LAUNCH['UAV-01'], path: TEMPLATES.survey.path }),
+    vlos: () => ({ classification: 'VLOS', ...(reachM(p) > LIMITS.vlosM ? { path: TEMPLATES.survey.path } : {}) }),
+    window: () => ({ startUtc: newPlan({ now: now() }).startUtc, durationMin: Math.min(p.durationMin, LIMITS.maxWindowMin) }),
+    conflict: () => {
+      const ends = (getState().authorizations ?? [])
+        .filter((o) => o.id !== rec.id && o.uav === p.uav && ['APPROVED', 'ACTIVE'].includes(effectiveStatus(o, now())))
+        .map((o) => Date.parse(endOf(o.plan)))
+        .filter(Number.isFinite);
+      if (!ends.length) return null;
+      return { startUtc: new Date(Math.max(...ends) + 5 * 60000).toISOString() };
+    },
+  };
+  const patch = fixes[id]?.();
+  if (!patch) { toast('Nothing to change for this check. Screen again.', { error: true }); return; }
   const r = step(rec.id, 'UPDATE', { patch });
   if (!r.ok) { toast(r.error, { error: true }); return; }
   const r2 = step(rec.id, 'SCREEN');
