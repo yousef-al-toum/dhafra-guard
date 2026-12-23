@@ -146,7 +146,7 @@ Sections 1 to 6 test dispatch rules over many simulated days. This layer answers
 2. **Assessment.** Seven separate scores: severity, habitat sensitivity, extent, urgency, evidence quality, confidence and need for verification. Confidence is not severity: an unconfirmed oil sheen scores high on severity and low on confidence. All are stated rules, marked provisional until calibrated on real outcomes.
 3. **Allocation** (`src/domain/allocate.js`). An exact branch-and-bound search chooses one option per incident: keep watching or queue for a crew, ask the public for a photo, a crew, or a drone look. Hard constraints are removed before the search, each with its reason: crew shift, skill, capacity, the UAE summer midday break; aircraft capability, readiness, registration, Remote ID, bookings, a licensed pilot, battery health and reserve, wind and the 40 °C ceiling, and the deployment mode. A drone is offered only when the evidence is not yet enough. Nearby sites (3 km, up to 3) share one deployment, each on its own battery. People approve every assignment and every flight.
 
-On the Al Mirfa fixture (`createInitialState`, 23 Dec 10:00 UTC), reproducible with the snippet in `tests/operations.test.mjs`:
+On the Al Mirfa fixture (`createInitialState`, 23 Dec 10:00 UTC), the comparison the test "plan: exact, deterministic..." in `tests/operations.test.mjs` runs:
 
 | | Flights | Crew trips | Crew km | Planning cost, AED |
 |---|---|---|---|---|
