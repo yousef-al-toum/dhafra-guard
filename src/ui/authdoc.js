@@ -49,7 +49,7 @@ export function authDocHtml(s, rec) {
   const name = (id) => byId(s.users, id)?.name ?? 'System';
   const body = `
     <section class="adoc-grid">
-      <div class="adoc-card"><h2>1. Mission</h2><dl><dt>Title</dt><dd>${esc(p.title)}</dd><dt>Purpose</dt><dd>${esc(p.purpose)}</dd><dt>Objective</dt><dd>${esc(p.objective)}</dd><dt>Location</dt><dd>Al Mirfa Public Beach, Al Dhafra Region, Abu Dhabi</dd></dl></div>
+      <div class="adoc-card"><h2>1. Mission</h2><dl><dt>Title</dt><dd>${esc(p.title)}</dd><dt>Purpose</dt><dd>${esc(p.purpose)}</dd><dt>Objective</dt><dd>${esc(p.objective)}</dd><dt>Location</dt><dd>${esc(p.location ?? 'Al Mirfa Public Beach, Al Dhafra Region, Abu Dhabi')}</dd></dl></div>
       <div class="adoc-card"><h2>2. Aircraft and operator</h2><dl><dt>Aircraft</dt><dd>${esc(p.uav)} · ${esc(ac.model ?? '')}</dd><dt>Registration</dt><dd class="mono">${esc(ac.registration ?? '—')}</dd><dt>Remote ID</dt><dd class="mono">${esc(ac.remoteId ?? 'not reporting')}</dd>
         <dt>Operator</dt><dd>${esc(REGISTRY.operator.name)} · <span class="mono">${esc(REGISTRY.operator.ref)}</span></dd><dt>Pilot in command</dt><dd>${esc(pilot?.name ?? '—')} · <span class="mono">${esc(pilot?.licence ?? 'no licence')}</span></dd></dl></div>
     </section>

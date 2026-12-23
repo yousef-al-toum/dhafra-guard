@@ -19,6 +19,9 @@ import { CAT_ICON } from '../brand/category-icons.js';
 const FIELD_ROLES = ['FIELD_CREW_LEAD', 'FIELD_WORKER', 'PUBLIC_REPORTER'];
 const isPublic = (s) => currentUser(s)?.role === 'PUBLIC_REPORTER';
 const NEXT_LABEL = { accepted: 'Accept task', en_route: 'Leave for site', arrived: 'Arrived on site', in_progress: 'Start cleaning', completed: 'Mark work complete' };
+/** A task that began as a satellite candidate: the crew checks what is there before anyone cleans. */
+const satTask = (s, k) => byId(s.observations, k?.observationIds?.[0])?.sourceId === 'src_sentinel2';
+const nextLabel = (s, k, next) => (next === 'in_progress' && satTask(s, k) ? 'Start the site check' : NEXT_LABEL[next]);
 const STEP_HINT = {
   assigned: 'The command centre assigned this site to your crew.',
   accepted: 'Your crew lead accepted the task.',
@@ -146,7 +149,7 @@ function safetyFlags(s, k, zone, obs) {
   const labels = s.detections.filter((d) => d.observationId === obs?.id && d.reviewStatus !== 'rejected').map((d) => d.label);
   const text = `${obs?.title ?? ''} ${obs?.notes ?? ''} ${labels.join(' ')}`.toLowerCase();
   if (/drum|cylinder|barrel|oil|chemical|medical|syringe/.test(text)) flags.push({ ic: 'alert', t: 'Possible hazardous item', d: 'Do not open or move drums or unknown containers. Photograph from a distance and tell the command centre.' });
-  if (labels.some((l) => /net|line|rope/.test(l)) || /\bnets?\b|fishing line|rope/.test(text)) flags.push({ ic: 'hand', t: 'Net or line fragments', d: 'Wear cut-resistant gloves. Cut tangled line free rather than pulling it.' });
+  if (labels.some((l) => /\b(nets?|line|rope)\b/i.test(l)) || /\bnets?\b|fishing line|rope/.test(text)) flags.push({ ic: 'hand', t: 'Net or line fragments', d: 'Wear cut-resistant gloves. Cut tangled line free rather than pulling it.' });
   return flags;
 }
 
@@ -357,7 +360,7 @@ function viewTask(s, id) {
   if (!mineCrew) action = html`<div class="fx-why">${icon('info')}<span>This task belongs to another crew.</span></div>`;
   else if (next && progress.ok) {
     action = html`${next === 'completed' && (t.kind === 'sampling' ? !t.samples : !after.length) ? html`<div class="fx-hint">${icon(t.kind === 'sampling' ? 'note' : 'camera', 'sm')}${t.kind === 'sampling' ? 'Record the samples first, or you will be asked why none could be taken.' : 'Add an after photo first, or you will be asked why it is not possible.'}</div>` : ''}
-      <button type="button" class="fx-btn" data-next="${next}">${NEXT_LABEL[next]}</button>`;
+      <button type="button" class="fx-btn" data-next="${next}">${nextLabel(s, k, next)}</button>`;
   } else if (next) action = html`<div class="fx-why">${icon('info')}<span>${progress.reason} Your crew lead moves the task forward; you can still add photos and quantities on site.</span></div>`;
   else action = html`<div class="fx-done">${icon('check')}<span>Work completed ${fmtTime(t.completedAt)}. ${k.status === 'CLOSED' ? `Verified: ${humanise(k.outcome)}.` : 'Waiting for the reviewer to verify.'}</span></div>`;
 
@@ -405,7 +408,7 @@ function viewTask(s, id) {
       <div class="fx-ba">
         <figure><figcaption><span class="fx-tag">Before</span>What was reported</figcaption>
           ${obs ? beforeViewer(s, obs) : ''}
-          <div class="fx-meta">Boxes show reviewed litter. ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
+          <div class="fx-meta">${obs?.sourceId === 'src_sentinel2' ? 'Satellite image, this season. The box marks the flagged area; 10 m pixels cannot show objects.' : 'Boxes show reviewed litter.'} ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
         <figure><figcaption><span class="fx-tag after">After</span>${after.length ? `${after.length} item${after.length === 1 ? '' : 's'} added` : 'No after photo yet'}</figcaption>
           ${after.length ? html`<div class="fx-thumbs">${after.map((a) => html`<div class="fx-after"><div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${media(a)}</div></div>
             <span class="fx-meta">${classLabel(a.assetClass)} · ${fmtTime(a.capturedAt)}</span>${placeLine(a) ? html`<span class="fx-place ${placeLine(a).tone}">${icon('pin', 'sm')}${placeLine(a).text}</span>` : ''}</div>`)}</div>`
@@ -424,7 +427,7 @@ function viewTask(s, id) {
       ${canEvidence ? html`<button type="button" class="fx-btn ghost" data-samples="${t.id}">${t.samples ? 'Update samples' : 'Record samples'}</button>` : ''}
     </section>` : ''}
     <section class="fx-card" aria-labelledby="qH" ${t.kind === 'sampling' ? 'hidden' : ''}>
-      <div class="fx-card-head"><h3 id="qH">Quantity removed</h3></div>
+      <div class="fx-card-head"><h3 id="qH">Quantity removed${satTask(s, k) ? ', if any' : ''}</h3></div>
       ${t.quantity ? html`<div class="fx-q">${icon('bag')}<div><b>${t.quantity.bags} bag${t.quantity.bags === 1 ? '' : 's'}${t.quantity.weightKg !== null ? ` · ${t.quantity.weightKg} kg` : ''}</b>
         <span class="fx-meta">${t.quantity.method === 'estimated' ? 'Estimate, not measured' : humanise(t.quantity.method)} ${modeChip(t.quantity.mode)}</span></div></div>` : html`<p class="fx-meta">Not recorded yet.</p>`}
       ${canEvidence ? html`<button type="button" class="fx-btn ghost" data-qty="${t.id}">${t.quantity ? 'Update quantity' : 'Record quantity'}</button>` : ''}
@@ -629,16 +632,18 @@ function taskStepper(s, t, k, after) {
   const order = ['assigned', ...STEPS_FIELD.map(([st]) => st)];
   const at = order.indexOf(t.status);
   const sampling = t.kind === 'sampling';
+  const sat = !sampling && satTask(s, k);
   const now = {
     assigned: 'Accept the task so the control room knows your crew has it.',
-    accepted: sampling ? 'Load sample bottles, labels and the cool box, then leave for the site.' : 'Load bags, gloves, pickers and water, then leave for the site.',
+    accepted: sampling ? 'Load sample bottles, labels and the cool box, then leave for the site.' : sat ? 'Satellite area: take water, gloves and bags in case, then leave for the site.' : 'Load bags, gloves, pickers and water, then leave for the site.',
     en_route: 'Use Navigate in the app. Mark arrived once you are inside the site area.',
-    arrived: sampling ? 'Check the water surface and start sampling.' : 'Check the site is safe, then start cleaning.',
+    arrived: sampling ? 'Check the water surface and start sampling.' : sat ? 'Check the site is safe, then find the flagged area and photograph what is there.' : 'Check the site is safe, then start cleaning.',
     in_progress: 'Finish the checklist below, then mark the work complete.',
     completed: k.status === 'CLOSED' ? 'Verified and closed. Thank you.' : 'Waiting for the reviewer to verify.',
   }[t.status];
   const checks = ['arrived', 'in_progress'].includes(t.status) ? (sampling
     ? [['Samples recorded', !!t.samples], ['Field note (optional)', (t.notes ?? []).length > 0]]
+    : sat ? [['Site photo', after.length > 0], ['Note on what you found', (t.notes ?? []).length > 0], ['Quantity, if you removed anything', !!t.quantity]]
     : [['After photo', after.length > 0], ['Quantity recorded', !!t.quantity], ['Field note (optional)', (t.notes ?? []).length > 0]]) : [];
   return html`<section class="fx-card fx-stepper" aria-label="Task progress">
     <ol>${STEPS_FIELD.map(([st, label], i) => html`<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''}"><i>${i + 1 < at ? '✓' : i + 1}</i><span>${label}</span></li>`)}</ol>

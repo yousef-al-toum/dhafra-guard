@@ -146,7 +146,7 @@ const SAT_STEPS = [
       const [lon, lat] = a?.satellite?.props?.centre ?? LAUNCH['UAV-01'];
       const dx = 0.0018, dy = 0.0014;
       const path = [[lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy]];
-      const id = createSurvey({ patch: { maxAltM: 60, path, launch: [lon - dx, lat - dy], title: `Satellite follow-up ${a?.satellite?.candidate ?? ''}`.trim() } });
+      const id = createSurvey({ patch: { maxAltM: 60, path, launch: [lon - dx, lat - dy], title: `Satellite follow-up ${a?.satellite?.candidate ?? ''}`.trim(), purpose: 'Environmental inspection: satellite change follow-up', objective: `Look closely at the area Sentinel-2 flagged (${a?.satellite?.props?.label ?? 'change'}) and tell the crew what is there before they go.`, location: `${lat.toFixed(4)} N, ${lon.toFixed(4)} E, Al Dhafra Region, Abu Dhabi` } });
       if (!id) { t.skipDrone = true; save(t); toast('Drone step skipped: no aircraft free. The crew goes directly.'); return; }
       t.authId = id; save(t); go(`#/plan/${id}`);
       let r = step(id, 'SCREEN');
@@ -173,7 +173,7 @@ const SAT_STEPS = [
     done: (s, t) => satCase(s, t)?.status === 'CLOSED',
     run: async (t) => {
       const k = satCase(getState(), t);
-      const r = act({ type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'cleared', note: 'Crew photo matches the flagged area; satellite will confirm on the next clear passes.' });
+      const r = act({ type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'cleared', note: 'Crew checked the flagged area and photographed it; the next clear satellite passes will show whether the change persists.' });
       if (!r.ok) { toast(r.error, { error: true, suggestion: r.suggestion }); return; }
       go(`#/cases/${k.id}`);
     } },
@@ -194,7 +194,7 @@ function view() {
   return `<div class="tour-card" role="dialog" aria-label="Guided judge demo">
     <div class="tour-h"><div><span class="pw-kicker">${t.journey === 'drone' ? 'Guided demo: drone mission' : 'Guided demo: satellite to verified clean-up'}</span><b>${cur < 0 ? `All ${STEPS.length} steps done` : `Step ${cur + 1} of ${STEPS.length}`}</b></div><button type="button" class="tour-x" data-t="min" aria-label="Close the guided demo">×</button></div>
     <div class="tour-prog" aria-hidden="true">${STEPS.map((x, i) => `<i class="${x.done(s, t) ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>
-    ${c ? `<div class="tour-cur"><b>${esc(c.title)}</b><p>${esc(c.say)}</p><button type="button" class="btn sm primary" data-t="run" ${busy || !canPlan ? 'disabled' : ''}>${busy ? 'Working…' : cur === 0 ? 'Start the demo' : 'Do this step'}</button></div>` : '<div class="tour-cur"><b>Done.</b><p>The mission was planned, screened, authorised (simulated), flown, logged, handed off and reported. Every record is in the audit log.</p></div>'}
+    ${c ? `<div class="tour-cur"><b>${esc(c.title)}</b><p>${esc(c.say)}</p><button type="button" class="btn sm primary" data-t="run" ${busy || !canPlan ? 'disabled' : ''}>${busy ? 'Working…' : cur === 0 ? 'Start the demo' : 'Do this step'}</button></div>` : (t.journey === 'drone' ? '<div class="tour-cur"><b>Done.</b><p>The mission was planned, screened, authorised (simulated), flown, logged, handed off and reported. Every record is in the audit log.</p></div>' : '<div class="tour-cur"><b>Done.</b><p>A real satellite change was reviewed by a person, turned into a case, given the lowest-cost response, checked by a crew on the phone and verified. Every record is in the audit log.</p></div>')}
     ${canPlan ? '' : '<p class="tour-note">Switch "Viewing as" to Mariam · Environment controller to run the demo.</p>'}
     <details class="tour-all"><summary>All steps · ${n} done</summary><ol class="tour-steps">${STEPS.map((x, i) => `<li class="${x.done(s, t) ? 'done' : i === cur ? 'cur' : ''}"><span class="n">${x.done(s, t) ? '✓' : i + 1}</span><span>${esc(x.title)}</span></li>`).join('')}</ol></details>
     <div class="tour-f"><span>Live app state. Every authorization is simulated.</span><button type="button" class="btn sm ghost" data-t="switch">${t.journey === 'drone' ? 'Satellite journey' : 'Drone journey'}</button><button type="button" class="btn sm ghost" data-t="restart">Restart</button></div></div>`;

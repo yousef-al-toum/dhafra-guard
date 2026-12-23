@@ -67,6 +67,7 @@ test('intake: a satellite candidate enters review unconfirmed, then a person tur
   let s = as(fresh(), 'usr_reviewer');
   const zone = zoneFor(s, cand().centre, 'mirfa_coast');
   assert.equal(zone.id, 'zn_mirfa_sabkha');
+  assert.equal(zoneFor(s, [53.4328, 24.0770], 'mirfa_coast').id, 'zn_mirfa_coast', 'far candidates get the satellite area, not the nearest beach');
   const r = dispatch(s, { type: 'LOG_SATELLITE_CANDIDATE', candidate: cand(), polygon: [[53.48, 24.08], [53.49, 24.08], [53.49, 24.09], [53.48, 24.08]], zoneId: zone.id, manifest, recommendation: { action: 'ground', label: 'Send a ground team', cost: 'AED 600' } }, { now: at() });
   assert.ok(r.ok, r.error);
   s = r.state;
@@ -113,7 +114,7 @@ test('deployment: only the controller changes it, and it is audited', () => {
 
 test('satellite-only zones stay out of patrol and benchmark lists', () => {
   const sat = fixture.zones.filter((z) => z.satelliteOnly).map((z) => z.id).sort();
-  assert.deepEqual(sat, ['zn_mezairaa_farms', 'zn_north_tidal_flats']);
+  assert.deepEqual(sat, ['zn_mezairaa_farms', 'zn_mirfa_coast', 'zn_north_tidal_flats']);
 });
 
 // Cached outputs of tools/satellite/pipeline.py: real Sentinel-2 results must carry provenance and sane values.
@@ -136,7 +137,7 @@ test('cached analysis: every region states source, dates, scenes, method and lim
       assert.deepEqual(ring[0], ring.at(-1), `${p.id}: closed polygon`);
       const [lon, lat] = p.centre;
       assert.ok(lon >= m.bbox[0] && lon <= m.bbox[2] && lat >= m.bbox[1] && lat <= m.bbox[3], `${p.id}: inside the region`);
-      if (p.crop) assert.ok(existsSync(new URL(`../${p.crop.after}`, dir)), `${p.id}: crop file exists`);
+      if (p.crop) assert.ok(existsSync(new URL(`../../${p.crop.after}`, dir)), `${p.id}: crop file exists`);
     }
   }
 });

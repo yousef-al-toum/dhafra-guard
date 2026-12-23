@@ -15,7 +15,7 @@
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
 
-export const FIXTURE_VERSION = 26; // 26: Sentinel-2 source and two satellite-only zones. 25: fleet Rev 2 (1 M3E, 1 M3T, 6 Mini 3)
+export const FIXTURE_VERSION = 27; // 27: satellite-only zone for the Al Mirfa outskirts. 26: Sentinel-2 source and two satellite-only zones. 25: fleet Rev 2 (1 M3E, 1 M3T, 6 Mini 3)
 
 export const fixture = {
   meta: {
@@ -176,6 +176,15 @@ export const fixture = {
       publicExposure: 0.2,
       habitatSensitivity: 0.35,
       sourceId: 'src_zone_assumptions',
+    },
+    {
+      id: 'zn_mirfa_coast',
+      name: 'Al Mirfa outskirts (satellite area)',
+      centre: [53.4500, 24.0950],
+      publicExposure: 0.3,
+      habitatSensitivity: 0.4,
+      sourceId: 'src_zone_assumptions',
+      satelliteOnly: true, // satellite candidates more than 4 km from a patrol zone
     },
     {
       id: 'zn_north_tidal_flats',

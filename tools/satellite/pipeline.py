@@ -142,7 +142,11 @@ def to_layers(arr):
 
 
 def nd(a, b):
-    return (a - b) / np.maximum(a + b, 1e-4)
+    # Very dark pixels can go slightly negative after the offset; a ratio of them is meaningless, so drop it.
+    s = a + b
+    with np.errstate(invalid="ignore", divide="ignore"):
+        v = np.where((s > 0.01) & (a > -0.01) & (b > -0.01), (a - b) / np.where(s > 0.01, s, 1), np.nan)
+    return np.clip(v, -1, 1)
 
 
 def indices(r):
@@ -182,6 +186,13 @@ def stack(scenes, bbox, w, h, label):
     return {k: np.stack(v) for k, v in out.items()}, kept, np.stack(rgb) if rgb else None
 
 
+def stretch(base_rgb):
+    """One display gain per region, from last season's bright end, shared by every image so dates compare fairly."""
+    m = np.nanmedian(base_rgb, axis=0).max(axis=-1)
+    p = np.nanpercentile(m, 98) if np.isfinite(m).any() else 0.3
+    return float(np.clip(0.95 / max(p, 1e-3), 1.6, 3.2))
+
+
 def rgb_png(rgb, path, gain=3.2):
     img = np.nanmedian(rgb, axis=0)
     img = np.clip(np.nan_to_num(img) * gain, 0, 1) ** (1 / 1.25)
@@ -212,7 +223,7 @@ RULES = {
     "moisture_stress": ("Crop water stress", "Vegetation is present but its moisture index (NDMI) fell sharply against last season.",
                         "Irrigation failure, salinity or heat stress; needs a field check."),
     "water_change": ("Shoreline or water change", "Pixels switched between water and land (MNDWI) compared with last season.",
-                     "Reclamation, dredging, a new pond or channel, or a tide difference."),
+                     "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference."),
     "surface_disturbance": ("New ground disturbance", "Bare ground changed brightness and texture beyond its normal variation.",
                             "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected."),
     "vegetation_gain": ("New green cover", "Green cover rose well above last season.",
@@ -383,19 +394,20 @@ def run(key):
     feats, med, rmed, d = detect(base, recent, region, w, h)
     od = OUT / key
     od.mkdir(parents=True, exist_ok=True)
-    rgb_png(base_rgb, od / "baseline_rgb.jpg")
+    gain = stretch(base_rgb)
+    rgb_png(base_rgb, od / "baseline_rgb.jpg", gain)
     # Display the newest pass that is at least 95% clear; fill any masked pixels from the recent median.
     clear = [i for i, x in enumerate(rec_kept) if x["usable_pct"] >= 95] or [max(range(len(rec_kept)), key=lambda i: rec_kept[i]["usable_pct"])]
     shown = clear[-1]
     filled = np.where(np.isnan(rec_rgb[shown]), np.nanmedian(rec_rgb, axis=0), rec_rgb[shown])
-    rgb_png(filled[None], od / "latest_rgb.jpg")
-    rgb_png(rec_rgb, od / "recent_rgb.jpg")
+    rgb_png(filled[None], od / "latest_rgb.jpg", gain)
+    rgb_png(rec_rgb, od / "recent_rgb.jpg", gain)
     ndvi_stops = [(166, 128, 82), (222, 205, 150), (170, 200, 110), (60, 140, 70), (16, 80, 45)]
     ramp_png(rmed["ndvi"], od / "ndvi_recent.png", -0.1, 0.7, ndvi_stops)
     ramp_png(med["ndvi"], od / "ndvi_baseline.png", -0.1, 0.7, ndvi_stops)
     ramp_png(rmed["ndmi"], od / "ndmi_recent.png", -0.4, 0.5, [(150, 90, 40), (230, 210, 160), (120, 190, 210), (20, 90, 160)])
     ramp_png(rmed["mndwi"], od / "mndwi_recent.png", -0.6, 0.8, [(230, 215, 180), (200, 200, 190), (110, 180, 210), (10, 70, 140)])
-    write_crops(feats, base_rgb, rec_rgb, od, key)
+    write_crops(feats, base_rgb, rec_rgb, od, key, gain=gain)
     dv = d["ndvi"]
     ramp_png(dv, od / "ndvi_change.png", -0.3, 0.3, [(178, 34, 34), (240, 150, 120), (245, 245, 240), (130, 200, 140), (20, 110, 60)],
              alpha_mask=(np.abs(np.nan_to_num(dv)) >= 0.05) & (np.nan_to_num(med["mndwi"], nan=1) < 0) & (np.nan_to_num(rmed["mndwi"], nan=1) < 0))  # land only: over water, NDVI change is tide and turbidity
