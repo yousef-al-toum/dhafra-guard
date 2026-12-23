@@ -933,6 +933,12 @@ function render() {
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
   const views = { satellite: () => viewSatellite(), vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
   if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
+  if (!usesAircraft(s) && ['fleet', 'plan', 'aerial'].includes(view)) {
+    const off = () => html`${pageHead({ title: VIEW_TITLE[view] ?? 'Drones' })}<div class="card"><div class="card-b"><strong>Not used in the zero-aircraft deployment.</strong>
+      <p class="small">This team runs on satellite analysis, public reports and ground crews. Drone pages come back when the deployment changes to a shared service or an own fleet; their records are kept.</p>
+      <div class="btn-row"><a class="btn sm primary" href="#/satellite">Satellite intelligence</a><a class="btn sm" href="#/overview">Change deployment</a></div></div></div>`;
+    views.fleet = off; views.plan = off; views.aerial = off;
+  }
   mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' || view === 'plan' ? '' : html`<footer class="site-foot"><span>${view === 'satellite' ? 'Satellite images: real Copernicus Sentinel-2 data. People and cases elsewhere are fictional; drone imagery is AI-generated.' : 'Scenario data. People and cases are fictional; aerial imagery is AI-generated.'}</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
@@ -940,12 +946,12 @@ function render() {
       overlays: mapEl.id === 'bigMap' && ui.layers.habitats && habitats ? habitats : null, lst: mapEl.id === 'bigMap' ? ui.lst : null });
     if (mapEl.id === 'bigMap' && ui.lst) mapInstance.setView(MIRFA_CENTER, 11);
   }
-  if (view === 'aerial') startTracks();
+  if (view === 'aerial' && usesAircraft(s)) startTracks();
   gateActions(s);
   if (view === 'sensors') mountWeather();
-  if (view === 'fleet') { if (sub === 'control') mountFlight(); else mountFleet(); }
-  if (view === 'plan') mountPlanner(id);
-  if (view === 'aerial') mountDeck();
+  if (view === 'fleet' && usesAircraft(s)) { if (sub === 'control') mountFlight(); else mountFleet(); }
+  if (view === 'plan' && usesAircraft(s)) mountPlanner(id);
+  if (view === 'aerial' && usesAircraft(s)) mountDeck();
   if (view === 'vision') mountVisionLab();
   if (view === 'satellite') mountSatellite();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }

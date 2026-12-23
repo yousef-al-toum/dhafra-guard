@@ -218,7 +218,7 @@ export function viewFlight(s, user, uavId) {
           
           <label class="fc-slider">Route <select id="fcArea" disabled><option value="approved">Approved route (from the authorization)</option><option value="patrol">Beach patrol, 300 m strip</option><option value="400x300">Beach strip, 400 × 300 m</option><option value="800x400">Long shore, 800 × 400 m</option><option value="300x300">Hotspot, 300 × 300 m</option></select></label>
           <div class="fc-row"><button class="btn sm primary" data-fc="auto" disabled>Fly auto survey</button></div>
-          <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>
+          <p class="fc-fine" id="fcAutoMsg">Lawnmower lanes at 60 m with 70% side overlap, then home. Stop or the sticks take over at any time.</p>${a.type === 'mini3' ? html`<p class="fc-fine"><b>Simulator only for the ${t.short}.</b> Waypoint missions are not offered for this model in DJI Mobile SDK V5 (checked Dec 2026); a real ${t.short} flies patrols by hand or with virtual-stick control in our phone app.</p>` : ''}
         
           <label class="fc-slider">Gimbal pitch <input type="range" id="fcGimIn" min="-90" max="0" value="-90" disabled></label>
           <label class="fc-slider">Zoom <input type="range" id="fcZoomIn" min="1" max="${a.type === 'mini4pro' || a.type === 'mini3' ? 4 : 8}" step="0.1" value="1" disabled></label>

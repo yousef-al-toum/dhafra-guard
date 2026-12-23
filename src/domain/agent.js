@@ -44,6 +44,10 @@ export function guardrail(s, p) {
   if (p.type === 'assign_crew' && p.band === 'HIGH') return 'High priority: a person picks the crew.';
   if (p.type === 'assign_crew' && (zone?.habitatSensitivity ?? 0) >= 0.7) return 'Sensitive habitat: a person approves crews here.';
   if (p.type === 'assign_crew' && p.kind === 'sampling') return 'Possible oil: a person starts the sampling response.';
+  // Satellite candidates are suspected change, never a confirmed incident: a person opens and prioritises the case.
+  const fromSat = (oid) => byId(s.observations, oid)?.sourceId === 'src_sentinel2';
+  if (p.type === 'open_case' && fromSat(p.action?.observationId)) return 'Satellite candidate: a person decides whether it becomes a case.';
+  if (p.type === 'confirm_priority' && (byId(s.cases, p.action?.caseId)?.observationIds ?? []).some(fromSat)) return 'Satellite candidate: a person confirms the priority.';
   if (p.type === 'plan_survey' && (zone?.habitatSensitivity ?? 0) >= 0.7) return 'Sensitive habitat: a person approves flights here, to limit disturbance to wildlife.';
   return null;
 }
@@ -126,7 +130,7 @@ export function survey(s, nowMs = Date.now()) {
       }
     }
     // Verify: field work done, ask the drone for a picture from the same angle.
-    if (k.status === 'AWAITING_VERIFICATION' && !(k.recheckAssetIds ?? []).length) {
+    if (k.status === 'AWAITING_VERIFICATION' && !(k.recheckAssetIds ?? []).length && s.deployment !== 'zero') {
       const obs = byId(s.observations, k.observationIds[0]);
       const before = byId(s.assets, obs?.evidenceAssetId);
       const task = taskOfCase(s, k.id);
@@ -172,7 +176,7 @@ export function survey(s, nowMs = Date.now()) {
   const overdue = (zid) => (nowMs - last(zid) >= 3 * DAY ? 1 : 0);
   const stale = s.zones.filter((z) => !z.satelliteOnly && !planned.has(`zone:${z.id}`) && nowMs - last(z.id) > DAY)
     .sort((x, y) => overdue(y.id) - overdue(x.id) || busy(y.id) - busy(x.id) || last(x.id) - last(y.id));
-  stale.slice(0, fit.length ? 2 : 0).forEach((z, i) => {
+  stale.slice(0, fit.length && s.deployment !== 'zero' ? 2 : 0).forEach((z, i) => {
     const { a, h } = fit[i % fit.length];
     const why = AIRCRAFT_TYPES[a.type]?.tag === 'Scout' ? 'A Scout aircraft is enough for a routine RGB survey; the Mavic 3T stays free for thermal work.' : `No other Scout aircraft passes the readiness checks, so ${a.id} covers it.`;
     const ago = last(z.id) ? `${Math.round((nowMs - last(z.id)) / 3600000)} h ago` : 'never in this scenario';

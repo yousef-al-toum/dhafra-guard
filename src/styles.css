@@ -1934,3 +1934,13 @@ i.rec, .dk-pill.rec i { width: 7px; height: 7px; border-radius: 50%; background:
 .deploy-opt:disabled { cursor: default; }
 .deploy-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: rgba(15,68,51,.08); }
 .deploy-opt.is-on .deploy-n { background: var(--dg-navy-800); color: #fff; }
+
+/* Resolution demonstration */
+.res-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.res-stage { position: relative; background: #0d1b2a; border-radius: 10px; overflow: hidden; }
+.res-stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.res-scale { position: absolute; left: 10px; bottom: 10px; background: rgba(13,27,42,.82); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
+.res-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.res-facts div { border: 1px solid var(--dg-line, #dde3ea); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.res-facts b { font-size: 22px; color: var(--dg-navy-800, #0d1b2a); }
+.res-facts span { font-size: 12px; }

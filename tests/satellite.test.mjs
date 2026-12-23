@@ -140,3 +140,16 @@ test('cached analysis: every region states source, dates, scenes, method and lim
     }
   }
 });
+
+test('agent: never auto-opens or auto-prioritises a satellite candidate; zero mode proposes no flights', async () => {
+  const { survey, decide } = await import('../src/domain/agent.js');
+  let s = as(fresh(), 'usr_reviewer');
+  const r = dispatch(s, { type: 'LOG_SATELLITE_CANDIDATE', candidate: cand(), zoneId: 'zn_mirfa_sabkha', manifest }, { now: at() });
+  s = run(r.state, { type: 'REVIEW_DETECTION', detectionId: r.data.detectionId, decision: 'accept' });
+  s = as(s, 'usr_controller');
+  const p = survey(s).proposals.find((x) => x.type === 'open_case' && x.action.observationId === r.data.observationId);
+  assert.ok(p, 'the agent proposes the case');
+  assert.equal(decide(s, byId(s.users, 'usr_controller'), p).mode, 'ask');
+  s.deployment = 'zero';
+  assert.ok(survey(s).proposals.every((x) => !['plan_survey', 'drone_recheck'].includes(x.type)));
+});

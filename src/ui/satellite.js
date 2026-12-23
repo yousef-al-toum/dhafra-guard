@@ -7,6 +7,7 @@ import { toast } from './components.js';
 import { can } from '../domain/permissions.js';
 import { recommendResponse, provenanceLine, ageDays, zoneFor, DEPLOYMENTS, deploymentOf } from '../domain/satellite.js';
 import { currentUser } from '../domain/store.js';
+import { resolutionCard, mountResolution } from './resolution.js';
 
 const BASE = 'data/satellite';
 const cache = { index: null, regions: {}, runs: [], error: null };
@@ -165,6 +166,7 @@ function paint() {
         <div class="card-b"><div class="sat-list">${list}</div>${detail}</div>
       </div>
     </div>
+    ${resolutionCard()}
     <details class="card sat-more"><summary class="card-h"><h3>Trend since 2024, method and limits</h3></summary><div class="card-b">
       ${trend}
       <div class="sat-cols"><div><h4>Method</h4><ol class="small">${m.method.map((x) => html`<li>${x}</li>`)}</ol></div>
@@ -193,6 +195,7 @@ function trendSvg(rows, kind) {
 }
 
 function wire(root) {
+  mountResolution();
   $$('[data-sat-region]', root).forEach((b) => b.addEventListener('click', async () => {
     ui.region = b.dataset.satRegion; ui.sel = null;
     try { await loadRegion(ui.region); } catch (e) { toast(`Could not read the cached analysis: ${e.message}`, { error: true }); return; }
