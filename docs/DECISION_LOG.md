@@ -75,3 +75,11 @@ Each entry records a decision, why we made it, and its status. The newest entrie
 - Field crews can raise a blocker that alerts the supervisor and returns the answer to the phone, so a task that cannot be done is escalated instead of left open.
 - The novelty page now describes what is new in our own workflow rather than comparing named products.
 - 2026-12-23: Frames from the flight console are logged as simulated drone frames, not field photos. Their evidence weight is the simulated one, so a test scan never counts as a measurement.
+
+## D-043 (23 Dec): Incidents, not observations, are the unit of response
+
+Observations from satellite, drone, phone and sensors are grouped into incidents before anyone is sent (`src/domain/incidents.js`). A point joins a satellite area only if it lies inside it, because a 10 m pixel cannot place a bottle. The same photo uploaded twice counts once. Scores are separate (severity is not confidence) and marked provisional until calibrated on real outcomes.
+
+## D-044 (23 Dec): Exact allocation in the browser, not OR-Tools, for now
+
+The allocation layer (`src/domain/allocate.js`) is an exact branch-and-bound search in plain JavaScript. It runs offline in the browser and the problem is small (a few incidents, a few crews and aircraft). OR-Tools is not installed on the build machine and adding it needs the founder's approval; it becomes worth it when a region has dozens of incidents a day. Hard constraints are removed before the search, so the optimiser can never trade away a safety or approval gate. People approve every assignment and every flight. The comparison with "send a drone and a crew to every observation" uses the same assumptions and is labelled simulated.
