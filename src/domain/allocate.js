@@ -50,12 +50,13 @@ export function optionsFor(s, inc, { now, weather = WEATHER } = {}) {
   const out = [];
   const add = (o) => out.push({ ...o, score: o.feasible ? V * o.effect - o.costAed / 20 : -Infinity });
   const confirmed = inc.scores.confirmedByPerson;
-  add({ kind: 'monitor', label: confirmed ? 'Queue for the next free crew' : 'Keep watching (next satellite pass or patrol)', effect: 0.05, costAed: 0, feasible: true,
-    why: [confirmed ? 'Confirmed by a person; waits for a crew rather than a flight that adds nothing.' : 'No cost; the next pass shows whether it persists.'] });
+  const enough = confirmed || !verifyNeeded;
+  add({ kind: 'monitor', label: enough ? 'Queue for the next free crew' : 'Keep watching (next satellite pass or patrol)', effect: 0.05, costAed: 0, feasible: true,
+    why: [enough ? 'Evidence is enough; it waits for a crew rather than a flight that adds nothing.' : 'No cost; the next pass shows whether it persists.'] });
   const zone = byId(s.zones, inc.zoneId);
-  const askOk = !confirmed && (zone?.publicExposure ?? 0) >= 0.3 && inc.scores.urgency < 0.7;
+  const askOk = !enough && (zone?.publicExposure ?? 0) >= 0.3 && inc.scores.urgency < 0.7;
   add({ kind: 'community', label: 'Ask the public for a photo', effect: 0.15, costAed: 0, feasible: askOk,
-    why: [confirmed ? 'Already confirmed by a person.' : askOk ? 'Busy public place: a visitor photo is likely and free.' : 'Too remote or too urgent to wait for a visitor photo.'] });
+    why: [enough ? 'Evidence is already enough.' : askOk ? 'Busy public place: a visitor photo is likely and free.' : 'Too remote or too urgent to wait for a visitor photo.'] });
   // Crews.
   const skill = SKILL[inc.family];
   for (const c of s.crews ?? []) {

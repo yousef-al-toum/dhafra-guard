@@ -8,6 +8,7 @@ import { getState, act, subscribe } from './persist.js';
 import { currentUser } from '../domain/store.js';
 import { AGENTS, POLICY_TYPES, LEVELS, LEVEL_LABEL, DEFAULT_POLICY, survey, decide } from '../domain/agent.js';
 import { toast } from './components.js';
+import { opsPlanSection } from './opsplan.js';
 
 const KEY = 'dhafra-guard.agent.v1';
 const COUNTDOWN_S = 12;
@@ -291,6 +292,7 @@ export function viewAgent(s) {
     ${autos.length ? html`<section class="ib-sec"><h2>Running on its own</h2><ul class="ib-list">${autos.map(autoRow)}</ul></section>` : ''}
     ${!asks.length && !autos.length ? html`<div class="ib-empty">Nothing needs you right now. New drone captures, reports and sensor readings are checked as they arrive.</div>` : ''}
     ${aside ? html`<button class="ib-link" type="button" data-agent="unaside">${aside} set aside · show again</button>` : ''}
+    ${opsPlanSection(s)}
   </div>
   <section class="ib-flow"><div class="ib-flow-h"><h2>Agent workflow, live</h2><span>Six agents between the sources and your decision. Counts update as they work.</span></div><div class="oc-board">${raw(cv)}</div></section>
   <div class="ib">
