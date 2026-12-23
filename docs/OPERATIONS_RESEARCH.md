@@ -137,3 +137,22 @@ Fourteen days, 200 seeds. Litter appears in each zone at a seeded random rate th
 - One day of incidents at one site. No weather, breakdowns, crew breaks or heat limits.
 - The priority weights and service levels are design choices. The benchmark shows their effect, not their correctness.
 - The baselines are simple on purpose. A skilled dispatcher using judgement may do better than any of them.
+
+## 7. Incidents first, then the best feasible response (added 23 Dec)
+
+Sections 1 to 6 test dispatch rules over many simulated days. This layer answers a different question for the live state: given everything observed right now, what should each crew and aircraft do?
+
+1. **Fusion** (`src/domain/incidents.js`). Observations from satellite, drone, phone and sensors are grouped into incidents. A phone point joins a satellite candidate only if it lies inside the candidate's polygon: a 10 m pixel cannot place a bottle. Point observations join when closer than their combined location uncertainty and of a compatible kind, within 7 days (45 with a satellite pass). A zone-level location never joins anything on its own. The same photo (same SHA-256) counts once. Two cases a person kept apart stay apart. A new incident near a case closed in the last 180 days is marked as a recurrence.
+2. **Assessment.** Seven separate scores: severity, habitat sensitivity, extent, urgency, evidence quality, confidence and need for verification. Confidence is not severity: an unconfirmed oil sheen scores high on severity and low on confidence. All are stated rules, marked provisional until calibrated on real outcomes.
+3. **Allocation** (`src/domain/allocate.js`). An exact branch-and-bound search chooses one option per incident: keep watching or queue for a crew, ask the public for a photo, a crew, or a drone look. Hard constraints are removed before the search, each with its reason: crew shift, skill, capacity, the UAE summer midday break; aircraft capability, readiness, registration, Remote ID, bookings, a licensed pilot, battery health and reserve, wind and the 40 °C ceiling, and the deployment mode. A drone is offered only when the evidence is not yet enough. Nearby sites (3 km, up to 3) share one deployment, each on its own battery. People approve every assignment and every flight.
+
+On the Al Mirfa fixture (`createInitialState`, 23 Dec 10:00 UTC), reproducible with the snippet in `tests/operations.test.mjs`:
+
+| | Flights | Crew trips | Crew km | Planning cost, AED |
+|---|---|---|---|---|
+| This plan | 1 | 1 | 7.1 | 1,207 |
+| A drone and a crew to every observation | 5 | 5 | 21.3 | 5,947 |
+
+10 observations became 7 incidents (2 merged), 4 of which needed a decision. The one flight is for the unconfirmed oil sheen; confirmed litter goes to a crew or waits for the next free crew. Same assumptions on both rows; simulated, planning costs, not field results. The search is exact (61 nodes here); it stays fast for tens of incidents. For a region with hundreds a day, the same model moves to a solver such as OR-Tools CP-SAT.
+
+Limits: the scores and the value weights are design choices, not fitted. Pilots are counted, not scheduled. Travel is straight line x 1.4. Inspectors, volunteers and vehicles are not yet separate resource types.

@@ -10,7 +10,7 @@
 // Objective (stated, not measured): maximise sum over incidents of value x effect - cost/20,
 //   value  = 100 x urgency (from incidents.js, provisional)
 //   effect = how much of the job the option does (clean-up 1.0, ground check when unverified 0.75,
-//            drone look when verification is needed 0.9 and 0.3 otherwise, watch 0.05, ask the public 0.15)
+//            drone look 0.9, only offered when verification is needed; watch 0.05, ask the public 0.15)
 //   cost   = planning costs in AED (satellite.js COSTS), travel by straight line x 1.4 at 30 km/h.
 // Hard constraints: crew on shift, skill, capacity left; aircraft capability, readiness, registration,
 // Remote ID, bookings (intel.js rankAircraft); a licensed pilot free; wind and temperature limits;
@@ -83,23 +83,25 @@ export function optionsFor(s, inc, { now, weather = WEATHER } = {}) {
   // Aircraft.
   if (usesAircraft(s)) {
     const want = WANT(inc);
-    const ranked = rankAircraft(s, want, { now }).slice(0, 4);
+    const ranked = rankAircraft(s, want, { now });
     const pilots = REGISTRY.pilots.filter((p) => p.licence && Date.parse(p.validTo) > Date.parse(now ?? Date.now()));
     for (const r of ranked) {
       const t = AIRCRAFT_TYPES[r.type];
       const launch = LAUNCH[r.id] ?? s.fleet?.base;
       const km = launch ? distanceM(launch, inc.centre) / 1000 : 0;
       const blockers = [...r.blockers];
+      // A flight is for seeing what people cannot yet see. When the evidence is already enough, it adds nothing.
+      if (!verifyNeeded) blockers.push('Evidence is already enough to act on: a flight adds nothing now.');
       if (!reserveOk(t)) blockers.push(`A ${t?.sortieMin} min flight leaves less than ${SORTIE.reservePct}% battery reserve.`);
       if (!batteriesOf(s, r.id).length) blockers.push(`No battery at ${SORTIE.minBatteryHealth}% health or more.`);
       if (!pilots.length) blockers.push('No licensed pilot with a valid licence.');
       if (weather.windKmh > (REGISTRY.aircraft[r.id]?.maxWindKmh ?? 40) * 0.7) blockers.push(`Wind ${weather.windKmh} km/h is above 70% of the limit.`);
       if (weather.tempC > OPERATING_MAX_C) blockers.push(`${weather.tempC} °C is above the ${OPERATING_MAX_C} °C operating limit.`);
-      const effect = verifyNeeded ? 0.9 : 0.3;
+      const effect = 0.9;
       const drive = km > 2 ? COSTS.vehicleTrip + (2 * travelEstimateMin(launch, inc.centre) / 60) * COSTS.ownFlight.staff * COSTS.staffHour : 0;
       add({ kind: 'aircraft', resource: r.id, want, label: `${want === 'thermal' ? 'Thermal look' : want === 'mapping' ? 'Mapping flight' : 'Scout look'} with ${r.id} (${t?.short ?? r.type})`, effect,
         costAed: Math.round(flightBase() + drive), siteKm: km, feasible: !blockers.length, blockers,
-        why: [r.reasons[0], verifyNeeded ? inc.verify.why : 'Evidence is already enough; a flight adds little.', km > 2 ? `Launch site ${km.toFixed(1)} km away: the team drives the aircraft there.` : 'Launches from its usual site.'],
+        why: [r.reasons[0], inc.verify.why, km > 2 ? `Launch site ${km.toFixed(1)} km away: the team drives the aircraft there.` : 'Launches from its usual site.'],
         approval: 'A person approves the mission; a real flight also needs a valid permission (simulated here).' });
     }
   }
