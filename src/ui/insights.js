@@ -6,6 +6,7 @@ import { byId, taskOfCase, detectionsOf, crewSuggestions, activeTasksOfCrew } fr
 import { dueStatus, accessWindowAt, accessWindowText } from '../domain/attention.js';
 import { travelEstimateMin } from '../domain/geo.js';
 import { CASE_STATUS_LABEL } from '../domain/lifecycle.js';
+import { fuse, MODALITIES, modalityOf, evidenceKey } from '../domain/incidents.js';
 
 const MIN = 60e3;
 const OPEN = ['CONFIRMED', 'PRIORITISED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'ON_HOLD'];
@@ -141,12 +142,47 @@ ${t?.samples ? row('Samples', `${n(t.samples.bottles)} bottles: ${esc(t.samples.
 ${k.verification ? row('Outcome', `${esc(humanise(k.outcome))} by ${esc(byId(s.users, k.verification.by)?.name ?? '')}, ${esc(fmtTime(k.verification.at))}${k.verification.note ? `: ${esc(k.verification.note)}` : ''}`) : ''}
 </table>
 <h2>Observations</h2><table>${obs.map((o) => row(o.id, `${esc(o.title)} <span class="mode">${esc(o.sourceMode)}</span><br>${n(Number(o.location.coordinates[1]).toFixed(5))}, ${n(Number(o.location.coordinates[0]).toFixed(5))} (within ${n(o.location.uncertaintyM)} m) · ${esc(fmtTime(o.eventTime))} · ${esc(o.reportedBy)}`)).join('')}</table>
+${passportHtml(s, k, obs, row)}
 <h2>Annotations</h2><table>${dets.map((d) => row(humanise(d.label), `<span class="mode">${esc(d.kind)}</span> ${esc(d.reviewStatus)}${d.reviewReason ? `: ${esc(d.reviewReason)}` : ''}${d.score === null ? ' · no confidence score' : ` · score ${n(d.score)}`}`)).join('')}</table>
 <h2>Priority factors</h2><table>${(p?.factors ?? []).map((f) => row(f.label, `${n(f.contribution)} / ${n(f.weight)} <span class="mode">${esc(f.mode)}</span> · ${esc(f.input)}${f.key === 'accessWindow' && accessWindowAt(s, k.zoneId) ? ` (when scored, ${esc(fmtTime(p.computedAt))}; now: ${esc(accessWindowText(accessWindowAt(s, k.zoneId)))})` : ''} · ${esc(f.note)}`)).join('')}</table>
 <h2>Evidence</h2><div class="imgs">${[...before.map((a) => [a, 'Before']), ...assets.map((a) => [a, a.assetClass === 'DRONE_RECHECK' ? 'Drone re-check' : 'After'])].filter(([a]) => imgSrc(a)).map(([a, l]) => `<figure><img src="${esc(imgSrc(a))}" alt=""><figcaption>${esc(l)} · ${esc(fmtTime(a.capturedAt ?? ''))}${a.place?.distanceM != null ? ` · ${n(a.place.distanceM)} m from the site` : ''}${a.sha256 ? ` · sha256 ${esc(a.sha256.slice(0, 12))}` : ''}</figcaption></figure>`).join('')}</div>
 <h2>Audit trail</h2><table>${events.map((e) => row(fmtTime(e.at), `${esc(e.summary)} <span style="color:#777">(${esc(byId(s.users, e.actorId)?.name ?? e.actorId)})</span>`)).join('')}</table>
 <div class="foot">Dhafra Guard prototype, Tatweer Edition 2. Scenario data: people and cases are fictional; aerial imagery is AI-generated. Data modes are printed beside each value.</div>
 </body></html>`;
+}
+
+/**
+ * Evidence passport: for each piece of evidence, where it came from, at what resolution, how it was
+ * analysed, who checked it, whether it is independent, and what it cannot show.
+ */
+function passportHtml(s, k, obs, row) {
+  const inc = fuse(s).find((i) => i.caseId === k.id || i.observationIds.some((id) => k.observationIds.includes(id)));
+  const seen = new Map();
+  const items = obs.map((o) => {
+    const a = byId(s.assets, o.evidenceAssetId);
+    const m = modalityOf(s, o), M = MODALITIES[m];
+    const key = evidenceKey(s, o);
+    const repeat = seen.has(key) && !key.startsWith('obs:') && !key.startsWith('asset:');
+    if (!seen.has(key)) seen.set(key, o.id);
+    const sat = a?.satellite;
+    const dets = detectionsOf(s, o.id);
+    const reviewed = dets.filter((d) => d.reviewStatus && d.reviewStatus !== 'unreviewed');
+    const model = dets.find((d) => d.modelId);
+    const limits = m === 'satellite_multispectral' ? '10 m pixels: shows that the ground changed, not what is there. Needs a site check.'
+      : m.startsWith('drone') ? 'Model boxes are suggestions until a reviewer accepts them.'
+      : m === 'phone_photo' ? 'One person, one angle; location from the phone.' : 'No photo; a person checks it.';
+    return row(o.id, `<b>${esc(M?.label ?? m)}</b>${M?.gsdM ? ` · ${esc(M.gsdM < 1 ? `${M.gsdM * 100} cm` : `${M.gsdM} m`)} per pixel` : ''}${repeat ? ' · <span class="mode">repeat of ' + esc(seen.get(key)) + ', not counted again</span>' : ''}<br>
+      Captured ${esc(fmtTime(a?.capturedAt ?? o.eventTime))}${a?.photo?.sha256 ? ` · SHA-256 ${esc(a.photo.sha256.slice(0, 16))}…` : ''}<br>
+      Method: ${esc(sat ? `${sat.method}; scene ${sat.scene ?? '-'} (${sat.acquired ?? '-'}), ${sat.recentScenes} recent and ${sat.baselineScenes} baseline passes, ${sat.index ?? ''} change z ${sat.z ?? '-'}` : M?.method ?? '-')}${model ? ` · model ${esc(model.modelId)}, version ${esc(model.modelVersion ?? 'unknown')}` : ''}<br>
+      Checked by a person: ${reviewed.length ? esc(reviewed.map((d) => `${humanise(d.label)} ${d.reviewStatus}${byId(s.users, d.reviewerId)?.name ? ` by ${byId(s.users, d.reviewerId).name}` : ''}`).join('; ')) : o.status === 'IN_CASE' ? 'yes, opened as a case' : 'not yet'}<br>
+      <span style="color:#666">Cannot show: ${esc(limits)}</span>`);
+  });
+  const sc = inc?.scores;
+  const pc = (x) => `${Math.round((x ?? 0) * 100)}%`;
+  return `<h2>Evidence passport</h2><table>${items.join('')}
+${inc ? row('Incident', `${inc.observationIds.length} observation${inc.observationIds.length > 1 ? 's' : ''}, ${inc.evidence.independent} independent${inc.evidence.repeats ? `, ${inc.evidence.repeats} repeat upload${inc.evidence.repeats > 1 ? 's' : ''}` : ''}. ${inc.recurrenceOf ? `Came back after ${esc(inc.recurrenceOf.ref)}.` : ''}`) : ''}
+${sc ? row('Assessment', `Severity ${pc(sc.severity)} · sensitivity ${pc(sc.sensitivity)} · extent ${pc(sc.extent)} · confidence ${pc(sc.confidence)} · evidence quality ${pc(sc.evidenceQuality)} · urgency ${pc(sc.urgency)} <span class="mode">provisional</span><br><span style="color:#666">Stated rules, not calibrated probabilities. Confidence and severity are scored separately.</span>`) : ''}
+</table>`;
 }
 
 /** CSV of all cases (no personal data beyond first names already shown in the app). */

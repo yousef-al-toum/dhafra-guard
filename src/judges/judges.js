@@ -13,12 +13,13 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const getJson = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 const STEPS = [
-  { n: 1, t: 'Watch the agents run the loop', d: 'Six rule-based agents propose the next step. Low-risk steps run after a stoppable countdown; the rest wait for you.', href: 'index.html?as=controller#/agent', cta: 'Open the operations agent' },
-  { n: 2, t: 'Run our three AI models', d: 'Litter detector, natural-object filter (shells and rocks set aside) and thermal detector, all trained by us and running in your browser. Switch Visible and Thermal. Press Log as observation.', href: 'index.html?as=controller#/vision', cta: 'Open Smart Vision lab' },
-  { n: 3, t: 'Review what it found', d: 'Accept, relabel or reject each box. A case opens with an explained priority and a suggested crew.', href: 'index.html?as=reviewer#/observations', cta: 'Open detections' },
-  { n: 4, t: 'Be the crew, on your phone', d: 'Accept the task, arrive on site, add the after photo. Watch the desktop update.', href: 'field.html?as=crew', cta: 'Open the field app', qr: true },
-  { n: 5, t: 'Fly the thermal drone', d: 'A simulated Mavic 3T patrol: readiness checks, simulated clearance, take-off, thermal AI on screen. Press Patrol demo for one click.', href: 'index.html?as=controller#/fleet/UAV-06/control', cta: 'Open the flight console' },
-  { n: 6, t: 'See it on the wall', d: 'The control-room view of the same live system.', href: 'wall.html', cta: 'Open the operations wall' },
+  { n: 1, t: 'Report something yourself', d: 'Scan with your phone and report as a member of the public: photo first, the category is suggested, you confirm. It works offline and sends when you are back online. Your report lands in the review queue.', href: 'field.html?as=public', cta: 'Open the public report', qr: true },
+  { n: 2, t: 'Watch the agents run the loop', d: 'Six rule-based agents propose the next step. Below them, Today\'s plan groups every observation into incidents and picks the best feasible use of crews and aircraft, with the reasons. Low-risk steps run after a stoppable countdown; the rest wait for you.', href: 'index.html?as=controller#/agent', cta: 'Open the operations agent' },
+  { n: 3, t: 'Run our three AI models', d: 'Litter detector, natural-object filter (shells and rocks set aside) and thermal detector, all trained by us and running in your browser. Switch Visible and Thermal. Press Log as observation.', href: 'index.html?as=controller#/vision', cta: 'Open Smart Vision lab' },
+  { n: 4, t: 'Review what it found', d: 'Accept, relabel or reject each box. A case opens with an explained priority and a suggested crew.', href: 'index.html?as=reviewer#/observations', cta: 'Open detections' },
+  { n: 5, t: 'Be the crew, on your phone', d: 'Accept the task, arrive on site, add the after photo. Watch the desktop update.', href: 'field.html?as=crew', cta: 'Open the field app', qr: true },
+  { n: 6, t: 'Fly the thermal drone', d: 'A simulated Mavic 3T patrol: readiness checks, simulated clearance, take-off, thermal AI on screen. Press Patrol demo for one click.', href: 'index.html?as=controller#/fleet/UAV-06/control', cta: 'Open the flight console' },
+  { n: 7, t: 'See it on the wall', d: 'The control-room view of the same live system.', href: 'wall.html', cta: 'Open the operations wall' },
 ];
 
 const REAL = [
@@ -42,7 +43,7 @@ function stepHtml(s) {
   const url = new URL(s.href, location.href).href;
   return `<li class="jg-step"><span class="jg-n">${s.n}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p>
     <a class="jg-btn" href="${esc(s.href)}" target="_blank" rel="noopener">${esc(s.cta)} <span aria-hidden="true">↗</span></a>
-    ${s.qr ? `<div class="jg-qr">${qrSvg(url, { color: '#22282A', label: 'QR code: open the field app on your phone' })}<small>Scan with your phone</small></div>` : ''}</div></li>`;
+    ${s.qr ? `<div class="jg-qr">${qrSvg(url, { color: '#22282A', label: `QR code: ${s.cta.toLowerCase()} on your phone` })}<small>Scan with your phone</small></div>` : ''}</div></li>`;
 }
 
 const cardHtml = (c) => `<article class="jg-card"><span class="jg-k">${esc(c.k)}</span><b class="jg-big">${esc(c.big)}</b><span class="jg-unit">${esc(c.unit)}</span>
