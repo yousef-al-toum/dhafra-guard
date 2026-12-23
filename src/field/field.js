@@ -493,13 +493,14 @@ function viewReport(s) {
     <ol class="fx-steps" aria-label="Report steps"><li class="${on(1)}"><i>1</i>What</li><li class="${on(2)}"><i>2</i>Details</li><li class="${on(3)}"><i>3</i>Where</li></ol>
     <form id="reportForm" class="fx-card fx-form fx-wiz" novalidate>
       <section data-panel="1" ${raw(step === 1 ? '' : 'hidden')}>
+        <label class="fx-file fx-file-big fx-photo-first">${icon('camera')}<span><b>Start with a photo</b><span>The phone suggests what it is. Your photo stays with this report only.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+        <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
         <h2 class="fx-wiz-h">What did you see?</h2>
         <div class="fx-cat-grid" role="radiogroup" aria-label="What did you see?">${CAT_ORDER.map((key) => html`<label class="fx-cat-tile" data-pick-cat="${key}"><input type="radio" name="category" value="${key}"><span>${raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICON[key]}</svg>`)}<b>${SHORT_CAT[key]}</b></span></label>`)}</div>
       </section>
       <section data-panel="2" ${raw(step === 2 ? '' : 'hidden')}>
         <div class="fx-wiz-picked"><span id="pickedCat"></span><button type="button" class="fx-link" data-step="1">Change</button></div>
-        <label class="fx-file fx-file-big fx-photo-first">${icon('camera')}<span><b>Add a photo if you can</b><span>It helps the team see what to bring.</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
-        <p class="fx-ai" id="aiHint" hidden aria-live="polite"></p>
+        <div class="fx-wiz-photo" id="photoNote" hidden>${icon('camera', 'sm')}<span id="photoNoteTxt"></span><button type="button" class="fx-link" data-step="1">Change</button></div>
         <label>Which one?<select name="title" id="titleSel">${raw(subOptions('litter'))}</select></label>
         <div id="sizeBox"></div>
         <button type="button" class="fx-btn" data-step="3" id="detailsNext" disabled>Next</button>
@@ -1023,7 +1024,8 @@ async function onChange(e) {
     }
   } else if (t.name === 'photo' && t.closest('#reportForm')) {
     const label = t.closest('.fx-file')?.querySelector('b');
-    if (label) label.textContent = t.files?.[0] ? `Photo: ${t.files[0].name}` : 'Add a photo';
+    if (label) label.textContent = t.files?.[0] ? 'Photo added' : 'Start with a photo';
+    const note = $('#photoNote'); if (note) { note.hidden = !t.files?.[0]; const nt = $('#photoNoteTxt'); if (nt) nt.textContent = t.files?.[0] ? 'Photo added' : ''; }
     reportProposals = null;
     const hint = $('#aiHint');
     if (t.files?.[0] && hint) {
@@ -1034,8 +1036,10 @@ async function onChange(e) {
         reportProposals = props;
         const kinds = [...new Set(props.map((p) => p.label.replace('possible_', '').replace(/_/g, ' ')))].slice(0, 3).join(', ');
         hint.textContent = props.length ? `Spotted ${props.length} object${props.length === 1 ? '' : 's'} that may be litter (${kinds}). A reviewer will check each one.` : 'Nothing stood out automatically. That is fine: a reviewer will look at the photo.';
-        if (props.some((p) => p.label === 'possible_net_fragment') && $('#reportForm [value=litter]')?.checked) setReportCategory('fishing_gear');
-        if (props.some((p) => p.label === 'possible_drum') && $('#reportForm [value=litter]')?.checked) setReportCategory('hazard');
+        // Suggest a category; the person confirms it by tapping the tile (nothing is sent until they do).
+        const sug = props.some((p) => p.label === 'possible_drum') ? 'hazard' : props.some((p) => p.label === 'possible_net_fragment') ? 'fishing_gear' : props.length ? 'litter' : null;
+        document.querySelectorAll('#reportForm .fx-cat-tile').forEach((el) => el.classList.toggle('suggested', el.dataset.pickCat === sug));
+        if (sug && !$('#reportForm [name=category]:checked')) hint.textContent += ` Suggested: ${SHORT_CAT[sug]}. Tap it to confirm, or pick another.`;
       }).catch(() => { hint.textContent = ''; hint.hidden = true; }).finally(() => URL.revokeObjectURL(url));
     }
   }

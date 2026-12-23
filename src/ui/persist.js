@@ -10,6 +10,7 @@
 import { fixture, FIXTURE_VERSION } from '../../data/fixtures/al-mirfa.js';
 import { createInitialState, dispatch } from '../domain/store.js';
 import { ID_KEY, AUTH_HEADERS, authReady, authExpired, lockedUserId } from './auth.js';
+import { loadOutbox, saveOutbox } from './outbox.js';
 
 const KEY = 'dhafra-guard.state.v1';
 let state = null;
@@ -93,8 +94,9 @@ export function act(action) {
     }
     emit();
     if (sync.mode !== 'local') {
-      outbox.push({ action, now });
-      flush();
+      outbox.push({ action, now, userId: state.session?.userId ?? null });
+      saveOutbox(outbox);
+      if (connected) flush(); else connectSoon();
     }
   }
   return result;
@@ -107,6 +109,7 @@ export function reset() {
   save();
   emit();
   outbox.length = 0;
+  saveOutbox(outbox);
   if (sync.mode !== 'local') {
     forceNext = true; // the reset goes out first, through the same queue as later actions
     flush();
@@ -142,6 +145,15 @@ function adopt(remote) {
   emit();
 }
 
+/** Re-applies a queued action as the person who made it: the shared copy carries no signed-in user. */
+function replay(base, item) {
+  const who = item.userId ?? state?.session?.userId ?? null;
+  const asUser = who && base.users?.some((u) => u.id === who) ? { ...base, session: { ...base.session, userId: who } } : base;
+  const r = dispatch(asUser, item.action, { now: item.now });
+  if (r.ok) r.state = { ...r.state, session: { ...r.state.session, userId: base.session?.userId ?? null } };
+  return r;
+}
+
 async function put(force = false) {
   const body = JSON.stringify({ ...state, session: { ...state.session, userId: null } });
   const res = await fetch(`${API}?base=${sync.rev}${force ? '&force=1' : ''}`, { method: 'PUT', headers: { ...AUTH_HEADERS, 'Content-Type': 'application/json' }, body });
@@ -161,6 +173,7 @@ function flush() {
         if (status === 200) {
           // Actions taken while this request was in flight stay queued for the next round.
           outbox.splice(0, sent);
+          saveOutbox(outbox);
           forceNext = false;
           setSync({ mode: 'shared', rev: payload.rev, lastOk: Date.now() });
           if (!outbox.length) break;
@@ -169,6 +182,7 @@ function flush() {
         if (status === 403) {
           // The server refused the change for this role: drop it and take the shared copy back.
           outbox.length = 0;
+          saveOutbox(outbox);
           forceNext = false;
           notice = `The server refused this change: ${payload.error ?? 'not allowed'}`;
           const fresh = await fetch(API, { cache: 'no-store' }).then((r) => r.json());
@@ -183,7 +197,7 @@ function flush() {
         let next = payload.state;
         const dropped = [];
         for (const item of outbox) {
-          const r = dispatch(next, item.action, { now: item.now });
+          const r = replay(next, item);
           if (r.ok) next = r.state;
           else dropped.push(r.error);
         }
@@ -192,6 +206,7 @@ function flush() {
         if (dropped.length) notice = `Another device changed this first, so your last change was not applied: ${dropped[0]}`;
         if (dropped.length === outbox.length) {
           outbox.length = 0;
+          saveOutbox(outbox);
           emit();
           break;
         }
@@ -239,27 +254,61 @@ async function poll() {
   }
 }
 
+let connected = false, connecting = null, restored = false;
 async function connect() {
-  await authReady;
-  try {
-    const res = await fetch(API, { cache: 'no-store' });
-    if (res.status === 401) { authExpired(); return; }
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no service');
-    const { rev, state: remote } = await res.json();
-    sync.rev = rev;
-    if (isUsable(remote)) adopt(remote);
-    else {
-      const r = await put(true); // first device, or the server holds an older version
-      if (r.status === 200) sync.rev = r.payload.rev;
+  if (connected) return;
+  if (connecting) return connecting;
+  connecting = (async () => {
+    await authReady;
+    // Actions saved before the app was closed (for example a report made with no signal) go first.
+    if (!restored) {
+      restored = true;
+      const saved = await loadOutbox();
+      if (saved.length) outbox.unshift(...saved.filter((x) => x?.action));
     }
-    setSync({ mode: 'shared', lastOk: Date.now() });
-    poll();
-  } catch {
-    setSync({ mode: 'local' });
-  }
+    let res;
+    try {
+      res = await fetch(API, { cache: 'no-store' });
+    } catch {
+      // No network: keep queueing, retry when the phone is back online or the app is reopened.
+      setSync({ mode: 'offline' });
+      return;
+    }
+    try {
+      if (res.status === 401) { authExpired(); return; }
+      if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no service');
+      const { rev, state: remote } = await res.json();
+      sync.rev = rev;
+      if (isUsable(remote)) {
+        // Replay what this device did while offline on the shared copy (dispatch is pure).
+        let next = remote;
+        for (const item of outbox) { const r = replay(next, item); if (r.ok) next = r.state; }
+        adopt(next);
+      } else {
+        const r = await put(true); // first device, or the server holds an older version
+        if (r.status === 200) sync.rev = r.payload.rev;
+      }
+      connected = true;
+      setSync({ mode: 'shared', lastOk: Date.now() });
+      if (outbox.length) flush();
+      poll();
+    } catch {
+      setSync({ mode: 'local' });
+    }
+  })().finally(() => { connecting = null; });
+  return connecting;
 }
-if (typeof window !== 'undefined' && typeof fetch === 'function' && location.protocol.startsWith('http')) connect();
-else sync.mode = 'local';
+let retryTimer = null;
+function connectSoon() {
+  if (connected || retryTimer) return;
+  retryTimer = setTimeout(() => { retryTimer = null; connect().then(() => { if (!connected && sync.mode === 'offline') connectSoon(); }); }, 15000);
+}
+if (typeof window !== 'undefined' && typeof fetch === 'function' && location.protocol.startsWith('http')) {
+  connect().then(() => { if (!connected && sync.mode === 'offline') connectSoon(); });
+  // Fallbacks instead of Background Sync, which not every browser supports.
+  window.addEventListener('online', () => { if (connected) flush(); else connect(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (connected) { if (outbox.length) flush(); } else connect(); });
+} else sync.mode = 'local';
 
 export function subscribe(fn) {
   listeners.add(fn);

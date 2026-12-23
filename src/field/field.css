@@ -610,3 +610,10 @@ img.zoomable, .real img, .sp-img img, .fx-hero img, .media img { cursor: zoom-in
 .fx-block b { display: block; } .fx-block span { color: var(--ink-2, #4F5D56); }
 .fx-block svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .fx-row2 > :only-child { grid-column: 1 / -1; }
+
+/* Camera-first report: the phone's suggestion is a hint the person confirms */
+.fx-cat-tile.suggested span { border-color: var(--fx-accent, #0f6b8a); box-shadow: 0 0 0 3px rgba(15,107,138,.15); }
+.fx-cat-tile.suggested span::after { content: 'Suggested'; position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 600; color: #fff; background: #0f6b8a; padding: 2px 7px; border-radius: 999px; }
+.fx-wiz-photo { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; }
+.fx-wiz-photo .fx-link { margin-left: auto; }
+.fx-wiz .fx-photo-first { margin-bottom: 8px; }
