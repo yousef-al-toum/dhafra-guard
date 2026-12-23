@@ -9,6 +9,8 @@ import { byId, crewSuggestions, currentUser } from '../domain/store.js';
 import { TEMPLATES, LAUNCH } from '../domain/missionauth.js';
 import { createSurvey, step } from './planner.js';
 import { openAuthDoc, openFlightReport } from './authdoc.js';
+import { demoCandidate, selectCandidate, logFeature } from './satellite.js';
+import { recommendResponse } from '../domain/satellite.js';
 
 const KEY = 'dg-tour';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
@@ -85,23 +87,117 @@ const STEPS = [
     } },
 ];
 
+// Satellite to verified clean-up: one Al Mirfa candidate from real Sentinel-2 analysis, carried through
+// review, the agent's recommendation, a simulated drone authorization, the crew's phone and closure.
+const satCase = (s, t) => (t.obsId ? caseOf(s, t.obsId) : null);
+const satAsset = (s, t) => { const o = t.obsId && byId(s.observations, t.obsId); return o && byId(s.assets, o.evidenceAssetId); };
+const SAT_STEPS = [
+  { title: 'See what changed from space', say: 'Real Sentinel-2 images of Al Mirfa: this season against the same season last year. The pipeline flags change that is large and unusual.',
+    done: (s, t) => !!t.satSeen,
+    run: async (t) => {
+      const d = await demoCandidate();
+      if (!d) { toast('No satellite candidate is cached. Run tools/satellite/pipeline.py first.', { error: true }); return; }
+      t.satId = d.f.properties.id; t.satRegion = d.region; save(t);
+      go('#/satellite'); await wait(700); selectCandidate(d.region, t.satId); t.satSeen = true; save(t);
+    } },
+  { title: 'Send the candidate to the review queue', say: 'It enters the same queue as drone finds and public reports, with its dates, scenes, confidence and limits attached.',
+    done: (s, t) => !!t.obsId && !!byId(s.observations, t.obsId),
+    run: async (t) => {
+      const d = await demoCandidate();
+      const existing = getState().observations.find((o) => o.satelliteRef === d?.f.properties.id && o.status !== 'REJECTED');
+      if (existing) { t.obsId = existing.id; save(t); go(`#/observations/${existing.id}`); return; }
+      const r = logFeature(d.f, d.R);
+      if (!r.ok) { toast(r.error, { error: true }); return; }
+      t.obsId = r.data.observationId; save(t); go(`#/observations/${t.obsId}`);
+    } },
+  { title: 'A reviewer confirms the change and a case opens', say: 'A person, not the model, accepts the satellite region. The case gets an explained priority.',
+    done: (s, t) => !!satCase(s, t) && satCase(s, t).status !== 'CONFIRMED',
+    run: async (t) => {
+      let s = getState();
+      for (const dd of s.detections.filter((x) => x.observationId === t.obsId && x.reviewStatus === 'unreviewed')) {
+        const r = act({ type: 'REVIEW_DETECTION', detectionId: dd.id, decision: 'accept' });
+        if (!r.ok) { toast(r.error, { error: true }); return; }
+      }
+      s = getState();
+      let k = caseOf(s, t.obsId);
+      if (!k) {
+        let r = act({ type: 'CREATE_CASE', observationId: t.obsId });
+        if (!r.ok && r.code === 'POSSIBLE_DUPLICATE') r = act({ type: 'CREATE_CASE', observationId: t.obsId, overrideDuplicateReason: 'Satellite area is separate from the open beach case.' });
+        if (!r.ok) { toast(r.error, { error: true }); return; }
+        k = byId(getState().cases, r.data.caseId);
+      }
+      if (k.status === 'CONFIRMED') act({ type: 'CONFIRM_PRIORITY', caseId: k.id });
+      go(`#/cases/${k.id}`);
+    } },
+  { title: 'The agent recommends the lowest-cost response', say: 'Rules weigh confidence, size, place, free crews, ready aircraft and cost, and say why. People decide.',
+    done: (s, t) => !!t.recSeen,
+    run: async (t) => {
+      const s = getState(); const k = satCase(s, t); const a = satAsset(s, t);
+      go(`#/cases/${k.id}`); await wait(500);
+      const rec = a?.satellite?.props ? recommendResponse(s, a.satellite.props, { regionKind: a.satellite.regionKind }) : null;
+      t.recSeen = true; t.recAction = rec?.action ?? 'ground'; save(t);
+      document.querySelector('.sat-rec')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (rec) toast(`Recommended: ${rec.label} (${rec.cost}).`, { ms: 6000 });
+    } },
+  { title: 'Authorise a drone look before people go', say: 'A survey over the flagged area is screened against the scenario rules and approved by the simulated authority, ready to fly from the flight console. Real flights need a real permission.',
+    done: (s, t) => t.skipDrone === true || rec(s, t)?.decision?.outcome === 'APPROVED',
+    run: async (t) => {
+      const s = getState(); const a = satAsset(s, t);
+      const [lon, lat] = a?.satellite?.props?.centre ?? LAUNCH['UAV-01'];
+      const dx = 0.0018, dy = 0.0014;
+      const path = [[lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy]];
+      const id = createSurvey({ patch: { maxAltM: 60, path, launch: [lon - dx, lat - dy], title: `Satellite follow-up ${a?.satellite?.candidate ?? ''}`.trim() } });
+      if (!id) { t.skipDrone = true; save(t); toast('Drone step skipped: no aircraft free. The crew goes directly.'); return; }
+      t.authId = id; save(t); go(`#/plan/${id}`);
+      let r = step(id, 'SCREEN');
+      if (!r.ok || r.data?.status !== 'SCREENED') { window.dispatchEvent(new CustomEvent('dg:plan', { detail: { tab: 'screen' } })); toast('Screening found an issue: fix it on the page, or skip the drone and send the crew.', { ms: 8000 }); return; }
+      r = step(id, 'SUBMIT'); if (!r.ok) { toast(r.error, { error: true }); return; }
+      window.dispatchEvent(new CustomEvent('dg:plan', { detail: { tab: 'auth' } }));
+      await wait(800); step(id, 'REVIEW'); await wait(1100); r = step(id, 'DECIDE');
+      if (r.ok && r.data.status === 'APPROVED') { await wait(500); openAuthDoc(getState(), rec(getState(), t)); }
+    } },
+  { title: 'Assign the nearest free crew', say: 'The crew gets the area, the satellite crops and the route on their phone.',
+    done: (s, t) => ['ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION', 'CLOSED'].includes(satCase(s, t)?.status),
+    run: async (t) => {
+      document.querySelector('.adoc-dlg')?.close();
+      const k = satCase(getState(), t);
+      const crew = crewSuggestions(getState(), k.id).find((c) => !c.blocked) ?? crewSuggestions(getState(), k.id)[0];
+      const r = crew ? act({ type: 'ASSIGN_CREW', caseId: k.id, crewId: crew.crew.id }) : { ok: false, error: 'No crew is free.' };
+      if (!r.ok) { toast(r.error, { error: true }); return; }
+      go(`#/cases/${k.id}`);
+    } },
+  { title: 'The crew acts on site, on the phone', say: 'Open the field app as the crew lead: start the task, check the area, add an after photo. It syncs back here.',
+    done: (s, t) => ['AWAITING_VERIFICATION', 'CLOSED'].includes(satCase(s, t)?.status),
+    run: async (t) => { window.open('field.html?as=crew', '_blank', 'noopener'); toast('The field app opened in a new tab. Finish the task there; this step ticks itself when the photo arrives.', { ms: 9000 }); } },
+  { title: 'Verify the result and close the case', say: 'A reviewer compares the satellite crops with the crew photo and closes it. The audit log keeps every step.',
+    done: (s, t) => satCase(s, t)?.status === 'CLOSED',
+    run: async (t) => {
+      const k = satCase(getState(), t);
+      const r = act({ type: 'VERIFY_CLOSE', caseId: k.id, outcome: 'cleared', note: 'Crew photo matches the flagged area; satellite will confirm on the next clear passes.' });
+      if (!r.ok) { toast(r.error, { error: true, suggestion: r.suggestion }); return; }
+      go(`#/cases/${k.id}`);
+    } },
+];
+const stepsOf = (t) => (t.journey === 'drone' ? STEPS : SAT_STEPS);
+
 let el = null, busy = false;
 
 function view() {
   const t = load();
   const s = getState();
   if (!t.open) return ''; // no floating button: the demo opens from Mission planning only
+  const STEPS = stepsOf(t);
   const cur = STEPS.findIndex((x) => !x.done(s, t));
   const canPlan = currentUser(s)?.role === 'ENVIRONMENT_CONTROLLER' || currentUser(s)?.role === 'COASTAL_REVIEWER';
   const n = STEPS.filter((x) => x.done(s, t)).length;
   const c = STEPS[cur];
   return `<div class="tour-card" role="dialog" aria-label="Guided judge demo">
-    <div class="tour-h"><div><span class="pw-kicker">Guided judge demo</span><b>${cur < 0 ? 'All ten steps done' : `Step ${cur + 1} of 10`}</b></div><button type="button" class="tour-x" data-t="min" aria-label="Close the guided demo">×</button></div>
+    <div class="tour-h"><div><span class="pw-kicker">${t.journey === 'drone' ? 'Guided demo: drone mission' : 'Guided demo: satellite to verified clean-up'}</span><b>${cur < 0 ? `All ${STEPS.length} steps done` : `Step ${cur + 1} of ${STEPS.length}`}</b></div><button type="button" class="tour-x" data-t="min" aria-label="Close the guided demo">×</button></div>
     <div class="tour-prog" aria-hidden="true">${STEPS.map((x, i) => `<i class="${x.done(s, t) ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>
     ${c ? `<div class="tour-cur"><b>${esc(c.title)}</b><p>${esc(c.say)}</p><button type="button" class="btn sm primary" data-t="run" ${busy || !canPlan ? 'disabled' : ''}>${busy ? 'Working…' : cur === 0 ? 'Start the demo' : 'Do this step'}</button></div>` : '<div class="tour-cur"><b>Done.</b><p>The mission was planned, screened, authorised (simulated), flown, logged, handed off and reported. Every record is in the audit log.</p></div>'}
     ${canPlan ? '' : '<p class="tour-note">Switch "Viewing as" to Mariam · Environment controller to run the demo.</p>'}
     <details class="tour-all"><summary>All steps · ${n} done</summary><ol class="tour-steps">${STEPS.map((x, i) => `<li class="${x.done(s, t) ? 'done' : i === cur ? 'cur' : ''}"><span class="n">${x.done(s, t) ? '✓' : i + 1}</span><span>${esc(x.title)}</span></li>`).join('')}</ol></details>
-    <div class="tour-f"><span>Live app state. Every authorization is simulated.</span><button type="button" class="btn sm ghost" data-t="restart">Restart</button></div></div>`;
+    <div class="tour-f"><span>Live app state. Every authorization is simulated.</span><button type="button" class="btn sm ghost" data-t="switch">${t.journey === 'drone' ? 'Satellite journey' : 'Drone journey'}</button><button type="button" class="btn sm ghost" data-t="restart">Restart</button></div></div>`;
 }
 
 function paint() { if (el) el.innerHTML = view(); }
@@ -117,17 +213,19 @@ export function mountTour() {
       const t = load();
       if (b.dataset.t === 'open') { t.open = true; save(t); paint(); return; }
       if (b.dataset.t === 'min') { t.open = false; save(t); paint(); return; }
-      if (b.dataset.t === 'restart') { save({ open: true }); paint(); return; }
+      if (b.dataset.t === 'restart') { save({ open: true, journey: t.journey }); paint(); return; }
+      if (b.dataset.t === 'switch') { save({ open: true, journey: t.journey === 'drone' ? 'satellite' : 'drone' }); paint(); return; }
       if (b.dataset.t === 'run') {
-        const i = STEPS.findIndex((x) => !x.done(getState(), t));
+        const list = stepsOf(t);
+        const i = list.findIndex((x) => !x.done(getState(), t));
         if (i < 0) return;
         busy = true; paint();
-        try { await STEPS[i].run(t); } finally { busy = false; paint(); }
+        try { await list[i].run(t); } finally { busy = false; paint(); }
       }
     });
-    window.addEventListener('dg:tour', (e) => { const t = load(); t.open = e.detail?.open ?? true; save(t); paint(); });
-    window.addEventListener('dg:scan', () => { const t = load(); if (t.authId) { t.scanAt = new Date().toISOString(); save(t); paint(); } });
-    window.addEventListener('dg:logged', (e) => { const t = load(); if (t.authId && e.detail?.found) { t.obsId = e.detail.id; save(t); paint(); } });
+    window.addEventListener('dg:tour', (e) => { const t = load(); if (e.detail?.journey && e.detail.journey !== (t.journey ?? 'satellite')) { save({ open: true, journey: e.detail.journey }); paint(); return; } t.open = e.detail?.open ?? true; save(t); paint(); });
+    window.addEventListener('dg:scan', () => { const t = load(); if (t.authId && t.journey === 'drone') { t.scanAt = new Date().toISOString(); save(t); paint(); } });
+    window.addEventListener('dg:logged', (e) => { const t = load(); if (t.authId && t.journey === 'drone' && e.detail?.found) { t.obsId = e.detail.id; save(t); paint(); } });
     window.addEventListener('dg:completed', (e) => {
       const t = load();
       paint();

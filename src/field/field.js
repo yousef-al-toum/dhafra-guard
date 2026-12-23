@@ -131,7 +131,7 @@ function taskBits(s, t) {
 /** Picture for a case: the observation's own image when it has a path or upload, else a zone still. */
 function heroMedia(s, obs, zone) {
   const a = obs ? byId(s.assets, obs.evidenceAssetId) : null;
-  if (a?.src) return { src: a.src, prov: a.assetClass === 'TEAM_CAPTURED' ? 'Field photo' : a.kind === 'aerial_image' ? '' : 'AI-generated image', alt: a.caption ?? `${zone?.name ?? 'Site'} image` };
+  if (a?.src) return { src: a.src, prov: a.assetClass === 'TEAM_CAPTURED' ? 'Field photo' : a.kind === 'satellite_image' ? 'Satellite, Sentinel-2' : a.kind === 'aerial_image' ? '' : 'AI-generated image', alt: a.caption ?? `${zone?.name ?? 'Site'} image` };
   if (a?.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(a.dataUrl ?? '')) return { src: a.dataUrl, prov: a.capture === 'drone' ? 'Drone frame' : 'Field photo', alt: a.caption ?? 'Photo from the field report' };
   return { src: STILL + (ZONE_STILL[zone?.id] ?? 'coast-golden-a.jpg'), prov: '', alt: `Aerial view of ${zone?.name ?? 'the coast'} (AI-generated illustration)` };
 }
@@ -504,7 +504,7 @@ function viewReport(s) {
       <section data-panel="3" ${raw(step === 3 ? '' : 'hidden')}>
         <div class="fx-where">${icon('pin')}<span><b id="locateMsg" aria-live="polite">${scanZone(s) ? `At ${scanZone(s).name}` : 'Finding your location…'}</b><span id="locateSub">${scanZone(s) ? 'From the code you scanned. Change it below if you moved.' : 'The nearest zone is picked for you.'}</span></span></div>
         <input type="hidden" name="useGps" value="${scanZone(s) ? '' : 'on'}">
-        <details class="fx-more" id="zoneMore"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
+        <details class="fx-more" id="zoneMore"><summary>Not the right place?</summary><label>Zone<select name="zoneId">${s.zones.filter((z) => !z.satelliteOnly).map((z) => html`<option value="${z.id}" ${raw(z.id === scanZoneId ? 'selected' : '')}>${z.name}</option>`)}</select></label></details>
         <details class="fx-more"><summary>Add a note (optional)</summary><label class="fx-sr-label">Note<textarea name="note" rows="3" maxlength="2000" placeholder="Size, access, anything the reviewer should know"></textarea></label></details>
         <label class="fx-check fx-consent"><input type="checkbox" name="consent" required aria-describedby="consentErr"><span><b id="consentText">The coastal team may use this report and its location</b><span>Only for this report.<span id="consentPhoto" hidden> Avoid faces and car plates in the photo.</span></span></span></label>
         <p class="fx-err" id="consentErr" role="alert" hidden>Tick the box to send. It lets the team use what you shared, only for this report.</p>

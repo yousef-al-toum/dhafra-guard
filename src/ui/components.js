@@ -47,6 +47,7 @@ export const ASSET_CLASS_LABEL = {
   AI_GENERATED_AERIAL: 'AI-generated aerial image',
   AUTHENTIC_PUBLIC_SOURCE: 'Public source media',
   SIMULATED: 'Drone camera frame from the simulator (test scenario)',
+  SATELLITE_ANALYSIS: 'Sentinel-2 satellite image (Copernicus, public data), analysed by Dhafra Guard',
 };
 
 /** Media element for an asset. Scenes are SVG we generate; uploads are validated data URLs. */
@@ -56,6 +57,9 @@ export function assetMedia(asset, { withDebris = true } = {}) {
   if (asset.kind === 'aerial_image' && /^assets\/[\w./-]+\.(jpe?g|png|webp)$/.test(asset.src)) {
     return html`<img src="${asset.src}" alt="${asset.caption ?? 'Aerial image'}" loading="lazy" decoding="async">`;
   }
+  if (asset.kind === 'satellite_image' && /^data\/satellite\/[\w./-]+\.(jpe?g|png)$/.test(asset.src)) {
+    return html`<img src="${asset.src}" alt="${asset.caption ?? 'Sentinel-2 image'}" loading="lazy" decoding="async" style="image-rendering:pixelated">`;
+  }
   if (asset.kind === 'upload' && /^data:image\/(jpeg|png|webp);base64,/.test(asset.dataUrl)) {
     return html`<img src="${asset.dataUrl}" alt="${asset.caption ?? 'Uploaded photo'}">`;
   }
@@ -63,7 +67,7 @@ export function assetMedia(asset, { withDebris = true } = {}) {
 }
 
 export function mediaBoxStyle(asset) {
-  if ((asset?.kind === 'upload' || asset?.kind === 'aerial_image') && asset.width && asset.height) return `aspect-ratio:${asset.width} / ${asset.height}`;
+  if ((asset?.kind === 'upload' || asset?.kind === 'aerial_image' || asset?.kind === 'satellite_image') && asset.width && asset.height) return `aspect-ratio:${asset.width} / ${asset.height}`;
   return '';
 }
 
@@ -98,7 +102,7 @@ export function evidenceViewer(s, obs, opts = {}) {
 /** Quiet provenance tag: what the media is, in two or three words. */
 export function provChip(asset) {
   if (!asset || asset.assetClass === 'AI_GENERATED_AERIAL') return ''; // disclosed once, in the footer and Sources
-  const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source', SIMULATED: 'Simulated drone frame' }[asset.assetClass] ?? 'Media';
+  const label = { AI_GENERATED_AERIAL: 'AI-generated aerial', CODE_GENERATED_ILLUSTRATION: 'Illustration', TEAM_CAPTURED: 'Field photo', AUTHENTIC_PUBLIC_SOURCE: 'Public source', SIMULATED: 'Simulated drone frame', SATELLITE_ANALYSIS: 'Satellite, Sentinel-2' }[asset.assetClass] ?? 'Media';
   return html`<span class="prov" title="${ASSET_CLASS_LABEL[asset.assetClass] ?? ''}">${label}</span>`;
 }
 

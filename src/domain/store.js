@@ -47,6 +47,7 @@ export const REPORT_CATEGORIES = {
   wildlife: { label: 'Injured or dead animal', type: 'wildlife_concern' },
   other: { label: 'Something else', type: 'shoreline_litter' },
   thermal: { label: 'Thermal anomaly for a specialist', type: 'thermal_anomaly', staffOnly: true },
+  satellite: { label: 'Satellite change to inspect', type: 'satellite_anomaly', staffOnly: true },
 };
 const photoMeta = (u) => ({ sha256: u.sha256 ?? null, originalBytes: u.originalBytes ?? null, takenAt: u.takenAt ?? null });
 const SOURCE_MODE_RANK = ['measured', 'human_annotation', 'replayed', 'published', 'model_output', 'synthetic', 'forecast', 'proposed'];
@@ -331,6 +332,75 @@ const HANDLERS = {
     });
     const event = logEvent(s, now, user.id, 'OBSERVATION_CREATED', id, `Logged ${id}: ${a.title.trim()}.`);
     return { ok: true, event, data: { observationId: id } };
+  },
+
+  /** A candidate area from the satellite pipeline enters the same review queue as every other source. */
+  LOG_SATELLITE_CANDIDATE(s, a, { now, user }) {
+    const g = guard(user, 'SATELLITE_INTAKE', s);
+    if (g) return g;
+    const c = a.candidate ?? {};
+    const m = a.manifest ?? {};
+    if (!/^SAT-[A-Z]{3}-\d{3}$/.test(c.id ?? '')) return fail('VALIDATION', 'Unknown satellite candidate.');
+    if (!isValidLonLat(c.centre)) return fail('VALIDATION', 'The candidate has no valid location.');
+    if (!(c.confidence >= 0 && c.confidence <= 1)) return fail('VALIDATION', 'The candidate has no confidence score.');
+    const crop = c.crop ?? {};
+    const okPath = (p) => typeof p === 'string' && /^data\/satellite\/[\w./-]+\.(jpe?g|png)$/.test(p);
+    if (!okPath(crop.after) || !okPath(crop.before) || !Array.isArray(crop.box)) return fail('VALIDATION', 'This candidate has no image crop; only the strongest candidates have one.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.latest_acquisition ?? '')) return fail('VALIDATION', 'The analysis has no acquisition date.');
+    const dupe = s.observations.find((o) => o.satelliteRef === c.id && o.status !== 'REJECTED');
+    if (dupe) return fail('STATE', `Already logged as ${dupe.id}.`, { details: { observationId: dupe.id } });
+    const zone = byId(s.zones, a.zoneId);
+    if (!zone) return fail('VALIDATION', 'No zone covers this area.');
+    const assetId = nextId(s, 'asset', 'ast_sat_');
+    const taken = `${m.latest_acquisition}T07:00:00.000Z`;
+    s.assets.push({
+      id: assetId, kind: 'satellite_image', sourceId: 'src_sentinel2', assetClass: 'SATELLITE_ANALYSIS',
+      src: crop.after, beforeSrc: crop.before, width: 320, height: 320, capturedAt: taken, capture: 'satellite',
+      feed: `Sentinel-2 L2A · ${m.grid?.res_m ?? 10} m`,
+      caption: `Sentinel-2, about ${crop.metres ?? '?'} m across. Now: median of this season's clear passes to ${m.latest_acquisition}. Before: median of the same season last year.`,
+      satellite: {
+        candidate: c.id, region: m.region, scene: m.latest_scene, acquired: m.latest_acquisition,
+        baselineWindow: m.baseline?.window ?? null, baselineScenes: (m.baseline?.scenes ?? []).length, recentScenes: (m.recent?.scenes ?? []).length,
+        resM: m.grid?.res_m ?? null, index: c.index, baseline: c.baseline, recent: c.recent, change: c.change, z: c.z,
+        persistence: c.persistence, areaHa: c.area_ha, polygon: Array.isArray(a.polygon) ? a.polygon.slice(0, 200) : null,
+        regionKind: ['coast', 'mangrove', 'farms'].includes(m.kind) ? m.kind : 'coast',
+        props: Object.fromEntries(['id', 'kind', 'label', 'index', 'baseline', 'recent', 'change', 'z', 'area_ha', 'persistence', 'confidence', 'confidence_band', 'obs_baseline', 'obs_recent', 'severity', 'centre', 'could_be', 'explanation'].map((k) => [k, c[k]])),
+        method: 'tools/satellite/pipeline.py',
+      },
+    });
+    const id = nextId(s, 'observation', 'obs_', 3);
+    const unc = Math.max(m.grid?.res_m ?? 10, Math.round(Math.sqrt((c.area_ha ?? 0) * 10000) / 2));
+    s.observations.push({
+      id, title: `${c.label} (satellite, ${c.area_ha} ha)`.slice(0, 160), observationType: 'satellite_anomaly', category: 'satellite',
+      sourceId: 'src_sentinel2', sourceMode: 'model_output', eventTime: taken, ingestedAt: now, zoneId: zone.id,
+      location: { coordinates: c.centre, precision: 'satellite_polygon', uncertaintyM: unc },
+      evidenceAssetId: assetId, reportedBy: user.name, reportedById: user.id, consent: null, amount: null,
+      qualityFlags: ['satellite_candidate', `confidence_${c.confidence_band ?? 'unknown'}`],
+      status: 'IN_REVIEW', satelliteRef: c.id,
+      recommendation: a.recommendation && typeof a.recommendation.action === 'string' ? { action: a.recommendation.action, label: String(a.recommendation.label ?? '').slice(0, 80), cost: String(a.recommendation.cost ?? '').slice(0, 40) } : null,
+      notes: `${c.explanation ?? ''} Could be: ${c.could_be ?? 'unknown'} Unverified until someone checks on site.`.trim(),
+    });
+    const did = nextId(s, 'detection', 'det_sat_', 3);
+    s.detections.push({
+      id: did, observationId: id, bbox: crop.box.map((v) => Math.max(0, Math.min(1, Number(v) || 0))), kind: 'satellite_change',
+      label: c.label, score: c.confidence, modelId: 'dhafra-sat-change', modelVersion: '1', reviewStatus: 'unreviewed',
+      reviewerId: null, reviewReason: null, annotatedBy: null, annotatedAt: now,
+    });
+    const event = logEvent(s, now, user.id, 'SATELLITE_LOGGED', id,
+      `Logged ${id} from satellite candidate ${c.id} (Sentinel-2, ${m.latest_acquisition}, confidence ${Math.round(c.confidence * 100)}%). Unverified until inspected.`);
+    return { ok: true, event, data: { observationId: id, detectionId: did } };
+  },
+
+  /** How this institution runs Dhafra Guard: zero aircraft, shared service, own fleet or regional. */
+  SET_DEPLOYMENT(s, a, { now, user }) {
+    const g = guard(user, 'SET_DEPLOYMENT', s);
+    if (g) return g;
+    if (!['zero', 'shared', 'fleet', 'regional'].includes(a.mode)) return fail('VALIDATION', 'Choose zero, shared, fleet or regional.');
+    const before = s.deployment ?? 'fleet';
+    if (before === a.mode) return { ok: true, event: null };
+    s.deployment = a.mode;
+    const event = logEvent(s, now, user.id, 'DEPLOYMENT_SET', 'deployment', `Deployment changed from ${before} to ${a.mode}.`);
+    return { ok: true, event };
   },
 
   ADD_ANNOTATION(s, a, { now, user }) {

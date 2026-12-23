@@ -14,7 +14,8 @@
 // Stable IDs are used throughout; tests depend on them.
 
 export const SCENARIO_ID = 'scn_al_mirfa_clean_coast';
-export const FIXTURE_VERSION = 25; // 25: fleet Rev 2 (1 M3E, 1 M3T, 6 Mini 3)
+
+export const FIXTURE_VERSION = 26; // 26: Sentinel-2 source and two satellite-only zones. 25: fleet Rev 2 (1 M3E, 1 M3T, 6 Mini 3)
 
 export const fixture = {
   meta: {
@@ -117,6 +118,14 @@ export const fixture = {
       licence: 'Uploaded by the user with consent',
       note: 'Photos and quantities captured in this app by a field user.',
     },
+    {
+      id: 'src_sentinel2',
+      name: 'Sentinel-2 satellite analysis',
+      mode: 'model_output',
+      provider: 'Copernicus Sentinel-2 (ESA), via Microsoft Planetary Computer; analysed by Dhafra Guard',
+      licence: 'Copernicus Sentinel data, free and open (contains modified Copernicus Sentinel data)',
+      note: 'Real public satellite images, 10 to 20 m pixels. Dhafra Guard compares recent clear passes with the same season last year. A flagged area is a candidate to inspect, not a confirmed incident.',
+    },
   ],
 
   zones: [
@@ -167,6 +176,24 @@ export const fixture = {
       publicExposure: 0.2,
       habitatSensitivity: 0.35,
       sourceId: 'src_zone_assumptions',
+    },
+    {
+      id: 'zn_north_tidal_flats',
+      name: 'Tidal flats, Marawah side',
+      centre: [53.3700, 24.2700],
+      publicExposure: 0.1,
+      habitatSensitivity: 0.95,
+      sourceId: 'src_zone_assumptions',
+      satelliteOnly: true, // monitored from satellite only; outside the Al Mirfa patrol area
+    },
+    {
+      id: 'zn_mezairaa_farms',
+      name: 'Mezaira\'a farms, Liwa',
+      centre: [53.7600, 23.1500],
+      publicExposure: 0.2,
+      habitatSensitivity: 0.4,
+      sourceId: 'src_zone_assumptions',
+      satelliteOnly: true,
     },
   ],
 

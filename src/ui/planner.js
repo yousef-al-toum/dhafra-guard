@@ -558,7 +558,7 @@ function onClick(e) {
   if (!a) return;
   t.closest("details.pw-menu")?.removeAttribute("open");
   if (a === 'new') { const id = createSurvey(); if (id) { ui.id = id; ui.tab = 'plan'; location.hash = `#/plan/${id}`; } return; }
-  if (a === 'tour') { window.dispatchEvent(new CustomEvent('dg:tour', { detail: { open: true } })); return; }
+  if (a === 'tour') { window.dispatchEvent(new CustomEvent('dg:tour', { detail: { open: true, journey: 'drone' } })); return; }
   if (a === 'fit') { map?.fit(); return; }
   if (a === 'edit') { ui.editing = !ui.editing; render(); return; }
   if (!rec) return;

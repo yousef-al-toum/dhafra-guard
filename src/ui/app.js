@@ -40,6 +40,8 @@ import { responsibleAuthority } from '../domain/routing.js';
 import { BLOCKER_KINDS } from '../domain/store.js';
 import { startTracks, TRACKED, LIVE } from './tracks.js';
 import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
+import { viewSatellite, mountSatellite } from './satellite.js';
+import { DEPLOYMENTS, deploymentOf, usesAircraft, recommendResponse } from '../domain/satellite.js';
 
 const ui = {
   caseFilter: 'open',
@@ -83,6 +85,7 @@ const newestFirst = (list) => list.map((e, i) => [e, i]).sort((a, b) => (Date.pa
 function firstStepLabel(s, obs) {
   const a = byId(s.assets, obs.evidenceAssetId);
   if (!a) return '<span>Field report</span><em>No photo · confirmed by a reviewer</em>';
+  if (a.kind === 'satellite_image') return `<span>Satellite change</span><em>${esc(a.feed ?? 'Sentinel-2')} · ${esc(a.satellite?.acquired ?? '')} · unverified until inspected</em>`;
   if (a.capture === 'drone') return `<span>Drone scan</span><em>${esc(a.feed ?? 'Drone camera')} · from above${a.assetClass === 'SIMULATED' ? ' · simulated' : ''}</em>`;
   if (a.kind === 'upload') return '<span>Field photo</span><em>Phone · ground level</em>';
   return `<span>Drone detection</span><em>${esc(a.feed ?? 'Aerial')} · from above</em>`;
@@ -111,6 +114,7 @@ const ICON = {
   sources: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   plan: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  satellite: '<rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)"/><path d="M4 4l4 4M16 16l4 4M7 3 3 7M21 17l-4 4"/><path d="M14.5 19.5a5 5 0 0 0 5-5"/>',
   aerial: '<path d="M4 7l4-3 4 3 4-3 4 3"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="12" cy="15" r="2.5"/>',
   twin: '<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
@@ -122,7 +126,7 @@ const ICON = {
   wall: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   field: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
-const VIEW_TITLE = { plan: 'Mission planning', overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agent: 'Operations agent', vision: 'Smart Vision lab' };
+const VIEW_TITLE = { satellite: 'Satellite intelligence', plan: 'Mission planning', overview: 'Overview', aerial: 'Aerial operations', observations: 'Detections', cases: 'Cases', crews: 'Crews', twin: 'Digital twin', map: 'Map', sources: 'Sources', activity: 'Audit log', analytics: 'Analytics', wildlife: 'Wildlife', fleet: 'Drone fleet', sensors: 'Sensors', how: 'How it works', agent: 'Operations agent', vision: 'Smart Vision lab' };
 const icon = (k) => raw(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`);
 
 // Collapsible menu: remembered on this device.
@@ -162,12 +166,14 @@ function renderShell(s) {
   const newSightings = (s.sightings ?? []).filter((x) => x.status === 'NEW').length;
   const SECTIONS = [
     { view: 'overview', label: 'Overview', ic: 'overview', count: agentAsks(s), attn: agentAsks(s) > 0, subs: [['agent', 'Operations agent', 'agent', agentAsks(s)]] },
+    { view: 'satellite', label: 'Satellite', ic: 'satellite', subs: [['satellite', 'Satellite intelligence', 'satellite']] },
     { view: 'map', label: 'Map', ic: 'map', subs: [['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
     { view: 'observations', label: 'Detections', ic: 'observations', count: c.review, attn: c.review > 0, subs: [['observations', 'Review queue', 'observations', c.review], ['vision', 'Smart Vision lab', 'vision'], ['wildlife', 'Wildlife', 'wildlife', newSightings]] },
     { view: 'cases', label: 'Cases and crews', ic: 'cases', count: c.open, subs: [['cases', 'Cases', 'cases', c.open], ['crews', 'Crews', 'crews']] },
     { view: 'fleet', label: 'Drone fleet', ic: 'fleet', count: planIssues + grounded, attn: planIssues + grounded > 0, subs: [['fleet', 'Aircraft', 'fleet', grounded], ['plan', 'Mission planning', 'plan', planIssues], [`fleet/${flyId}/control`, 'Flight console', 'aerial'], ['aerial', 'Aerial operations', 'aerial']] },
     { view: 'analytics', label: 'Reports', ic: 'analytics', subs: [['analytics', 'Analytics', 'analytics'], ['activity', 'Audit log', 'activity'], ['how', 'How it works', 'how'], ['sources', 'Sources', 'sources']] },
   ];
+  if (!usesAircraft(s)) SECTIONS.splice(SECTIONS.findIndex((x) => x.view === 'fleet'), 1);
   const isFly = r.view === 'fleet' && r.sub === 'control';
   const here = (v) => (v.includes('/control') ? isFly : r.view === v && !(v === 'fleet' && isFly));
   const inSection = (sec) => here(sec.view) || sec.subs.some(([v]) => here(v));
@@ -268,6 +274,32 @@ function uaeStamp(d = new Date()) {
   return `${p.year}-${p.month}-${p.day}_${p.hour}${p.minute}`;
 }
 
+/** For a case that began as a satellite candidate: the agent's recommended response, recomputed from today's crews and fleet. */
+function satRecCard(s, asset) {
+  const p = asset?.kind === 'satellite_image' ? asset.satellite?.props : null;
+  if (!p) return '';
+  const rec = recommendResponse(s, p, { regionKind: asset.satellite.regionKind });
+  return html`<div class="card"><div class="card-h"><h3>Recommended response</h3><span class="meta">Dhafra Intelligence · rules, not a language model</span></div><div class="card-b">
+    <div class="sat-rec tone-${rec.action}"><div class="sat-rec-h"><span class="small">Lowest-cost response that can do the job</span><b>${rec.label}</b><span class="sat-cost">${rec.cost}</span></div>
+    <ul>${rec.why.map((w) => html`<li>${w}</li>`)}</ul>
+    ${rec.alternatives.length ? html`<div class="small muted">Also possible: ${rec.alternatives.map((a) => html`<span>${a.label} (${a.cost}): ${a.note}</span> `)}</div>` : ''}
+    <div class="small sat-human">${rec.human}</div></div>
+    <details class="small" style="margin-top:8px"><summary>Evidence used</summary><ul>${rec.facts.map((f) => html`<li>${f}</li>`)}</ul>
+    <p class="muted">Satellite: Sentinel-2 L2A, ${asset.satellite.resM} m, ${asset.satellite.baselineScenes} baseline and ${asset.satellite.recentScenes} recent clear passes, latest ${asset.satellite.acquired}. Costs are planning assumptions.</p></details>
+  </div></div>`;
+}
+
+/** How this institution runs Dhafra Guard. Start small; aircraft are optional. */
+function deploymentCard(s) {
+  const mode = deploymentOf(s);
+  const ok = can(currentUser(s), 'SET_DEPLOYMENT', s.roles).ok;
+  return html`<section class="card deploy-card" aria-label="Deployment">
+    <div class="card-h"><h2>How this team runs Dhafra Guard</h2><span class="meta">${ok ? 'Change at any time; records are kept' : 'Set by the environment controller'}</span></div>
+    <div class="card-b"><div class="deploy-row">${Object.entries(DEPLOYMENTS).map(([k, d], i) => html`<button type="button" class="deploy-opt ${k === mode ? 'is-on' : ''}" ${raw(ok ? `data-action="deploy" data-mode="${k}"` : 'disabled')} aria-pressed="${k === mode}">
+      <span class="deploy-n">${i + 1}</span><b>${d.label}</b><span>${d.summary}</span></button>`)}</div></div>
+  </section>`;
+}
+
 function viewOverview(s) {
   const c = counts(s);
   const open = s.cases.filter((k) => OPEN.includes(k.status));
@@ -288,7 +320,7 @@ function viewOverview(s) {
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <h1>Al Mirfa coast today</h1>
-        <div class="btn-row"><a class="btn accent" href="#/aerial">Aerial operations</a><a class="btn" href="#/observations">Check unsure detections</a></div>
+        <div class="btn-row"><a class="btn accent" href="#/satellite">Satellite intelligence</a>${usesAircraft(s) ? html`<a class="btn" href="#/aerial">Aerial operations</a>` : ''}<a class="btn" href="#/observations">Check unsure detections</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
@@ -301,6 +333,7 @@ function viewOverview(s) {
         ['Closed', closed.length, 'Verified clean', '#/cases', 'good'],
       ].map(([l, n, sub, href, cls]) => html`<li class="${cls}"><a href="${href}"><b>${n}</b><strong>${l}</strong><span class="fs">${sub}</span></a></li>`)}</ol>
     </section>
+    ${deploymentCard(s)}
     <div class="dash">
       <div class="stack">
         <div class="card"><div class="card-h"><h2>Needs attention</h2><span class="meta">${attention.length} item${attention.length === 1 ? '' : 's'}</span></div>
@@ -575,7 +608,7 @@ function viewObservations(s, id) {
         <div class="card"><div class="card-h"><h2>${obs.title}</h2></div>
           <div class="card-b" style="padding:10px">${evidenceViewer(s, obs, { overlay: ui.view !== 'original', side: ui.view === 'side', focusId: ui.focusDet, drawing: ui.drawing && !locked, controls })}
           ${ui.drawing && !locked ? html`<div class="note" style="margin-top:8px">Drawing mode: drag a box over the litter in the image. Press Esc to cancel.</div>` : ''}</div></div>
-        <div class="card"><div class="card-h"><h3>Where it is</h3></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.capture === 'drone' ? 'Drone frame logged against this zone. The simulator has no GPS fix, so the circle covers the whole zone.' : byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
+        <div class="card"><div class="card-h"><h3>Where it is</h3></div><div class="card-b">${raw(locationPanel({ icon: markerLook(s, obs).icon, coord: obs.location.coordinates, uncertaintyM: obs.location.uncertaintyM, precision: obs.location.precision, zoneName: zone?.name, note: byId(s.assets, obs.evidenceAssetId)?.kind === 'satellite_image' ? 'Centre of the changed area found in Sentinel-2 images; the circle covers its extent. Search it on site.' : byId(s.assets, obs.evidenceAssetId)?.capture === 'drone' ? 'Drone frame logged against this zone. The simulator has no GPS fix, so the circle covers the whole zone.' : byId(s.assets, obs.evidenceAssetId)?.kind === 'upload' ? 'Photo taken by the reporter near this point. Search the circle on site.' : obs.evidenceAssetId ? 'Marked regions are inside the drone frame taken at this point. Search the circle on site.' : 'Reported near this point, with no photo. Search the circle on site.' }))}</div></div>
         ${sheenObs ? driftCard(obs) : ''}
         <div class="card"><div class="card-h"><h3>Provenance</h3></div><div class="card-b"><dl class="kv">
           <dt>Source</dt><dd>${source?.name} ${modeChip(obs.sourceMode)}</dd>
@@ -785,7 +818,7 @@ function viewCase(s, id) {
       actions: html`${['CONFIRMED', 'PRIORITISED'].includes(k.status) && can(user, 'HOLD_CASE', s.roles).ok ? html`<button class="btn sm" data-action="hold" data-id="${k.id}">Put on hold…</button>` : ''}${['CONFIRMED', 'PRIORITISED', 'ON_HOLD'].includes(k.status) && can(user, 'CANCEL_CASE', s.roles).ok ? html`<button class="btn sm danger" data-action="cancel-case" data-id="${k.id}">Cancel case…</button>` : ''}${k.status === 'CLOSED' && can(user, 'REOPEN_CASE', s.roles).ok ? html`<button class="btn sm" data-action="reopen-case" data-id="${k.id}">Reopen…</button>` : ''}<button class="btn sm" data-action="case-report" data-id="${k.id}">Evidence report</button>` })}
     ${stepper}
     <div class="case-layout">
-      <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${samplingChain ?? evidence}${priority}</div>
+      <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${satRecCard(s, firstAsset)}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card next-card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3></div><div class="card-b">${next}</div></div>
         ${blockCard}
@@ -898,9 +931,9 @@ function render() {
   if (view === 'plan' && plannerLive(id ?? null) && main.querySelector('#pw')) return; // the planner updates itself
   if (mapInstance) { mapInstance.destroy(); mapInstance = null; }
   if (locMapInstance) { locMapInstance.destroy(); locMapInstance = null; }
-  const views = { vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
+  const views = { satellite: () => viewSatellite(), vision: () => viewVisionLab(s), agent: () => viewAgent(s), overview: () => viewOverview(s), aerial: () => viewAerial(s), twin: () => viewTwin(), observations: () => viewObservations(s, id), cases: () => viewCases(s, id), crews: () => viewCrews(s), map: () => viewMap(s), analytics: () => viewAnalytics(s), wildlife: () => viewWildlife(s, id, currentUser(s)), fleet: () => (sub === 'control' ? viewFlight(s, currentUser(s), id) : viewFleet(s, currentUser(s), id)), sensors: () => viewSensors(), how: () => viewHow(), sources: () => viewSources(s), activity: () => viewActivity(s), plan: () => raw(viewPlanner(id)) };
   if (!views[view]) { toast(`There is no "${view}" page. Showing the overview.`); history.replaceState(null, '', '#/overview'); }
-  mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' || view === 'plan' ? '' : html`<footer class="site-foot"><span>Scenario data. People and cases are fictional; aerial imagery is AI-generated.</span><a href="#/sources">Sources and licences</a></footer>`}`);
+  mount(main, html`${(views[view] ?? views.overview)()}${view === 'twin' || view === 'plan' ? '' : html`<footer class="site-foot"><span>${view === 'satellite' ? 'Satellite images: real Copernicus Sentinel-2 data. People and cases elsewhere are fictional; drone imagery is AI-generated.' : 'Scenario data. People and cases are fictional; aerial imagery is AI-generated.'}</span><a href="#/sources">Sources and licences</a></footer>`}`);
   const mapEl = $('#miniMap') ?? $('#bigMap');
   if (mapEl) {
     mapInstance = createMap(mapEl, { center: MIRFA_CENTER, zoom: mapEl.id === 'bigMap' ? 14 : 13, markers: mapMarkers(s, { includeClosed: !!ui.showClosed, layers: mapEl.id === 'bigMap' ? ui.layers : undefined }), onSelect: onMapSelect,
@@ -914,6 +947,7 @@ function render() {
   if (view === 'plan') mountPlanner(id);
   if (view === 'aerial') mountDeck();
   if (view === 'vision') mountVisionLab();
+  if (view === 'satellite') mountSatellite();
   if (driftInstance) { driftInstance.destroy(); driftInstance = null; }
   const dEl = $('#driftMap');
   if (dEl) driftInstance = mountDrift(dEl);
@@ -932,6 +966,10 @@ async function onAction(btn) {
   if (['export', 'export-csv', 'case-report'].includes(a)) {
     const ok = can(currentUser(s), 'EXPORT_DATA', s.roles);
     if (!ok.ok) { toast(ok.reason, { error: true, suggestion: ok.suggestion }); return; }
+  }
+  if (a === 'deploy') {
+    reportResult(act({ type: 'SET_DEPLOYMENT', mode: btn.dataset.mode }), `Now running as: ${DEPLOYMENTS[btn.dataset.mode]?.label ?? btn.dataset.mode}.`);
+    return;
   }
   if (a === 'answer-blocker') {
     const v = await formDialog({ title: 'Answer the crew', intro: 'The crew sees your answer in the field app. It is kept in the case history.', fields: [{ name: 'note', label: 'Decision', type: 'textarea', min: 3, hint: 'For example: wait for low tide at 16:30, or stop and leave the site; the sampling team will go instead.' }], submitLabel: 'Send answer' });
@@ -1252,7 +1290,7 @@ function bind() {
     if (t.id === 'signOutBtn') signOut();
     if (t.id === 'resetBtn') {
       formDialog({ title: 'Reset the scenario?', intro: 'This restores the starting Al Mirfa scenario in every open tab. Changes and uploaded photos will be removed.', fields: [], submitLabel: 'Reset', danger: true })
-        .then((v) => { if (v) { reset(); ui.focusDet = null; ui.drawing = false; toast('Scenario reset.'); go('#/overview'); } });
+        .then((v) => { if (v) { reset(); try { const tr = JSON.parse(localStorage.getItem('dg-tour') ?? '{}'); localStorage.setItem('dg-tour', JSON.stringify({ open: !!tr.open, journey: tr.journey })); } catch { /* storage off */ } window.dispatchEvent(new CustomEvent('dg:tour', { detail: { open: false } })); ui.focusDet = null; ui.drawing = false; toast('Scenario reset.'); go('#/overview'); } });
     }
   });
   document.addEventListener('keydown', (e) => {

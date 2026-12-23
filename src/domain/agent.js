@@ -170,7 +170,7 @@ export function survey(s, nowMs = Date.now()) {
   const busy = (zid) => s.cases.filter((k) => k.zoneId === zid && ACTIVE.includes(k.status)).length + s.observations.filter((o) => o.zoneId === zid && o.status === 'NEW').length;
   // Coverage ceiling: a zone left 72 h or more goes first, so quiet zones are not starved by busy ones.
   const overdue = (zid) => (nowMs - last(zid) >= 3 * DAY ? 1 : 0);
-  const stale = s.zones.filter((z) => !planned.has(`zone:${z.id}`) && nowMs - last(z.id) > DAY)
+  const stale = s.zones.filter((z) => !z.satelliteOnly && !planned.has(`zone:${z.id}`) && nowMs - last(z.id) > DAY)
     .sort((x, y) => overdue(y.id) - overdue(x.id) || busy(y.id) - busy(x.id) || last(x.id) - last(y.id));
   stale.slice(0, fit.length ? 2 : 0).forEach((z, i) => {
     const { a, h } = fit[i % fit.length];

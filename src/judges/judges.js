@@ -54,7 +54,7 @@ function cards(model, bench, econ, exp) {
     const at = model.test.curve.find((c) => c.threshold === model.threshold) ?? model.test.curve[0];
     out.ai = { k: 'Our AI, measured', big: model.test.ap50.toFixed(2), unit: 'AP50 on drone photos it never saw',
       lines: [`${pct(at.precision_iou50)} of its boxes are litter; it finds ${pct(at.recall_iou50)} of items (${model.test.objects} items, ${model.test.images} photos from flights kept out of training)`,
-        `${model.wildlife_no_litter.per_frame.toFixed(2)} false alarms per frame on Al Dhafra wildlife footage with no litter`],
+        `${model.wildlife_no_litter.per_frame.toFixed(2)} false alarms per frame on 38 AI-generated Al Dhafra coast frames with no litter (not yet tested on real photos)`],
       link: doc('docs/MODEL_CARD.md'), cta: 'Model card' };
   }
   if (bench?.big) out.bench = { k: 'Decisions, benchmarked (simulated)', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method, results and where we lose' };
@@ -148,7 +148,7 @@ async function render() {
     <h3 class="jg-h3">What the pilot would cost</h3><p class="jg-lede">Choose a plan and the number of each drone; the figures come from the same model as the feasibility study (Revision 2). Every input is labelled listed, assumption or missing. Staff time is reassigned staff, not new cash.</p>
     <div class="jg-calc">
       <form id="jg-calc-f" class="jg-calc-in">
-        <label>Plan <select name="plan"><option value="fleet" selected>Own drone fleet (recommended)</option><option value="sat">Satellite and phones only (not advised)</option></select></label>
+        <label>Plan <select name="plan"><option value="sat" selected>Stage 1: satellite and phones, no aircraft (start here)</option><option value="fleet">Stage 2: add a starter drone fleet</option></select></label>
         <label>DJI Mavic 3E, mapping and evidence <input name="m3e" type="range" min="0" max="3" step="1" value="1"><output>1</output></label>
         <label>DJI Mavic 3T, thermal <input name="m3t" type="range" min="0" max="3" step="1" value="1"><output>1</output></label>
         <label>DJI Mini 3, routine patrol <input name="minis" type="range" min="0" max="10" step="1" value="6"><output>6</output></label>
@@ -178,7 +178,7 @@ function bindCalc() {
       <div><span>Cash per year</span><b>${k(s.annualCash)}</b></div>
       <div><span>3-year total</span><b>${k(s.tco3)}</b><small>${k(s.cash3)} of it cash; the rest is staff time</small></div>
       <div><span>Cost per case</span><b>${k(s.perMission)}</b><small>${s.cases} cases a year</small></div>
-      <p class="jg-fine"><b>Not advised on its own.</b> The cheapest way to start: free Sentinel-2 imagery (10 m per pixel) and NASA surface temperature (about 1 km) point to hot spots, and the public and existing crews report and verify with phones. But a satellite pixel is larger than a bottle or a net, passes come every few days, and cloud and haze block the view. It can say where to look, not what is there, and it cannot check a clean-up. We recommend adding drones as soon as the first cases arrive.</p>`;
+      <p class="jg-fine"><b>Start here.</b> Free Sentinel-2 images (10 m pixels) are analysed for change against last season, and the public and existing crews report, act and verify with phones. No aircraft to buy, register or fly. Limits: a satellite pixel is larger than a bottle or a net, passes come every few days, and cloud and haze block the view, so it says where to look, not what is there. Add drones only when the first 90 days show where a look from above would save trips.</p>`;
       return;
     }
     const r = fleetScenario(Number(f.minis.value), { m3e: Number(f.m3e.value), m3t: Number(f.m3t.value) });
@@ -189,7 +189,7 @@ function bindCalc() {
       <div><span>Cash per year</span><b>${k(r.annualCash)}</b></div>
       <div><span>3-year total</span><b>${k(r.tco3)}</b><small>${k(r.cash3)} of it cash; the rest is staff time</small></div>
       <div><span>Cost per mission</span><b>${k(r.perMission)}</b><small>${r.missionsPerYear} missions a year</small></div>
-      <p class="jg-fine"><b>Recommended.</b> An owned fleet gives live, centimetre-level imagery on demand, with no wait for a satellite pass or clear skies. Satellites still choose where to fly. Not priced yet: GCAA operational permission and camera clearance fees, EAD permission fees, real supplier quotes and insurance quotes.</p>`;
+      <p class="jg-fine"><b>Stage 2, when the data justifies it.</b> An owned fleet gives close imagery on demand, with no wait for a satellite pass or clear skies. Satellites still choose where to fly. A shared option books single flights from an approved operator instead (planning assumption AED 2,000 a flight, quote needed). Not priced yet: GCAA operational permission and camera clearance fees, EAD permission fees, real supplier quotes and insurance quotes.</p>`;
   };
   f.addEventListener('input', show);
   show();

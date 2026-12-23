@@ -94,7 +94,7 @@ export function generateScenario(seed, fixture, opts = {}) {
   const rand = mulberry32(seed);
   const A = ASSUMPTIONS;
   const t0 = Date.parse(A.dayStart);
-  const zones = fixture.zones;
+  const zones = fixture.zones.filter((z) => !z.satelliteOnly);
 
   // Tide windows for the tidal zones: closing time drawn per seed.
   const accessWindows = A.tideZones.map((zoneId) => ({ zoneId, closesInHours: Math.round(between(rand, ...A.tideClosesH) * 10) / 10, sourceId: 'benchmark' }));
@@ -340,9 +340,9 @@ export function generateSurveyScenario(seed, fixture, opts = {}) {
   const rand = mulberry32((seed * 2654435761) >>> 0);
   const t0 = Date.parse(A.start);
   const end = t0 + A.days * DAY;
-  const lastSurvey = Object.fromEntries(fixture.zones.map((z) => [z.id, t0 - Math.round(between(rand, ...A.initialLastSurveyH) * 60) * MIN]));
+  const lastSurvey = Object.fromEntries(fixture.zones.filter((z) => !z.satelliteOnly).map((z) => [z.id, t0 - Math.round(between(rand, ...A.initialLastSurveyH) * 60) * MIN]));
   const items = [];
-  for (const z of fixture.zones) {
+  for (const z of fixture.zones.filter((x) => !x.satelliteOnly)) {
     const perDay = (0.3 + 1.5 * (z.publicExposure ?? 0)) * between(rand, 0.7, 1.3);
     let t = t0;
     for (;;) {
@@ -353,7 +353,7 @@ export function generateSurveyScenario(seed, fixture, opts = {}) {
   }
   items.sort((a, b) => a.appearMs - b.appearMs);
   items.forEach((it, i) => { it.id = `itm_${i + 1}`; });
-  return { seed, t0, end, days: A.days, slotsH: A.slotsH, flightsPerSlot: A.flightsPerSlot, packWear: A.packWearPerFlight, zones: fixture.zones, fleet: fixture.fleet, lastSurvey, items };
+  return { seed, t0, end, days: A.days, slotsH: A.slotsH, flightsPerSlot: A.flightsPerSlot, packWear: A.packWearPerFlight, zones: fixture.zones.filter((z) => !z.satelliteOnly), fleet: fixture.fleet, lastSurvey, items };
 }
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
