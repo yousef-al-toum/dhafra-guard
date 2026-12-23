@@ -15,7 +15,8 @@
 // Hard constraints: crew on shift, skill, capacity left; aircraft capability, readiness, registration,
 // Remote ID, bookings (intel.js rankAircraft); a licensed pilot free; wind and temperature limits;
 // deployment mode allows aircraft; UAE midday outdoor-work break (15 Jun to 15 Sep, 12:30 to 15:00);
-// one sortie per aircraft, at most 3 sites within 3 km of the first, inside the battery reserve.
+// one deployment per aircraft: at most 3 sites within 3 km of the first, each flown on its own healthy
+// battery (health 80% or more), with at least 20% of the rated flight time left at the end of each flight.
 
 import { byId, crewSkills } from './store.js';
 import { distanceM, travelEstimateMin } from './geo.js';
@@ -24,7 +25,14 @@ import { REGISTRY, LAUNCH, WEATHER } from './missionauth.js';
 import { AIRCRAFT_TYPES, OPERATING_MAX_C } from './aircraft.js';
 import { COSTS, usesAircraft } from './satellite.js';
 
-export const SORTIE = { maxSites: 3, clusterM: 3000, extraSiteMin: 10, reservePct: 30 };
+export const SORTIE = { maxSites: 3, clusterM: 3000, reservePct: 20, minBatteryHealth: 80 };
+/** Healthy batteries an aircraft can use today. */
+export function batteriesOf(s, uavId) {
+  const a = s.fleet?.aircraft.find((x) => x.id === uavId);
+  const packs = (a?.batteries ?? []).map((id) => (s.fleet.batteries ?? []).find((b) => b.id === id)).filter(Boolean);
+  return packs.filter((b) => (b.health ?? 0) >= SORTIE.minBatteryHealth).map((b) => b.id);
+}
+const reserveOk = (t) => Boolean(t) && t.sortieMin <= t.maxFlightMin * (1 - SORTIE.reservePct / 100);
 const crewCost = (min) => COSTS.groundCheck.staff * (COSTS.groundCheck.hours + (2 * min) / 60) * COSTS.staffHour + COSTS.vehicleTrip;
 const flightBase = () => COSTS.ownFlight.staff * COSTS.ownFlight.hours * COSTS.staffHour + COSTS.ownFlight.wear + COSTS.vehicleTrip;
 const SKILL = { litter: 'shoreline_cleanup', hazard: 'shoreline_cleanup', disturbance: 'shoreline_cleanup', oil: 'water_sampling' };
@@ -82,6 +90,8 @@ export function optionsFor(s, inc, { now, weather = WEATHER } = {}) {
       const launch = LAUNCH[r.id] ?? s.fleet?.base;
       const km = launch ? distanceM(launch, inc.centre) / 1000 : 0;
       const blockers = [...r.blockers];
+      if (!reserveOk(t)) blockers.push(`A ${t?.sortieMin} min flight leaves less than ${SORTIE.reservePct}% battery reserve.`);
+      if (!batteriesOf(s, r.id).length) blockers.push(`No battery at ${SORTIE.minBatteryHealth}% health or more.`);
       if (!pilots.length) blockers.push('No licensed pilot with a valid licence.');
       if (weather.windKmh > (REGISTRY.aircraft[r.id]?.maxWindKmh ?? 40) * 0.7) blockers.push(`Wind ${weather.windKmh} km/h is above 70% of the limit.`);
       if (weather.tempC > OPERATING_MAX_C) blockers.push(`${weather.tempC} °C is above the ${OPERATING_MAX_C} °C operating limit.`);
@@ -125,7 +135,7 @@ export function plan(s, incidents, { now = new Date().toISOString(), weather = W
     if (o.kind === 'crew') return crewLeft.get(o.resource) > 0;
     if (o.kind === 'aircraft') {
       const same = pick.map((p, j) => (p?.kind === 'aircraft' && p.resource === o.resource ? j : -1)).filter((j) => j >= 0);
-      if (same.length) return same.length < SORTIE.maxSites && same.every((j) => distanceM(incs[j].centre, incs[i].centre) <= SORTIE.clusterM);
+      if (same.length) return same.length < Math.min(SORTIE.maxSites, batteriesOf(s, o.resource).length) && same.every((j) => distanceM(incs[j].centre, incs[i].centre) <= SORTIE.clusterM);
       const sorties = new Set(pick.filter((p) => p?.kind === 'aircraft').map((p) => p.resource));
       return sorties.size < pilotsFree;
     }
@@ -160,9 +170,8 @@ export function plan(s, incidents, { now = new Date().toISOString(), weather = W
   const sorties = [...new Set(assignments.filter((a) => a.option?.kind === 'aircraft').map((a) => a.option.resource))].map((uav) => {
     const legs = assignments.filter((a) => a.option?.kind === 'aircraft' && a.option.resource === uav);
     const t = AIRCRAFT_TYPES[s.fleet?.aircraft.find((x) => x.id === uav)?.type];
-    const minutes = (t?.sortieMin ?? 30) + (legs.length - 1) * SORTIE.extraSiteMin;
-    const batteryOk = minutes <= (t?.maxFlightMin ?? 40) * (1 - SORTIE.reservePct / 100) + 5;
-    return { uav, incidents: legs.map((l) => l.incidentId), minutes, batteryOk, costAed: Math.round(flightBase() + (legs.length - 1) * COSTS.ownFlight.wear) };
+    const packs = batteriesOf(s, uav).slice(0, legs.length);
+    return { uav, incidents: legs.map((l) => l.incidentId), flights: legs.length, minutesEach: t?.sortieMin ?? null, batteries: packs, batteryOk: reserveOk(t) && packs.length >= legs.length, costAed: Math.round(flightBase() + (legs.length - 1) * COSTS.ownFlight.wear) };
   });
   const deferred = assignments.filter((a) => !a.option || a.option.kind === 'monitor' || a.option.kind === 'community' || a.escalate);
   const totals = {

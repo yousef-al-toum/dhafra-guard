@@ -86,7 +86,7 @@ test('plan: exact, deterministic, never uses an infeasible option, and beats the
   assert.ok(p1.totals.sorties < nv.sorties && p1.totals.costAed < nv.costAed);
 });
 
-test('plan: zero-aircraft mode and high wind remove flights, with reasons', () => {
+test('plan: zero-aircraft mode, high wind and heat above 40 °C remove flights, with reasons', () => {
   const s = fresh();
   const incs = fuse(s, { now: NOW });
   s.deployment = 'zero';
@@ -95,6 +95,9 @@ test('plan: zero-aircraft mode and high wind remove flights, with reasons', () =
   const windy = { windKmh: 60, gustKmh: 70, visKm: 10, tempC: 24, sunrise: '06:52', sunset: '17:36' };
   const opts = optionsFor(s, incs[0], { now: NOW, weather: windy }).filter((o) => o.kind === 'aircraft');
   assert.ok(opts.length && opts.every((o) => !o.feasible && o.blockers.some((b) => /Wind/.test(b))));
+  const hot = { windKmh: 10, gustKmh: 14, visKm: 10, tempC: 44, sunrise: '06:52', sunset: '17:36' };
+  const hotOpts = optionsFor(s, incs[0], { now: NOW, weather: hot }).filter((o) => o.kind === 'aircraft');
+  assert.ok(hotOpts.length && hotOpts.every((o) => !o.feasible && o.blockers.some((b) => /operating limit/.test(b))));
 });
 
 test('plan: two unverified sites 1 km apart share one sortie instead of two', () => {
@@ -108,6 +111,13 @@ test('plan: two unverified sites 1 km apart share one sortie instead of two', ()
   assert.equal(p.totals.incidents, 2);
   assert.equal(p.totals.sorties, 1, JSON.stringify(p.sorties));
   assert.equal(p.sorties[0].incidents.length, 2);
+  assert.equal(p.sorties[0].batteryOk, true, 'each site on its own healthy battery');
+  // With one healthy battery left, the same two sites need two aircraft (or one waits).
+  const uav = p.sorties[0].uav;
+  const a = s.fleet.aircraft.find((x) => x.id === uav);
+  for (const id of a.batteries.slice(1)) s.fleet.batteries.find((b) => b.id === id).health = 50;
+  const p2 = plan(s, fuse(s, { now: NOW }), { now: NOW });
+  assert.ok(p2.sorties.every((x) => x.uav !== uav || x.incidents.length === 1));
 });
 
 test('UAE midday outdoor-work break applies only in summer', () => {
