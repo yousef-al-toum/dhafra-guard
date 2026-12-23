@@ -1,0 +1,3532 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.776759,
+       23.144168
+      ],
+      [
+       53.776857,
+       23.143264
+      ],
+      [
+       53.777345,
+       23.143354
+      ],
+      [
+       53.777443,
+       23.143716
+      ],
+      [
+       53.777638,
+       23.143354
+      ],
+      [
+       53.777541,
+       23.143083
+      ],
+      [
+       53.778029,
+       23.143083
+      ],
+      [
+       53.778811,
+       23.143354
+      ],
+      [
+       53.778713,
+       23.143716
+      ],
+      [
+       53.778322,
+       23.143807
+      ],
+      [
+       53.778322,
+       23.143626
+      ],
+      [
+       53.778127,
+       23.143445
+      ],
+      [
+       53.777834,
+       23.143445
+      ],
+      [
+       53.777736,
+       23.143535
+      ],
+      [
+       53.777736,
+       23.144349
+      ],
+      [
+       53.777443,
+       23.14462
+      ],
+      [
+       53.777248,
+       23.14462
+      ],
+      [
+       53.77715,
+       23.144259
+      ],
+      [
+       53.776759,
+       23.144168
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.777614,
+     23.143711
+    ],
+    "area_ha": 1.97,
+    "pixels": 197,
+    "index": "ndvi",
+    "baseline": 0.501,
+    "recent": 0.087,
+    "change": -0.407,
+    "z": 8.5,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.61,
+    "bbox_px": [
+     785,
+     612,
+     807,
+     630
+    ],
+    "id": "SAT-MZR-001",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-001_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-001_after.jpg",
+     "box": [
+      0.271,
+      0.312,
+      0.729,
+      0.688
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.818192,
+       23.121112
+      ],
+      [
+       53.818192,
+       23.120841
+      ],
+      [
+       53.818388,
+       23.12075
+      ],
+      [
+       53.818192,
+       23.12066
+      ],
+      [
+       53.818094,
+       23.120208
+      ],
+      [
+       53.818485,
+       23.120208
+      ],
+      [
+       53.818583,
+       23.119937
+      ],
+      [
+       53.817899,
+       23.119575
+      ],
+      [
+       53.817899,
+       23.119394
+      ],
+      [
+       53.818192,
+       23.119394
+      ],
+      [
+       53.818388,
+       23.119123
+      ],
+      [
+       53.818583,
+       23.119123
+      ],
+      [
+       53.818583,
+       23.119846
+      ],
+      [
+       53.818779,
+       23.119937
+      ],
+      [
+       53.818876,
+       23.120841
+      ],
+      [
+       53.818681,
+       23.121112
+      ],
+      [
+       53.818192,
+       23.121112
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.818453,
+     23.120205
+    ],
+    "area_ha": 1.41,
+    "pixels": 141,
+    "index": "bright",
+    "baseline": 0.558,
+    "recent": 0.368,
+    "change": -0.179,
+    "z": 9.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.56,
+    "bbox_px": [
+     1206,
+     872,
+     1217,
+     895
+    ],
+    "id": "SAT-MZR-002",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-002_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-002_after.jpg",
+     "box": [
+      0.56,
+      0.28,
+      0.78,
+      0.74
+     ],
+     "metres": 500
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.776954,
+       23.145796
+      ],
+      [
+       53.776759,
+       23.145796
+      ],
+      [
+       53.776661,
+       23.145434
+      ],
+      [
+       53.77627,
+       23.145434
+      ],
+      [
+       53.77627,
+       23.145072
+      ],
+      [
+       53.776466,
+       23.144711
+      ],
+      [
+       53.776368,
+       23.144349
+      ],
+      [
+       53.776954,
+       23.144439
+      ],
+      [
+       53.776954,
+       23.144982
+      ],
+      [
+       53.776759,
+       23.145344
+      ],
+      [
+       53.776954,
+       23.145524
+      ],
+      [
+       53.776954,
+       23.145796
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.776646,
+     23.144999
+    ],
+    "area_ha": 0.96,
+    "pixels": 96,
+    "index": "ndvi",
+    "baseline": 0.614,
+    "recent": 0.089,
+    "change": -0.504,
+    "z": 9.7,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.53,
+    "bbox_px": [
+     780,
+     599,
+     788,
+     616
+    ],
+    "id": "SAT-MZR-003",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-003_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-003_after.jpg",
+     "box": [
+      0.417,
+      0.333,
+      0.583,
+      0.688
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.742557,
+       23.151221
+      ],
+      [
+       53.742655,
+       23.150859
+      ],
+      [
+       53.742557,
+       23.150136
+      ],
+      [
+       53.743241,
+       23.150136
+      ],
+      [
+       53.743241,
+       23.150407
+      ],
+      [
+       53.743046,
+       23.150497
+      ],
+      [
+       53.743241,
+       23.150588
+      ],
+      [
+       53.743339,
+       23.15113
+      ],
+      [
+       53.742557,
+       23.151221
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.742909,
+     23.150668
+    ],
+    "area_ha": 0.98,
+    "pixels": 98,
+    "index": "ndvi",
+    "baseline": 0.089,
+    "recent": 0.311,
+    "change": 0.239,
+    "z": 8.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.53,
+    "bbox_px": [
+     435,
+     539,
+     444,
+     552
+    ],
+    "id": "SAT-MZR-004",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-004_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-004_after.jpg",
+     "box": [
+      0.417,
+      0.375,
+      0.604,
+      0.646
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.797182,
+       23.194711
+      ],
+      [
+       53.797085,
+       23.19462
+      ],
+      [
+       53.797085,
+       23.193897
+      ],
+      [
+       53.797866,
+       23.193987
+      ],
+      [
+       53.797769,
+       23.19462
+      ],
+      [
+       53.797671,
+       23.194711
+      ],
+      [
+       53.797182,
+       23.194711
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.797434,
+     23.1943
+    ],
+    "area_ha": 0.78,
+    "pixels": 78,
+    "index": "ndvi",
+    "baseline": 0.106,
+    "recent": 0.497,
+    "change": 0.392,
+    "z": 13.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.51,
+    "bbox_px": [
+     993,
+     58,
+     1002,
+     68
+    ],
+    "id": "SAT-MZR-005",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-005_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-005_after.jpg",
+     "box": [
+      0.417,
+      0.396,
+      0.604,
+      0.604
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.812036,
+       23.184946
+      ],
+      [
+       53.811938,
+       23.184855
+      ],
+      [
+       53.811938,
+       23.184222
+      ],
+      [
+       53.812036,
+       23.184042
+      ],
+      [
+       53.812329,
+       23.184042
+      ],
+      [
+       53.812427,
+       23.184132
+      ],
+      [
+       53.812329,
+       23.184946
+      ],
+      [
+       53.812036,
+       23.184946
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.81217,
+     23.184484
+    ],
+    "area_ha": 0.57,
+    "pixels": 57,
+    "index": "ndvi",
+    "baseline": 0.093,
+    "recent": 0.568,
+    "change": 0.478,
+    "z": 15.9,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.5,
+    "bbox_px": [
+     1145,
+     166,
+     1151,
+     177
+    ],
+    "id": "SAT-MZR-006",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-006_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-006_after.jpg",
+     "box": [
+      0.438,
+      0.396,
+      0.562,
+      0.625
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79855,
+       23.195163
+      ],
+      [
+       53.79855,
+       23.194349
+      ],
+      [
+       53.798941,
+       23.194259
+      ],
+      [
+       53.798844,
+       23.195072
+      ],
+      [
+       53.79855,
+       23.195163
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.798732,
+     23.194685
+    ],
+    "area_ha": 0.49,
+    "pixels": 49,
+    "index": "ndvi",
+    "baseline": 0.07,
+    "recent": 0.529,
+    "change": 0.461,
+    "z": 15.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.49,
+    "bbox_px": [
+     1008,
+     53,
+     1013,
+     64
+    ],
+    "id": "SAT-MZR-007",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-007_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-007_after.jpg",
+     "box": [
+      0.458,
+      0.396,
+      0.562,
+      0.625
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.747248,
+       23.174458
+      ],
+      [
+       53.74715,
+       23.174367
+      ],
+      [
+       53.747248,
+       23.173825
+      ],
+      [
+       53.747736,
+       23.173734
+      ],
+      [
+       53.747541,
+       23.174458
+      ],
+      [
+       53.747248,
+       23.174458
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.747429,
+     23.174081
+    ],
+    "area_ha": 0.48,
+    "pixels": 48,
+    "index": "ndvi",
+    "baseline": 0.101,
+    "recent": 0.537,
+    "change": 0.425,
+    "z": 14.2,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.49,
+    "bbox_px": [
+     482,
+     282,
+     489,
+     291
+    ],
+    "id": "SAT-MZR-008",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-008_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-008_after.jpg",
+     "box": [
+      0.438,
+      0.417,
+      0.583,
+      0.604
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79171,
+       23.195796
+      ],
+      [
+       53.79171,
+       23.195434
+      ],
+      [
+       53.792394,
+       23.195524
+      ],
+      [
+       53.792296,
+       23.195796
+      ],
+      [
+       53.79171,
+       23.195796
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.792021,
+     23.195636
+    ],
+    "area_ha": 0.34,
+    "pixels": 34,
+    "index": "bright",
+    "baseline": 0.477,
+    "recent": 0.275,
+    "change": -0.206,
+    "z": 9.7,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.48,
+    "bbox_px": [
+     938,
+     46,
+     946,
+     51
+    ],
+    "id": "SAT-MZR-009",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-009_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-009_after.jpg",
+     "box": [
+      0.417,
+      0.458,
+      0.583,
+      0.562
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.809495,
+       23.169665
+      ],
+      [
+       53.809495,
+       23.169394
+      ],
+      [
+       53.809788,
+       23.169394
+      ],
+      [
+       53.809886,
+       23.169033
+      ],
+      [
+       53.810081,
+       23.169033
+      ],
+      [
+       53.810081,
+       23.169394
+      ],
+      [
+       53.809886,
+       23.169485
+      ],
+      [
+       53.809886,
+       23.169665
+      ],
+      [
+       53.809495,
+       23.169665
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.809814,
+     23.169394
+    ],
+    "area_ha": 0.34,
+    "pixels": 34,
+    "index": "bright",
+    "baseline": 0.54,
+    "recent": 0.301,
+    "change": -0.244,
+    "z": 8.7,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.48,
+    "bbox_px": [
+     1120,
+     335,
+     1127,
+     343
+    ],
+    "id": "SAT-MZR-010",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-010_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-010_after.jpg",
+     "box": [
+      0.438,
+      0.417,
+      0.583,
+      0.583
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.781059,
+       23.137568
+      ],
+      [
+       53.780863,
+       23.137568
+      ],
+      [
+       53.780668,
+       23.137387
+      ],
+      [
+       53.780668,
+       23.137025
+      ],
+      [
+       53.780961,
+       23.137025
+      ],
+      [
+       53.781156,
+       23.137206
+      ],
+      [
+       53.781059,
+       23.137568
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.780897,
+     23.137282
+    ],
+    "area_ha": 0.32,
+    "pixels": 32,
+    "index": "bright",
+    "baseline": 0.511,
+    "recent": 0.138,
+    "change": -0.373,
+    "z": 10.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.48,
+    "bbox_px": [
+     825,
+     690,
+     831,
+     697
+    ],
+    "id": "SAT-MZR-011",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-011_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-011_after.jpg",
+     "box": [
+      0.438,
+      0.438,
+      0.562,
+      0.583
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.729365,
+       23.110895
+      ],
+      [
+       53.729365,
+       23.110443
+      ],
+      [
+       53.729658,
+       23.110443
+      ],
+      [
+       53.729951,
+       23.110624
+      ],
+      [
+       53.729951,
+       23.110895
+      ],
+      [
+       53.729365,
+       23.110895
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.729635,
+     23.11069
+    ],
+    "area_ha": 0.38,
+    "pixels": 38,
+    "index": "bright",
+    "baseline": 0.472,
+    "recent": 0.156,
+    "change": -0.32,
+    "z": 12.7,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.48,
+    "bbox_px": [
+     300,
+     985,
+     307,
+     991
+    ],
+    "id": "SAT-MZR-012",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-012_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-012_after.jpg",
+     "box": [
+      0.438,
+      0.438,
+      0.583,
+      0.562
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.809397,
+       23.169665
+      ],
+      [
+       53.809397,
+       23.169394
+      ],
+      [
+       53.809788,
+       23.169394
+      ],
+      [
+       53.809886,
+       23.169123
+      ],
+      [
+       53.810081,
+       23.169123
+      ],
+      [
+       53.810081,
+       23.169304
+      ],
+      [
+       53.809886,
+       23.169394
+      ],
+      [
+       53.809984,
+       23.169665
+      ],
+      [
+       53.809397,
+       23.169665
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.809756,
+     23.169454
+    ],
+    "area_ha": 0.36,
+    "pixels": 36,
+    "index": "ndvi",
+    "baseline": 0.022,
+    "recent": 0.287,
+    "change": 0.243,
+    "z": 8.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.48,
+    "bbox_px": [
+     1119,
+     335,
+     1127,
+     342
+    ],
+    "id": "SAT-MZR-013",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-013_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-013_after.jpg",
+     "box": [
+      0.417,
+      0.438,
+      0.583,
+      0.583
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79855,
+       23.195163
+      ],
+      [
+       53.798453,
+       23.195072
+      ],
+      [
+       53.79855,
+       23.194259
+      ],
+      [
+       53.798941,
+       23.194259
+      ],
+      [
+       53.798844,
+       23.195072
+      ],
+      [
+       53.79855,
+       23.195163
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.798704,
+     23.194694
+    ],
+    "area_ha": 0.53,
+    "pixels": 53,
+    "index": "bright",
+    "baseline": 0.495,
+    "recent": 0.307,
+    "change": -0.187,
+    "z": 7.5,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     1007,
+     53,
+     1013,
+     64
+    ],
+    "id": "SAT-MZR-014",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-014_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-014_after.jpg",
+     "box": [
+      0.438,
+      0.396,
+      0.562,
+      0.625
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.782329,
+       23.13802
+      ],
+      [
+       53.782134,
+       23.13802
+      ],
+      [
+       53.782036,
+       23.137749
+      ],
+      [
+       53.781547,
+       23.137568
+      ],
+      [
+       53.781547,
+       23.137297
+      ],
+      [
+       53.781743,
+       23.137297
+      ],
+      [
+       53.78184,
+       23.137568
+      ],
+      [
+       53.782329,
+       23.137749
+      ],
+      [
+       53.782329,
+       23.13802
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.781938,
+     23.137658
+    ],
+    "area_ha": 0.33,
+    "pixels": 33,
+    "index": "bright",
+    "baseline": 0.541,
+    "recent": 0.259,
+    "change": -0.286,
+    "z": 7.8,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     834,
+     685,
+     843,
+     694
+    ],
+    "id": "SAT-MZR-015",
+    "crop": {
+     "before": "data/satellite/mezairaa_farms/crops/SAT-MZR-015_before.jpg",
+     "after": "data/satellite/mezairaa_farms/crops/SAT-MZR-015_after.jpg",
+     "box": [
+      0.417,
+      0.417,
+      0.604,
+      0.604
+     ],
+     "metres": 480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.728681,
+       23.110714
+      ],
+      [
+       53.728779,
+       23.110262
+      ],
+      [
+       53.728974,
+       23.110262
+      ],
+      [
+       53.729072,
+       23.110624
+      ],
+      [
+       53.728681,
+       23.110714
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.72888,
+     23.110496
+    ],
+    "area_ha": 0.24,
+    "pixels": 24,
+    "index": "bright",
+    "baseline": 0.455,
+    "recent": 0.158,
+    "change": -0.28,
+    "z": 18.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     293,
+     987,
+     298,
+     993
+    ],
+    "id": "SAT-MZR-016"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79171,
+       23.195796
+      ],
+      [
+       53.79171,
+       23.195434
+      ],
+      [
+       53.792296,
+       23.195524
+      ],
+      [
+       53.792296,
+       23.195796
+      ],
+      [
+       53.79171,
+       23.195796
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.791984,
+     23.195638
+    ],
+    "area_ha": 0.31,
+    "pixels": 31,
+    "index": "ndvi",
+    "baseline": 0.1,
+    "recent": 0.542,
+    "change": 0.449,
+    "z": 15.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     938,
+     46,
+     945,
+     51
+    ],
+    "id": "SAT-MZR-017"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.810277,
+       23.167315
+      ],
+      [
+       53.810081,
+       23.167315
+      ],
+      [
+       53.809886,
+       23.167134
+      ],
+      [
+       53.809886,
+       23.166953
+      ],
+      [
+       53.810277,
+       23.166953
+      ],
+      [
+       53.810277,
+       23.167315
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.810109,
+     23.167108
+    ],
+    "area_ha": 0.21,
+    "pixels": 21,
+    "index": "ndvi",
+    "baseline": 0.102,
+    "recent": 0.515,
+    "change": 0.413,
+    "z": 13.8,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     1124,
+     361,
+     1129,
+     366
+    ],
+    "id": "SAT-MZR-018"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.818388,
+       23.123192
+      ],
+      [
+       53.81829,
+       23.123101
+      ],
+      [
+       53.81829,
+       23.122649
+      ],
+      [
+       53.818583,
+       23.122649
+      ],
+      [
+       53.818583,
+       23.123192
+      ],
+      [
+       53.818388,
+       23.123192
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.818442,
+     23.12291
+    ],
+    "area_ha": 0.27,
+    "pixels": 27,
+    "index": "bright",
+    "baseline": 0.55,
+    "recent": 0.414,
+    "change": -0.126,
+    "z": 7.8,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.46,
+    "bbox_px": [
+     1210,
+     849,
+     1214,
+     856
+    ],
+    "id": "SAT-MZR-019"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.75184,
+       23.126627
+      ],
+      [
+       53.751938,
+       23.126266
+      ],
+      [
+       53.752134,
+       23.126266
+      ],
+      [
+       53.752134,
+       23.126627
+      ],
+      [
+       53.75184,
+       23.126627
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.752003,
+     23.126462
+    ],
+    "area_ha": 0.18,
+    "pixels": 18,
+    "index": "ndvi",
+    "baseline": 0.074,
+    "recent": 0.624,
+    "change": 0.544,
+    "z": 18.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.46,
+    "bbox_px": [
+     530,
+     811,
+     534,
+     816
+    ],
+    "id": "SAT-MZR-020"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.751547,
+       23.123463
+      ],
+      [
+       53.751547,
+       23.123101
+      ],
+      [
+       53.751743,
+       23.123101
+      ],
+      [
+       53.751743,
+       23.123463
+      ],
+      [
+       53.751547,
+       23.123463
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.751645,
+     23.123282
+    ],
+    "area_ha": 0.15,
+    "pixels": 15,
+    "index": "ndvi",
+    "baseline": 0.096,
+    "recent": 0.339,
+    "change": 0.244,
+    "z": 8.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.46,
+    "bbox_px": [
+     527,
+     846,
+     530,
+     851
+    ],
+    "id": "SAT-MZR-021"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.718518,
+       23.119394
+      ],
+      [
+       53.718518,
+       23.119213
+      ],
+      [
+       53.718909,
+       23.119213
+      ],
+      [
+       53.718909,
+       23.119394
+      ],
+      [
+       53.718518,
+       23.119394
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.718713,
+     23.119304
+    ],
+    "area_ha": 0.15,
+    "pixels": 15,
+    "index": "ndvi",
+    "baseline": 0.083,
+    "recent": 0.349,
+    "change": 0.257,
+    "z": 8.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.46,
+    "bbox_px": [
+     189,
+     891,
+     194,
+     894
+    ],
+    "id": "SAT-MZR-022"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.792785,
+       23.191908
+      ],
+      [
+       53.792785,
+       23.191727
+      ],
+      [
+       53.79298,
+       23.191637
+      ],
+      [
+       53.793567,
+       23.191637
+      ],
+      [
+       53.793567,
+       23.191908
+      ],
+      [
+       53.793176,
+       23.191817
+      ],
+      [
+       53.792785,
+       23.191908
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.793197,
+     23.191776
+    ],
+    "area_ha": 0.33,
+    "pixels": 33,
+    "index": "ndvi",
+    "baseline": 0.097,
+    "recent": 0.419,
+    "change": 0.311,
+    "z": 7.2,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.45,
+    "bbox_px": [
+     949,
+     89,
+     958,
+     93
+    ],
+    "id": "SAT-MZR-023"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.776173,
+       23.145886
+      ],
+      [
+       53.776173,
+       23.145615
+      ],
+      [
+       53.776368,
+       23.145615
+      ],
+      [
+       53.776466,
+       23.145886
+      ],
+      [
+       53.776173,
+       23.145886
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.776309,
+     23.145759
+    ],
+    "area_ha": 0.15,
+    "pixels": 15,
+    "index": "ndvi",
+    "baseline": 0.56,
+    "recent": 0.143,
+    "change": -0.395,
+    "z": 7.3,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.44,
+    "bbox_px": [
+     779,
+     598,
+     783,
+     602
+    ],
+    "id": "SAT-MZR-024"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.717248,
+       23.11189
+      ],
+      [
+       53.717345,
+       23.111438
+      ],
+      [
+       53.717638,
+       23.111438
+      ],
+      [
+       53.717638,
+       23.111709
+      ],
+      [
+       53.717443,
+       23.11189
+      ],
+      [
+       53.717248,
+       23.11189
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.717447,
+     23.111656
+    ],
+    "area_ha": 0.24,
+    "pixels": 24,
+    "index": "bright",
+    "baseline": 0.519,
+    "recent": 0.372,
+    "change": -0.119,
+    "z": 7.2,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.44,
+    "bbox_px": [
+     176,
+     974,
+     181,
+     980
+    ],
+    "id": "SAT-MZR-025"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.792199,
+       23.192722
+      ],
+      [
+       53.792199,
+       23.192269
+      ],
+      [
+       53.792394,
+       23.192269
+      ],
+      [
+       53.792492,
+       23.192722
+      ],
+      [
+       53.792199,
+       23.192722
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.792332,
+     23.192512
+    ],
+    "area_ha": 0.22,
+    "pixels": 22,
+    "index": "ndvi",
+    "baseline": 0.094,
+    "recent": 0.391,
+    "change": 0.285,
+    "z": 9.5,
+    "persistence": 0.8,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.91,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.47,
+    "bbox_px": [
+     943,
+     80,
+     947,
+     86
+    ],
+    "id": "SAT-MZR-026"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.796987,
+       23.187749
+      ],
+      [
+       53.796987,
+       23.187477
+      ],
+      [
+       53.797476,
+       23.187568
+      ],
+      [
+       53.797476,
+       23.187749
+      ],
+      [
+       53.796987,
+       23.187749
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.797214,
+     23.187625
+    ],
+    "area_ha": 0.22,
+    "pixels": 22,
+    "index": "ndvi",
+    "baseline": 0.108,
+    "recent": 0.477,
+    "change": 0.368,
+    "z": 6.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.42,
+    "bbox_px": [
+     992,
+     135,
+     998,
+     139
+    ],
+    "id": "SAT-MZR-027"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.751743,
+       23.177893
+      ],
+      [
+       53.75184,
+       23.177441
+      ],
+      [
+       53.752036,
+       23.177441
+      ],
+      [
+       53.751938,
+       23.177893
+      ],
+      [
+       53.751743,
+       23.177893
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.751889,
+     23.177667
+    ],
+    "area_ha": 0.18,
+    "pixels": 18,
+    "index": "ndvi",
+    "baseline": 0.082,
+    "recent": 0.44,
+    "change": 0.351,
+    "z": 11.7,
+    "persistence": 0.8,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.91,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.46,
+    "bbox_px": [
+     529,
+     244,
+     533,
+     250
+    ],
+    "id": "SAT-MZR-028"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.742557,
+       23.151311
+      ],
+      [
+       53.742557,
+       23.150859
+      ],
+      [
+       53.742752,
+       23.150769
+      ],
+      [
+       53.743339,
+       23.150859
+      ],
+      [
+       53.743339,
+       23.15113
+      ],
+      [
+       53.742948,
+       23.15113
+      ],
+      [
+       53.742752,
+       23.151311
+      ],
+      [
+       53.742557,
+       23.151311
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.742901,
+     23.15102
+    ],
+    "area_ha": 0.46,
+    "pixels": 46,
+    "index": "bright",
+    "baseline": 0.438,
+    "recent": 0.274,
+    "change": -0.15,
+    "z": 6.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 1.0,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.41,
+    "bbox_px": [
+     435,
+     538,
+     444,
+     545
+    ],
+    "id": "SAT-MZR-029"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.809691,
+       23.168128
+      ],
+      [
+       53.809691,
+       23.167495
+      ],
+      [
+       53.809984,
+       23.167495
+      ],
+      [
+       53.809984,
+       23.167767
+      ],
+      [
+       53.810179,
+       23.167948
+      ],
+      [
+       53.810179,
+       23.168128
+      ],
+      [
+       53.809691,
+       23.168128
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.809888,
+     23.167848
+    ],
+    "area_ha": 0.39,
+    "pixels": 39,
+    "index": "bright",
+    "baseline": 0.543,
+    "recent": 0.31,
+    "change": -0.227,
+    "z": 5.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.98,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.39,
+    "bbox_px": [
+     1122,
+     352,
+     1128,
+     360
+    ],
+    "id": "SAT-MZR-030"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.74715,
+       23.174367
+      ],
+      [
+       53.74715,
+       23.174096
+      ],
+      [
+       53.747345,
+       23.173734
+      ],
+      [
+       53.747736,
+       23.173734
+      ],
+      [
+       53.747541,
+       23.174458
+      ],
+      [
+       53.74715,
+       23.174367
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.747437,
+     23.174078
+    ],
+    "area_ha": 0.46,
+    "pixels": 46,
+    "index": "bright",
+    "baseline": 0.47,
+    "recent": 0.284,
+    "change": -0.183,
+    "z": 5.5,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.97,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.39,
+    "bbox_px": [
+     482,
+     282,
+     489,
+     291
+    ],
+    "id": "SAT-MZR-031"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.707573,
+       23.143174
+      ],
+      [
+       53.707476,
+       23.142902
+      ],
+      [
+       53.707769,
+       23.142902
+      ],
+      [
+       53.707769,
+       23.143174
+      ],
+      [
+       53.707573,
+       23.143174
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.707632,
+     23.143029
+    ],
+    "area_ha": 0.15,
+    "pixels": 15,
+    "index": "ndvi",
+    "baseline": 0.303,
+    "recent": 0.081,
+    "change": -0.221,
+    "z": 5.7,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.98,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.37,
+    "bbox_px": [
+     76,
+     628,
+     80,
+     632
+    ],
+    "id": "SAT-MZR-032"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.813306,
+       23.161799
+      ],
+      [
+       53.813306,
+       23.161528
+      ],
+      [
+       53.813795,
+       23.161528
+      ],
+      [
+       53.813795,
+       23.161799
+      ],
+      [
+       53.813306,
+       23.161799
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.81355,
+     23.161664
+    ],
+    "area_ha": 0.24,
+    "pixels": 24,
+    "index": "bright",
+    "baseline": 0.467,
+    "recent": 0.353,
+    "change": -0.112,
+    "z": 5.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.96,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.37,
+    "bbox_px": [
+     1159,
+     422,
+     1165,
+     426
+    ],
+    "id": "SAT-MZR-033"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.751938,
+       23.177893
+      ],
+      [
+       53.751743,
+       23.177893
+      ],
+      [
+       53.751743,
+       23.177532
+      ],
+      [
+       53.751254,
+       23.177441
+      ],
+      [
+       53.751254,
+       23.17726
+      ],
+      [
+       53.751645,
+       23.17717
+      ],
+      [
+       53.75184,
+       23.177441
+      ],
+      [
+       53.752036,
+       23.177441
+      ],
+      [
+       53.751938,
+       23.177893
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.751694,
+     23.177493
+    ],
+    "area_ha": 0.42,
+    "pixels": 42,
+    "index": "bright",
+    "baseline": 0.506,
+    "recent": 0.403,
+    "change": -0.091,
+    "z": 4.9,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.94,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.37,
+    "bbox_px": [
+     524,
+     244,
+     533,
+     253
+    ],
+    "id": "SAT-MZR-034"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.803046,
+       23.170027
+      ],
+      [
+       53.803046,
+       23.169304
+      ],
+      [
+       53.803534,
+       23.169304
+      ],
+      [
+       53.803339,
+       23.170027
+      ],
+      [
+       53.803046,
+       23.170027
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.80325,
+     23.169625
+    ],
+    "area_ha": 0.45,
+    "pixels": 45,
+    "index": "ndvi",
+    "baseline": 0.416,
+    "recent": 0.041,
+    "change": -0.337,
+    "z": 4.3,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.9,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.35,
+    "bbox_px": [
+     1054,
+     331,
+     1060,
+     340
+    ],
+    "id": "SAT-MZR-035"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.797671,
+       23.194711
+      ],
+      [
+       53.797182,
+       23.19462
+      ],
+      [
+       53.797182,
+       23.193987
+      ],
+      [
+       53.797671,
+       23.193987
+      ],
+      [
+       53.797769,
+       23.194078
+      ],
+      [
+       53.797671,
+       23.194711
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "surface_disturbance",
+    "label": "New ground disturbance",
+    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
+    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "centre": [
+     53.79747,
+     23.194325
+    ],
+    "area_ha": 0.57,
+    "pixels": 57,
+    "index": "bright",
+    "baseline": 0.463,
+    "recent": 0.295,
+    "change": -0.165,
+    "z": 4.2,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.9,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.35,
+    "bbox_px": [
+     994,
+     58,
+     1001,
+     67
+    ],
+    "id": "SAT-MZR-036"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.773143,
+       23.115325
+      ],
+      [
+       53.77285,
+       23.115325
+      ],
+      [
+       53.772752,
+       23.114783
+      ],
+      [
+       53.772948,
+       23.114783
+      ],
+      [
+       53.773143,
+       23.114964
+      ],
+      [
+       53.773143,
+       23.115325
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.772948,
+     23.115067
+    ],
+    "area_ha": 0.28,
+    "pixels": 28,
+    "index": "ndvi",
+    "baseline": 0.282,
+    "recent": 0.091,
+    "change": -0.181,
+    "z": 4.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.92,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.34,
+    "bbox_px": [
+     744,
+     936,
+     749,
+     943
+    ],
+    "id": "SAT-MZR-037"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.813306,
+       23.166501
+      ],
+      [
+       53.813306,
+       23.166049
+      ],
+      [
+       53.813599,
+       23.166049
+      ],
+      [
+       53.813502,
+       23.166501
+      ],
+      [
+       53.813306,
+       23.166501
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.813439,
+     23.166258
+    ],
+    "area_ha": 0.22,
+    "pixels": 22,
+    "index": "ndvi",
+    "baseline": 0.617,
+    "recent": 0.155,
+    "change": -0.456,
+    "z": 4.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.91,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.33,
+    "bbox_px": [
+     1159,
+     370,
+     1163,
+     376
+    ],
+    "id": "SAT-MZR-038"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.707866,
+       23.147694
+      ],
+      [
+       53.707769,
+       23.147333
+      ],
+      [
+       53.708062,
+       23.147333
+      ],
+      [
+       53.708062,
+       23.147694
+      ],
+      [
+       53.707866,
+       23.147694
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.707923,
+     23.147504
+    ],
+    "area_ha": 0.19,
+    "pixels": 19,
+    "index": "ndvi",
+    "baseline": 0.398,
+    "recent": 0.227,
+    "change": -0.174,
+    "z": 4.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.91,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.33,
+    "bbox_px": [
+     79,
+     578,
+     83,
+     583
+    ],
+    "id": "SAT-MZR-039"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.812427,
+       23.183499
+      ],
+      [
+       53.812036,
+       23.183409
+      ],
+      [
+       53.812036,
+       23.182776
+      ],
+      [
+       53.812427,
+       23.182776
+      ],
+      [
+       53.812427,
+       23.183499
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_gain",
+    "label": "New green cover",
+    "explanation": "Green cover rose well above last season.",
+    "could_be": "New planting, a new farm or irrigation; informational.",
+    "centre": [
+     53.812238,
+     23.183121
+    ],
+    "area_ha": 0.43,
+    "pixels": 43,
+    "index": "ndvi",
+    "baseline": 0.105,
+    "recent": 0.637,
+    "change": 0.52,
+    "z": 4.4,
+    "persistence": 0.8,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.82,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.35,
+    "bbox_px": [
+     1146,
+     182,
+     1151,
+     191
+    ],
+    "id": "SAT-MZR-040"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.813208,
+       23.186212
+      ],
+      [
+       53.813306,
+       23.18585
+      ],
+      [
+       53.813795,
+       23.18594
+      ],
+      [
+       53.813697,
+       23.186212
+      ],
+      [
+       53.813208,
+       23.186212
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.813482,
+     23.186049
+    ],
+    "area_ha": 0.3,
+    "pixels": 30,
+    "index": "ndvi",
+    "baseline": 0.466,
+    "recent": 0.091,
+    "change": -0.375,
+    "z": 3.9,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.88,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.32,
+    "bbox_px": [
+     1158,
+     152,
+     1165,
+     157
+    ],
+    "id": "SAT-MZR-041"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79386,
+       23.17491
+      ],
+      [
+       53.79386,
+       23.174729
+      ],
+      [
+       53.794349,
+       23.174729
+      ],
+      [
+       53.794349,
+       23.17491
+      ],
+      [
+       53.79386,
+       23.17491
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "moisture_stress",
+    "label": "Crop water stress",
+    "explanation": "Vegetation is present but its moisture index (NDMI) fell sharply against last season.",
+    "could_be": "Irrigation failure, salinity or heat stress; needs a field check.",
+    "centre": [
+     53.794104,
+     23.174819
+    ],
+    "area_ha": 0.18,
+    "pixels": 18,
+    "index": "ndmi",
+    "baseline": -0.057,
+    "recent": -0.224,
+    "change": -0.168,
+    "z": 4.1,
+    "persistence": 0.83,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.82,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.32,
+    "bbox_px": [
+     960,
+     277,
+     966,
+     280
+    ],
+    "id": "SAT-MZR-042"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.79259,
+       23.196157
+      ],
+      [
+       53.79259,
+       23.195796
+      ],
+      [
+       53.792785,
+       23.195796
+      ],
+      [
+       53.792883,
+       23.196157
+      ],
+      [
+       53.79259,
+       23.196157
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.792728,
+     23.195986
+    ],
+    "area_ha": 0.19,
+    "pixels": 19,
+    "index": "ndvi",
+    "baseline": 0.568,
+    "recent": 0.137,
+    "change": -0.425,
+    "z": 3.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.86,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.3,
+    "bbox_px": [
+     947,
+     42,
+     951,
+     47
+    ],
+    "id": "SAT-MZR-043"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.767085,
+       23.157007
+      ],
+      [
+       53.767182,
+       23.156465
+      ],
+      [
+       53.767378,
+       23.156465
+      ],
+      [
+       53.767378,
+       23.156826
+      ],
+      [
+       53.76728,
+       23.157007
+      ],
+      [
+       53.767085,
+       23.157007
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.767245,
+     23.15674
+    ],
+    "area_ha": 0.22,
+    "pixels": 22,
+    "index": "ndvi",
+    "baseline": 0.382,
+    "recent": 0.134,
+    "change": -0.254,
+    "z": 3.6,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.86,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.3,
+    "bbox_px": [
+     686,
+     475,
+     690,
+     482
+    ],
+    "id": "SAT-MZR-044"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.751352,
+       23.173825
+      ],
+      [
+       53.751352,
+       23.173644
+      ],
+      [
+       53.752134,
+       23.173553
+      ],
+      [
+       53.751938,
+       23.174005
+      ],
+      [
+       53.751352,
+       23.173825
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.75177,
+     23.173759
+    ],
+    "area_ha": 0.36,
+    "pixels": 36,
+    "index": "ndvi",
+    "baseline": 0.445,
+    "recent": 0.181,
+    "change": -0.264,
+    "z": 3.1,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.83,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.3,
+    "bbox_px": [
+     525,
+     287,
+     534,
+     293
+    ],
+    "id": "SAT-MZR-045"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.771189,
+       23.148599
+      ],
+      [
+       53.7707,
+       23.148508
+      ],
+      [
+       53.7707,
+       23.148327
+      ],
+      [
+       53.771189,
+       23.148418
+      ],
+      [
+       53.771189,
+       23.148599
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.770945,
+     23.148463
+    ],
+    "area_ha": 0.2,
+    "pixels": 20,
+    "index": "ndvi",
+    "baseline": 0.429,
+    "recent": 0.132,
+    "change": -0.285,
+    "z": 3.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.85,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.29,
+    "bbox_px": [
+     723,
+     568,
+     729,
+     572
+    ],
+    "id": "SAT-MZR-046"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.762492,
+       23.131058
+      ],
+      [
+       53.762492,
+       23.130696
+      ],
+      [
+       53.762687,
+       23.130696
+      ],
+      [
+       53.762687,
+       23.131058
+      ],
+      [
+       53.762492,
+       23.131058
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.76259,
+     23.130877
+    ],
+    "area_ha": 0.15,
+    "pixels": 15,
+    "index": "ndvi",
+    "baseline": 0.464,
+    "recent": 0.226,
+    "change": -0.235,
+    "z": 3.4,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.85,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.29,
+    "bbox_px": [
+     639,
+     762,
+     642,
+     767
+    ],
+    "id": "SAT-MZR-047"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.742752,
+       23.174186
+      ],
+      [
+       53.742752,
+       23.173734
+      ],
+      [
+       53.743241,
+       23.173825
+      ],
+      [
+       53.743143,
+       23.174186
+      ],
+      [
+       53.742752,
+       23.174186
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.742967,
+     23.17397
+    ],
+    "area_ha": 0.31,
+    "pixels": 31,
+    "index": "ndvi",
+    "baseline": 0.512,
+    "recent": 0.084,
+    "change": -0.426,
+    "z": 3.2,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 5,
+    "confidence": 0.84,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.29,
+    "bbox_px": [
+     437,
+     285,
+     443,
+     291
+    ],
+    "id": "SAT-MZR-048"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.780472,
+       23.150769
+      ],
+      [
+       53.78057,
+       23.150497
+      ],
+      [
+       53.781156,
+       23.150497
+      ],
+      [
+       53.781156,
+       23.150678
+      ],
+      [
+       53.780961,
+       23.150769
+      ],
+      [
+       53.780472,
+       23.150769
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.780806,
+     23.150628
+    ],
+    "area_ha": 0.29,
+    "pixels": 29,
+    "index": "ndvi",
+    "baseline": 0.273,
+    "recent": 0.101,
+    "change": -0.176,
+    "z": 3.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.83,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.29,
+    "bbox_px": [
+     823,
+     544,
+     831,
+     548
+    ],
+    "id": "SAT-MZR-049"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.7707,
+       23.149231
+      ],
+      [
+       53.770603,
+       23.14896
+      ],
+      [
+       53.770896,
+       23.14896
+      ],
+      [
+       53.770993,
+       23.149231
+      ],
+      [
+       53.7707,
+       23.149231
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below last year's level for the same season.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.770798,
+     23.149096
+    ],
+    "area_ha": 0.18,
+    "pixels": 18,
+    "index": "ndvi",
+    "baseline": 0.315,
+    "recent": 0.129,
+    "change": -0.183,
+    "z": 3.0,
+    "persistence": 1.0,
+    "obs_baseline": 16,
+    "obs_recent": 6,
+    "confidence": 0.83,
+    "confidence_band": "high",
+    "data_quality": 1.0,
+    "severity": 0.28,
+    "bbox_px": [
+     722,
+     561,
+     727,
+     565
+    ],
+    "id": "SAT-MZR-050"
+   }
+  }
+ ]
+}

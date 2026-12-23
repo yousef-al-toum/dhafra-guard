@@ -1,0 +1,1532 @@
+[
+ {
+  "date": "2024-01-06",
+  "id": "S2B_MSIL2A_20240106T070259_R063_T39QYF_20240106T102951",
+  "ndvi_veg": 0.362,
+  "ndmi_veg": 0.036,
+  "veg_ha": 2027.7,
+  "water_pct": 0.0,
+  "usable_pct": 96.9
+ },
+ {
+  "date": "2024-01-11",
+  "id": "S2A_MSIL2A_20240111T070241_R063_T39QYF_20240111T114639",
+  "ndvi_veg": 0.354,
+  "ndmi_veg": 0.034,
+  "veg_ha": 2187.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-01-16",
+  "id": "S2B_MSIL2A_20240116T070229_R063_T39QYF_20240116T110956",
+  "ndvi_veg": 0.375,
+  "ndmi_veg": 0.024,
+  "veg_ha": 2178.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-02-10",
+  "id": "S2A_MSIL2A_20240210T070031_R063_T39QYF_20240210T121241",
+  "ndvi_veg": 0.344,
+  "ndmi_veg": 0.017,
+  "veg_ha": 1973.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-02-20",
+  "id": "S2A_MSIL2A_20240220T065921_R063_T39QYF_20240220T112829",
+  "ndvi_veg": 0.367,
+  "ndmi_veg": -0.01,
+  "veg_ha": 2128.3,
+  "water_pct": 0.0,
+  "usable_pct": 99.1
+ },
+ {
+  "date": "2024-03-01",
+  "id": "S2A_MSIL2A_20240301T065821_R063_T39QYF_20240301T115433",
+  "ndvi_veg": 0.345,
+  "ndmi_veg": 0.03,
+  "veg_ha": 2310.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-03-11",
+  "id": "S2A_MSIL2A_20240311T065701_R063_T39QYF_20240311T150657",
+  "ndvi_veg": 0.308,
+  "ndmi_veg": 0.021,
+  "veg_ha": 2089.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-04-05",
+  "id": "S2B_MSIL2A_20240405T065619_R063_T39QYF_20240405T124228",
+  "ndvi_veg": 0.344,
+  "ndmi_veg": 0.024,
+  "veg_ha": 2256.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-04-20",
+  "id": "S2A_MSIL2A_20240420T065621_R063_T39QYF_20240420T122447",
+  "ndvi_veg": 0.342,
+  "ndmi_veg": 0.019,
+  "veg_ha": 2066.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-04-25",
+  "id": "S2B_MSIL2A_20240425T065619_R063_T39QYF_20240425T104221",
+  "ndvi_veg": 0.353,
+  "ndmi_veg": 0.005,
+  "veg_ha": 2201.7,
+  "water_pct": 0.0,
+  "usable_pct": 99.3
+ },
+ {
+  "date": "2024-04-30",
+  "id": "S2A_MSIL2A_20240430T065621_R063_T39QYF_20240430T122341",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": -0.014,
+  "veg_ha": 1703.5,
+  "water_pct": 0.0,
+  "usable_pct": 98.6
+ },
+ {
+  "date": "2024-05-10",
+  "id": "S2A_MSIL2A_20240510T065621_R063_T39QYF_20240510T121224",
+  "ndvi_veg": 0.318,
+  "ndmi_veg": 0.026,
+  "veg_ha": 2165.9,
+  "water_pct": 0.0,
+  "usable_pct": 99.6
+ },
+ {
+  "date": "2024-05-15",
+  "id": "S2B_MSIL2A_20240515T065619_R063_T39QYF_20240515T111229",
+  "ndvi_veg": 0.338,
+  "ndmi_veg": 0.004,
+  "veg_ha": 2043.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-05-20",
+  "id": "S2A_MSIL2A_20240520T065621_R063_T39QYF_20240520T133326",
+  "ndvi_veg": 0.307,
+  "ndmi_veg": 0.018,
+  "veg_ha": 1934.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-05-25",
+  "id": "S2B_MSIL2A_20240525T065619_R063_T39QYF_20240525T111706",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": 0.014,
+  "veg_ha": 1910.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-05-30",
+  "id": "S2A_MSIL2A_20240530T065621_R063_T39QYF_20240530T132113",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": 0.026,
+  "veg_ha": 1961.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-06-04",
+  "id": "S2B_MSIL2A_20240604T065619_R063_T39QYF_20240604T110634",
+  "ndvi_veg": 0.307,
+  "ndmi_veg": 0.021,
+  "veg_ha": 1880.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-06-09",
+  "id": "S2A_MSIL2A_20240609T065631_R063_T39QYF_20240609T131411",
+  "ndvi_veg": 0.299,
+  "ndmi_veg": -0.0,
+  "veg_ha": 1568.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-06-14",
+  "id": "S2B_MSIL2A_20240614T065629_R063_T39QYF_20240614T111146",
+  "ndvi_veg": 0.348,
+  "ndmi_veg": -0.029,
+  "veg_ha": 1951.7,
+  "water_pct": 0.0,
+  "usable_pct": 97.4
+ },
+ {
+  "date": "2024-06-19",
+  "id": "S2A_MSIL2A_20240619T065631_R063_T39QYF_20240619T131526",
+  "ndvi_veg": 0.337,
+  "ndmi_veg": -0.009,
+  "veg_ha": 1820.4,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2024-06-24",
+  "id": "S2B_MSIL2A_20240624T065629_R063_T39QYF_20240624T102948",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": -0.004,
+  "veg_ha": 1690.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-06-29",
+  "id": "S2A_MSIL2A_20240629T065621_R063_T39QYF_20240629T120030",
+  "ndvi_veg": 0.331,
+  "ndmi_veg": 0.002,
+  "veg_ha": 1869.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2024-07-04",
+  "id": "S2B_MSIL2A_20240704T065629_R063_T39QYF_20240705T224537",
+  "ndvi_veg": 0.346,
+  "ndmi_veg": -0.001,
+  "veg_ha": 1825.8,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2024-07-14",
+  "id": "S2B_MSIL2A_20240714T065619_R063_T39QYF_20240714T122217",
+  "ndvi_veg": 0.358,
+  "ndmi_veg": -0.026,
+  "veg_ha": 1965.8,
+  "water_pct": 0.0,
+  "usable_pct": 98.4
+ },
+ {
+  "date": "2024-07-24",
+  "id": "S2B_MSIL2A_20240724T065629_R063_T39QYF_20240724T103526",
+  "ndvi_veg": 0.358,
+  "ndmi_veg": 0.004,
+  "veg_ha": 2009.6,
+  "water_pct": 0.0,
+  "usable_pct": 99.7
+ },
+ {
+  "date": "2024-07-29",
+  "id": "S2A_MSIL2A_20240729T065621_R063_T39QYF_20240729T121701",
+  "ndvi_veg": 0.325,
+  "ndmi_veg": -0.043,
+  "veg_ha": 1735.7,
+  "water_pct": 0.0,
+  "usable_pct": 96.8
+ },
+ {
+  "date": "2024-08-13",
+  "id": "S2B_MSIL2A_20240813T065629_R063_T39QYF_20240813T121221",
+  "ndvi_veg": 0.321,
+  "ndmi_veg": -0.016,
+  "veg_ha": 1585.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-08-23",
+  "id": "S2B_MSIL2A_20240823T065619_R063_T39QYF_20240823T113539",
+  "ndvi_veg": 0.334,
+  "ndmi_veg": -0.019,
+  "veg_ha": 1657.5,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2024-08-28",
+  "id": "S2A_MSIL2A_20240828T065621_R063_T39QYF_20240828T121854",
+  "ndvi_veg": 0.353,
+  "ndmi_veg": -0.012,
+  "veg_ha": 1917.0,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2024-09-07",
+  "id": "S2A_MSIL2A_20240907T065621_R063_T39QYF_20240907T115459",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": -0.009,
+  "veg_ha": 1649.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-09-12",
+  "id": "S2B_MSIL2A_20240912T065619_R063_T39QYF_20240912T130211",
+  "ndvi_veg": 0.328,
+  "ndmi_veg": 0.012,
+  "veg_ha": 1918.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-09-22",
+  "id": "S2B_MSIL2A_20240922T065619_R063_T39QYF_20240922T102739",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": 0.004,
+  "veg_ha": 1696.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-09-27",
+  "id": "S2A_MSIL2A_20240927T065641_R063_T39QYF_20240927T112652",
+  "ndvi_veg": 0.322,
+  "ndmi_veg": -0.006,
+  "veg_ha": 1728.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-10-02",
+  "id": "S2B_MSIL2A_20241002T065629_R063_T39QYF_20241002T111342",
+  "ndvi_veg": 0.322,
+  "ndmi_veg": -0.003,
+  "veg_ha": 1543.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-10-07",
+  "id": "S2A_MSIL2A_20241007T065751_R063_T39QYF_20241007T104450",
+  "ndvi_veg": 0.328,
+  "ndmi_veg": 0.006,
+  "veg_ha": 1760.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-10-12",
+  "id": "S2B_MSIL2A_20241012T065729_R063_T39QYF_20241012T110526",
+  "ndvi_veg": 0.327,
+  "ndmi_veg": 0.017,
+  "veg_ha": 1843.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-10-22",
+  "id": "S2B_MSIL2A_20241022T065839_R063_T39QYF_20241022T093913",
+  "ndvi_veg": 0.325,
+  "ndmi_veg": 0.017,
+  "veg_ha": 1848.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-10-27",
+  "id": "S2A_MSIL2A_20241027T070001_R063_T39QYF_20241027T112349",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": -0.001,
+  "veg_ha": 1651.0,
+  "water_pct": 0.0,
+  "usable_pct": 99.7
+ },
+ {
+  "date": "2024-11-01",
+  "id": "S2B_MSIL2A_20241101T065939_R063_T39QYF_20241101T093001",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": 0.015,
+  "veg_ha": 1766.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-11-06",
+  "id": "S2A_MSIL2A_20241106T070051_R063_T39QYF_20241106T095700",
+  "ndvi_veg": 0.339,
+  "ndmi_veg": 0.009,
+  "veg_ha": 1943.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-11-11",
+  "id": "S2B_MSIL2A_20241111T070029_R063_T39QYF_20241111T092242",
+  "ndvi_veg": 0.32,
+  "ndmi_veg": 0.019,
+  "veg_ha": 1822.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-11-16",
+  "id": "S2A_MSIL2A_20241116T070151_R063_T39QYF_20241116T100349",
+  "ndvi_veg": 0.34,
+  "ndmi_veg": 0.008,
+  "veg_ha": 1989.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-11-21",
+  "id": "S2B_MSIL2A_20241121T070119_R063_T39QYF_20241121T092101",
+  "ndvi_veg": 0.343,
+  "ndmi_veg": 0.022,
+  "veg_ha": 2073.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-11-26",
+  "id": "S2A_MSIL2A_20241126T070231_R063_T39QYF_20241126T101054",
+  "ndvi_veg": 0.342,
+  "ndmi_veg": -0.003,
+  "veg_ha": 1880.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-12-01",
+  "id": "S2B_MSIL2A_20241201T070149_R063_T39QYF_20241201T091627",
+  "ndvi_veg": 0.34,
+  "ndmi_veg": -0.002,
+  "veg_ha": 2022.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-12-06",
+  "id": "S2A_MSIL2A_20241206T070301_R063_T39QYF_20241206T101851",
+  "ndvi_veg": 0.37,
+  "ndmi_veg": 0.003,
+  "veg_ha": 2175.3,
+  "water_pct": 0.0,
+  "usable_pct": 99.8
+ },
+ {
+  "date": "2024-12-16",
+  "id": "S2A_MSIL2A_20241216T070311_R063_T39QYF_20241216T093755",
+  "ndvi_veg": 0.259,
+  "ndmi_veg": 0.028,
+  "veg_ha": 1295.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-12-21",
+  "id": "S2B_MSIL2A_20241221T070219_R063_T39QYF_20241221T094949",
+  "ndvi_veg": 0.35,
+  "ndmi_veg": 0.033,
+  "veg_ha": 2147.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2024-12-26",
+  "id": "S2A_MSIL2A_20241226T070311_R063_T39QYF_20241226T100152",
+  "ndvi_veg": 0.324,
+  "ndmi_veg": 0.024,
+  "veg_ha": 1939.8,
+  "water_pct": 0.0,
+  "usable_pct": 94.9
+ },
+ {
+  "date": "2025-01-05",
+  "id": "S2A_MSIL2A_20250105T070301_R063_T39QYF_20250105T101308",
+  "ndvi_veg": 0.352,
+  "ndmi_veg": 0.026,
+  "veg_ha": 2176.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-01-15",
+  "id": "S2A_MSIL2A_20250115T070231_R063_T39QYF_20250115T101359",
+  "ndvi_veg": 0.333,
+  "ndmi_veg": 0.029,
+  "veg_ha": 1913.0,
+  "water_pct": 0.1,
+  "usable_pct": 95.3
+ },
+ {
+  "date": "2025-01-25",
+  "id": "S2C_MSIL2A_20250125T070221_R063_T39QYF_20250125T110112",
+  "ndvi_veg": 0.348,
+  "ndmi_veg": 0.015,
+  "veg_ha": 2158.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-01-30",
+  "id": "S2B_MSIL2A_20250130T070039_R063_T39QYF_20250130T093523",
+  "ndvi_veg": 0.341,
+  "ndmi_veg": 0.013,
+  "veg_ha": 1964.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-02-09",
+  "id": "S2B_MSIL2A_20250209T065939_R063_T39QYF_20250209T091826",
+  "ndvi_veg": 0.313,
+  "ndmi_veg": -0.012,
+  "veg_ha": 1671.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-03-16",
+  "id": "S2C_MSIL2A_20250316T065651_R063_T39QYF_20250316T122619",
+  "ndvi_veg": 0.338,
+  "ndmi_veg": 0.009,
+  "veg_ha": 2047.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-03-18",
+  "id": "S2A_MSIL2A_20250318T070321_R063_T39QYF_20250318T122959",
+  "ndvi_veg": 0.358,
+  "ndmi_veg": -0.005,
+  "veg_ha": 2021.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2025-03-21",
+  "id": "S2B_MSIL2A_20250321T065629_R063_T39QYF_20250321T105859",
+  "ndvi_veg": 0.313,
+  "ndmi_veg": 0.016,
+  "veg_ha": 1804.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-03-26",
+  "id": "S2C_MSIL2A_20250326T065641_R063_T39QYF_20250326T123329",
+  "ndvi_veg": 0.328,
+  "ndmi_veg": 0.017,
+  "veg_ha": 2037.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-03-31",
+  "id": "S2B_MSIL2A_20250331T065619_R063_T39QYF_20250331T105206",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": 0.007,
+  "veg_ha": 1707.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-04-05",
+  "id": "S2C_MSIL2A_20250405T065641_R063_T39QYF_20250405T125710",
+  "ndvi_veg": 0.305,
+  "ndmi_veg": 0.016,
+  "veg_ha": 1871.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-04-07",
+  "id": "S2A_MSIL2A_20250407T070321_R063_T39QYF_20250407T121015",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.007,
+  "veg_ha": 1771.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-04-10",
+  "id": "S2B_MSIL2A_20250410T065619_R063_T39QYF_20250410T093744",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": 0.015,
+  "veg_ha": 1736.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-04-20",
+  "id": "S2B_MSIL2A_20250420T065619_R063_T39QYF_20250420T091416",
+  "ndvi_veg": 0.328,
+  "ndmi_veg": -0.001,
+  "veg_ha": 1253.0,
+  "water_pct": 0.0,
+  "usable_pct": 74.7
+ },
+ {
+  "date": "2025-04-30",
+  "id": "S2B_MSIL2A_20250430T065619_R063_T39QYF_20250430T091556",
+  "ndvi_veg": 0.312,
+  "ndmi_veg": 0.002,
+  "veg_ha": 1685.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-05",
+  "id": "S2C_MSIL2A_20250505T065641_R063_T39QYF_20250505T111414",
+  "ndvi_veg": 0.303,
+  "ndmi_veg": -0.004,
+  "veg_ha": 1593.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-10",
+  "id": "S2B_MSIL2A_20250510T065619_R063_T39QYF_20250510T092204",
+  "ndvi_veg": 0.304,
+  "ndmi_veg": 0.018,
+  "veg_ha": 1790.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-15",
+  "id": "S2C_MSIL2A_20250515T065641_R063_T39QYF_20250515T105417",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.007,
+  "veg_ha": 1793.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-17",
+  "id": "S2A_MSIL2A_20250517T070321_R063_T39QYF_20250517T101216",
+  "ndvi_veg": 0.284,
+  "ndmi_veg": 0.003,
+  "veg_ha": 1425.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-20",
+  "id": "S2B_MSIL2A_20250520T065619_R063_T39QYF_20250520T093936",
+  "ndvi_veg": 0.286,
+  "ndmi_veg": -0.012,
+  "veg_ha": 1429.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-25",
+  "id": "S2C_MSIL2A_20250525T065641_R063_T39QYF_20250525T104813",
+  "ndvi_veg": 0.293,
+  "ndmi_veg": -0.005,
+  "veg_ha": 1616.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-05-30",
+  "id": "S2B_MSIL2A_20250530T065619_R063_T39QYF_20250530T093409",
+  "ndvi_veg": 0.299,
+  "ndmi_veg": 0.001,
+  "veg_ha": 1631.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-06-04",
+  "id": "S2C_MSIL2A_20250604T065641_R063_T39QYF_20250604T124713",
+  "ndvi_veg": 0.286,
+  "ndmi_veg": -0.002,
+  "veg_ha": 1520.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-06-06",
+  "id": "S2A_MSIL2A_20250606T070321_R063_T39QYF_20250606T101213",
+  "ndvi_veg": 0.338,
+  "ndmi_veg": -0.007,
+  "veg_ha": 1939.4,
+  "water_pct": 0.0,
+  "usable_pct": 99.7
+ },
+ {
+  "date": "2025-06-09",
+  "id": "S2B_MSIL2A_20250609T065619_R063_T39QYF_20250609T091518",
+  "ndvi_veg": 0.294,
+  "ndmi_veg": 0.008,
+  "veg_ha": 1528.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-06-14",
+  "id": "S2C_MSIL2A_20250614T065641_R063_T39QYF_20250614T104417",
+  "ndvi_veg": 0.31,
+  "ndmi_veg": -0.008,
+  "veg_ha": 1728.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-07-14",
+  "id": "S2C_MSIL2A_20250714T065641_R063_T39QYF_20250714T122814",
+  "ndvi_veg": 0.321,
+  "ndmi_veg": -0.027,
+  "veg_ha": 1660.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-07-16",
+  "id": "S2A_MSIL2A_20250716T070321_R063_T39QYF_20250716T095717",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": -0.028,
+  "veg_ha": 1621.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-07-19",
+  "id": "S2B_MSIL2A_20250719T065629_R063_T39QYF_20250719T094248",
+  "ndvi_veg": 0.282,
+  "ndmi_veg": -0.014,
+  "veg_ha": 1224.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-08-03",
+  "id": "S2C_MSIL2A_20250803T065641_R063_T39QYF_20250803T123104",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": -0.027,
+  "veg_ha": 1505.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-08-05",
+  "id": "S2A_MSIL2A_20250805T070321_R063_T39QYF_20250805T095358",
+  "ndvi_veg": 0.303,
+  "ndmi_veg": -0.026,
+  "veg_ha": 1295.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-08-08",
+  "id": "S2B_MSIL2A_20250808T065619_R063_T39QYF_20250808T091722",
+  "ndvi_veg": 0.322,
+  "ndmi_veg": -0.025,
+  "veg_ha": 1517.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2025-08-13",
+  "id": "S2C_MSIL2A_20250813T065641_R063_T39QYF_20250813T123818",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": -0.018,
+  "veg_ha": 1549.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-08-28",
+  "id": "S2B_MSIL2A_20250828T065619_R063_T39QYF_20250828T091523",
+  "ndvi_veg": 0.324,
+  "ndmi_veg": -0.025,
+  "veg_ha": 1652.1,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2025-09-02",
+  "id": "S2C_MSIL2A_20250902T065641_R063_T39QYF_20250902T120117",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.014,
+  "veg_ha": 1738.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-09-07",
+  "id": "S2B_MSIL2A_20250907T065619_R063_T39QYF_20250907T092135",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": -0.013,
+  "veg_ha": 1530.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-09-12",
+  "id": "S2C_MSIL2A_20250912T065631_R063_T39QYF_20250912T123217",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.018,
+  "veg_ha": 1611.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.7
+ },
+ {
+  "date": "2025-09-14",
+  "id": "S2A_MSIL2A_20250914T070321_R063_T39QYF_20250914T095614",
+  "ndvi_veg": 0.32,
+  "ndmi_veg": -0.031,
+  "veg_ha": 1395.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-09-17",
+  "id": "S2B_MSIL2A_20250917T065619_R063_T39QYF_20250917T110304",
+  "ndvi_veg": 0.32,
+  "ndmi_veg": -0.018,
+  "veg_ha": 1516.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-09-22",
+  "id": "S2C_MSIL2A_20250922T065631_R063_T39QYF_20250922T123214",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.016,
+  "veg_ha": 1597.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-09-27",
+  "id": "S2B_MSIL2A_20250927T065619_R063_T39QYF_20250927T105714",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.002,
+  "veg_ha": 1644.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-02",
+  "id": "S2C_MSIL2A_20251002T065731_R063_T39QYF_20251002T123514",
+  "ndvi_veg": 0.326,
+  "ndmi_veg": -0.011,
+  "veg_ha": 1813.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-04",
+  "id": "S2A_MSIL2A_20251004T070321_R063_T39QYF_20251004T100219",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.011,
+  "veg_ha": 1661.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-07",
+  "id": "S2B_MSIL2A_20251007T065659_R063_T39QYF_20251007T093140",
+  "ndvi_veg": 0.327,
+  "ndmi_veg": -0.001,
+  "veg_ha": 1846.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-12",
+  "id": "S2C_MSIL2A_20251012T065841_R063_T39QYF_20251012T122818",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.015,
+  "veg_ha": 1695.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-17",
+  "id": "S2B_MSIL2A_20251017T065809_R063_T39QYF_20251017T093000",
+  "ndvi_veg": 0.318,
+  "ndmi_veg": -0.006,
+  "veg_ha": 1765.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-22",
+  "id": "S2C_MSIL2A_20251022T065941_R063_T39QYF_20251022T121815",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": -0.009,
+  "veg_ha": 1727.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-24",
+  "id": "S2A_MSIL2A_20251024T070321_R063_T39QYF_20251024T101117",
+  "ndvi_veg": 0.318,
+  "ndmi_veg": -0.005,
+  "veg_ha": 1641.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-10-27",
+  "id": "S2B_MSIL2A_20251027T065909_R063_T39QYF_20251027T094229",
+  "ndvi_veg": 0.314,
+  "ndmi_veg": 0.008,
+  "veg_ha": 1807.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-11-01",
+  "id": "S2C_MSIL2A_20251101T070041_R063_T39QYF_20251101T100517",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": -0.002,
+  "veg_ha": 1861.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-11-06",
+  "id": "S2B_MSIL2A_20251106T065959_R063_T39QYF_20251106T091718",
+  "ndvi_veg": 0.286,
+  "ndmi_veg": 0.004,
+  "veg_ha": 1599.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-11-11",
+  "id": "S2C_MSIL2A_20251111T070131_R063_T39QYF_20251111T095810",
+  "ndvi_veg": 0.354,
+  "ndmi_veg": 0.012,
+  "veg_ha": 2291.5,
+  "water_pct": 0.0,
+  "usable_pct": 99.4
+ },
+ {
+  "date": "2025-11-13",
+  "id": "S2A_MSIL2A_20251113T070321_R063_T39QYF_20251113T102115",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": 0.008,
+  "veg_ha": 1828.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-11-21",
+  "id": "S2C_MSIL2A_20251121T070221_R063_T39QYF_20251121T095012",
+  "ndvi_veg": 0.34,
+  "ndmi_veg": 0.006,
+  "veg_ha": 2108.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-11-26",
+  "id": "S2B_MSIL2A_20251126T070129_R063_T39QYF_20251126T091205",
+  "ndvi_veg": 0.347,
+  "ndmi_veg": 0.018,
+  "veg_ha": 2104.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-12-01",
+  "id": "S2C_MSIL2A_20251201T070251_R063_T39QYF_20251201T102116",
+  "ndvi_veg": 0.342,
+  "ndmi_veg": 0.012,
+  "veg_ha": 2097.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-12-03",
+  "id": "S2A_MSIL2A_20251203T070321_R063_T39QYF_20251203T095812",
+  "ndvi_veg": 0.346,
+  "ndmi_veg": 0.012,
+  "veg_ha": 2110.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-12-06",
+  "id": "S2B_MSIL2A_20251206T070159_R063_T39QYF_20251206T090532",
+  "ndvi_veg": 0.368,
+  "ndmi_veg": 0.015,
+  "veg_ha": 2205.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-12-21",
+  "id": "S2C_MSIL2A_20251221T070321_R063_T39QYF_20251221T103608",
+  "ndvi_veg": 0.389,
+  "ndmi_veg": 0.036,
+  "veg_ha": 2660.9,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2025-12-23",
+  "id": "S2A_MSIL2A_20251223T070331_R063_T39QYF_20251223T101914",
+  "ndvi_veg": 0.371,
+  "ndmi_veg": 0.042,
+  "veg_ha": 2460.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2025-12-31",
+  "id": "S2C_MSIL2A_20251231T070311_R063_T39QYF_20251231T102424",
+  "ndvi_veg": 0.345,
+  "ndmi_veg": 0.029,
+  "veg_ha": 2126.1,
+  "water_pct": 0.0,
+  "usable_pct": 94.9
+ },
+ {
+  "date": "2026-01-05",
+  "id": "S2B_MSIL2A_20260105T070159_R063_T39QYF_20260105T092001",
+  "ndvi_veg": 0.344,
+  "ndmi_veg": 0.048,
+  "veg_ha": 2165.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-01-10",
+  "id": "S2C_MSIL2A_20260110T070251_R063_T39QYF_20260110T102009",
+  "ndvi_veg": 0.367,
+  "ndmi_veg": 0.03,
+  "veg_ha": 2355.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-01-12",
+  "id": "S2A_MSIL2A_20260112T070331_R063_T39QYF_20260112T101110",
+  "ndvi_veg": 0.382,
+  "ndmi_veg": 0.023,
+  "veg_ha": 2374.7,
+  "water_pct": 0.0,
+  "usable_pct": 99.8
+ },
+ {
+  "date": "2026-01-20",
+  "id": "S2C_MSIL2A_20260120T070211_R063_T39QYF_20260120T104009",
+  "ndvi_veg": 0.361,
+  "ndmi_veg": 0.014,
+  "veg_ha": 2219.8,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-01-30",
+  "id": "S2C_MSIL2A_20260130T070131_R063_T39QYF_20260130T103808",
+  "ndvi_veg": 0.351,
+  "ndmi_veg": 0.017,
+  "veg_ha": 2169.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-02-04",
+  "id": "S2B_MSIL2A_20260204T065959_R063_T39QYF_20260204T110543",
+  "ndvi_veg": 0.34,
+  "ndmi_veg": 0.02,
+  "veg_ha": 2041.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-02-14",
+  "id": "S2B_MSIL2A_20260214T065859_R063_T39QYF_20260214T110746",
+  "ndvi_veg": 0.345,
+  "ndmi_veg": 0.039,
+  "veg_ha": 2128.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-02-19",
+  "id": "S2C_MSIL2A_20260219T065931_R063_T39QYF_20260219T115911",
+  "ndvi_veg": 0.343,
+  "ndmi_veg": 0.018,
+  "veg_ha": 2144.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-02-24",
+  "id": "S2B_MSIL2A_20260224T065759_R063_T39QYF_20260224T110618",
+  "ndvi_veg": 0.343,
+  "ndmi_veg": 0.033,
+  "veg_ha": 2092.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-03-01",
+  "id": "S2C_MSIL2A_20260301T065821_R063_T39QYF_20260301T124412",
+  "ndvi_veg": 0.342,
+  "ndmi_veg": 0.002,
+  "veg_ha": 2019.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-03-16",
+  "id": "S2B_MSIL2A_20260316T065619_R063_T39QYF_20260316T110550",
+  "ndvi_veg": 0.364,
+  "ndmi_veg": 0.001,
+  "veg_ha": 2075.5,
+  "water_pct": 0.0,
+  "usable_pct": 99.8
+ },
+ {
+  "date": "2026-04-05",
+  "id": "S2B_MSIL2A_20260405T065619_R063_T39QYF_20260405T110531",
+  "ndvi_veg": 0.358,
+  "ndmi_veg": -0.026,
+  "veg_ha": 1902.5,
+  "water_pct": 0.0,
+  "usable_pct": 99.5
+ },
+ {
+  "date": "2026-04-20",
+  "id": "S2C_MSIL2A_20260420T065731_R063_T39QYF_20260420T121019",
+  "ndvi_veg": 0.347,
+  "ndmi_veg": -0.03,
+  "veg_ha": 1990.4,
+  "water_pct": 0.0,
+  "usable_pct": 99.5
+ },
+ {
+  "date": "2026-04-30",
+  "id": "S2C_MSIL2A_20260430T065731_R063_T39QYF_20260430T121716",
+  "ndvi_veg": 0.331,
+  "ndmi_veg": -0.009,
+  "veg_ha": 1811.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-05-02",
+  "id": "S2A_MSIL2A_20260502T070321_R063_T39QYF_20260502T121609",
+  "ndvi_veg": 0.326,
+  "ndmi_veg": -0.008,
+  "veg_ha": 1777.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-05-05",
+  "id": "S2B_MSIL2A_20260505T065619_R063_T39QYF_20260505T105644",
+  "ndvi_veg": 0.313,
+  "ndmi_veg": 0.017,
+  "veg_ha": 1871.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-05-15",
+  "id": "S2B_MSIL2A_20260515T065619_R063_T39QYF_20260515T105247",
+  "ndvi_veg": 0.331,
+  "ndmi_veg": 0.003,
+  "veg_ha": 2008.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-05-20",
+  "id": "S2C_MSIL2A_20260520T065621_R063_T39QYF_20260520T121216",
+  "ndvi_veg": 0.29,
+  "ndmi_veg": -0.006,
+  "veg_ha": 1615.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-05-22",
+  "id": "S2A_MSIL2A_20260522T070321_R063_T39QYF_20260522T120411",
+  "ndvi_veg": 0.29,
+  "ndmi_veg": -0.003,
+  "veg_ha": 1618.5,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-05-25",
+  "id": "S2B_MSIL2A_20260525T065619_R063_T39QYF_20260525T105324",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": 0.021,
+  "veg_ha": 1909.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-09",
+  "id": "S2C_MSIL2A_20260609T065621_R063_T39QYF_20260609T145128",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": 0.013,
+  "veg_ha": 1758.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-11",
+  "id": "S2A_MSIL2A_20260611T070321_R063_T39QYF_20260611T120211",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.004,
+  "veg_ha": 1647.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-14",
+  "id": "S2B_MSIL2A_20260614T065619_R063_T39QYF_20260614T105546",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": 0.022,
+  "veg_ha": 1902.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-19",
+  "id": "S2C_MSIL2A_20260619T065621_R063_T39QYF_20260619T121510",
+  "ndvi_veg": 0.304,
+  "ndmi_veg": -0.002,
+  "veg_ha": 1715.8,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-24",
+  "id": "S2B_MSIL2A_20260624T065619_R063_T39QYF_20260624T105220",
+  "ndvi_veg": 0.302,
+  "ndmi_veg": 0.004,
+  "veg_ha": 1549.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-06-29",
+  "id": "S2C_MSIL2A_20260629T065621_R063_T39QYF_20260629T120609",
+  "ndvi_veg": 0.314,
+  "ndmi_veg": -0.017,
+  "veg_ha": 1668.4,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-07-01",
+  "id": "S2A_MSIL2A_20260701T070321_R063_T39QYF_20260701T120025",
+  "ndvi_veg": 0.331,
+  "ndmi_veg": -0.038,
+  "veg_ha": 1742.2,
+  "water_pct": 0.0,
+  "usable_pct": 97.5
+ },
+ {
+  "date": "2026-07-04",
+  "id": "S2B_MSIL2A_20260704T065619_R063_T39QYF_20260704T105318",
+  "ndvi_veg": 0.343,
+  "ndmi_veg": -0.015,
+  "veg_ha": 1964.0,
+  "water_pct": 0.0,
+  "usable_pct": 99.7
+ },
+ {
+  "date": "2026-07-19",
+  "id": "S2C_MSIL2A_20260719T065621_R063_T39QYF_20260719T121212",
+  "ndvi_veg": 0.331,
+  "ndmi_veg": -0.028,
+  "veg_ha": 1696.3,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-07-29",
+  "id": "S2C_MSIL2A_20260729T065621_R063_T39QYF_20260729T123254",
+  "ndvi_veg": 0.342,
+  "ndmi_veg": -0.032,
+  "veg_ha": 1831.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-07-31",
+  "id": "S2A_MSIL2A_20260731T070321_R063_T39QYF_20260731T121810",
+  "ndvi_veg": 0.327,
+  "ndmi_veg": -0.025,
+  "veg_ha": 1758.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-08-13",
+  "id": "S2B_MSIL2A_20260813T065619_R063_T39QYF_20260813T105532",
+  "ndvi_veg": 0.31,
+  "ndmi_veg": -0.019,
+  "veg_ha": 1663.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-08-20",
+  "id": "S2A_MSIL2A_20260820T070321_R063_T39QYF_20260820T122211",
+  "ndvi_veg": 0.329,
+  "ndmi_veg": -0.007,
+  "veg_ha": 1759.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-08-23",
+  "id": "S2B_MSIL2A_20260823T065619_R063_T39QYF_20260823T105748",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": -0.02,
+  "veg_ha": 1616.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-08-28",
+  "id": "S2C_MSIL2A_20260828T065621_R063_T39QYF_20260828T121314",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": -0.004,
+  "veg_ha": 1760.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-02",
+  "id": "S2B_MSIL2A_20260902T065619_R063_T39QYF_20260902T110715",
+  "ndvi_veg": 0.298,
+  "ndmi_veg": 0.005,
+  "veg_ha": 1449.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-07",
+  "id": "S2C_MSIL2A_20260907T065621_R063_T39QYF_20260907T121721",
+  "ndvi_veg": 0.33,
+  "ndmi_veg": -0.023,
+  "veg_ha": 1642.0,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-09-09",
+  "id": "S2A_MSIL2A_20260909T070321_R063_T39QYF_20260909T115811",
+  "ndvi_veg": 0.333,
+  "ndmi_veg": -0.017,
+  "veg_ha": 1671.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-12",
+  "id": "S2B_MSIL2A_20260912T065619_R063_T39QYF_20260912T110419",
+  "ndvi_veg": 0.316,
+  "ndmi_veg": 0.006,
+  "veg_ha": 1694.1,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-17",
+  "id": "S2C_MSIL2A_20260917T065621_R063_T39QYF_20260917T121802",
+  "ndvi_veg": 0.319,
+  "ndmi_veg": -0.007,
+  "veg_ha": 1788.2,
+  "water_pct": 0.0,
+  "usable_pct": 99.9
+ },
+ {
+  "date": "2026-09-22",
+  "id": "S2B_MSIL2A_20260922T065619_R063_T39QYF_20260922T110701",
+  "ndvi_veg": 0.315,
+  "ndmi_veg": 0.007,
+  "veg_ha": 1642.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-27",
+  "id": "S2C_MSIL2A_20260927T065641_R063_T39QYF_20260927T121710",
+  "ndvi_veg": 0.323,
+  "ndmi_veg": 0.004,
+  "veg_ha": 1900.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-09-29",
+  "id": "S2A_MSIL2A_20260929T070321_R063_T39QYF_20260929T103026",
+  "ndvi_veg": 0.322,
+  "ndmi_veg": 0.001,
+  "veg_ha": 1814.9,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-02",
+  "id": "S2B_MSIL2A_20261002T065719_R063_T39QYF_20261002T111547",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.001,
+  "veg_ha": 1586.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-07",
+  "id": "S2C_MSIL2A_20261007T065751_R063_T39QYF_20261007T120009",
+  "ndvi_veg": 0.327,
+  "ndmi_veg": -0.029,
+  "veg_ha": 1688.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-12",
+  "id": "S2B_MSIL2A_20261012T065819_R063_T39QYF_20261012T110756",
+  "ndvi_veg": 0.328,
+  "ndmi_veg": -0.008,
+  "veg_ha": 1499.4,
+  "water_pct": 0.0,
+  "usable_pct": 90.1
+ },
+ {
+  "date": "2026-10-17",
+  "id": "S2C_MSIL2A_20261017T065901_R063_T39QYF_20261017T115002",
+  "ndvi_veg": 0.345,
+  "ndmi_veg": -0.011,
+  "veg_ha": 1917.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-19",
+  "id": "S2A_MSIL2A_20261019T070311_R063_T39QYF_20261019T103003",
+  "ndvi_veg": 0.34,
+  "ndmi_veg": -0.003,
+  "veg_ha": 1877.2,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-22",
+  "id": "S2B_MSIL2A_20261022T065929_R063_T39QYF_20261022T110608",
+  "ndvi_veg": 0.327,
+  "ndmi_veg": -0.001,
+  "veg_ha": 1701.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-10-27",
+  "id": "S2C_MSIL2A_20261027T070001_R063_T39QYF_20261027T121510",
+  "ndvi_veg": 0.344,
+  "ndmi_veg": -0.015,
+  "veg_ha": 1896.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-11-01",
+  "id": "S2B_MSIL2A_20261101T070029_R063_T39QYF_20261101T235140",
+  "ndvi_veg": 0.293,
+  "ndmi_veg": 0.006,
+  "veg_ha": 1573.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-11-06",
+  "id": "S2C_MSIL2A_20261106T070051_R063_T39QYF_20261106T114952",
+  "ndvi_veg": 0.309,
+  "ndmi_veg": -0.011,
+  "veg_ha": 1865.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-11-08",
+  "id": "S2A_MSIL2A_20261108T070311_R063_T39QYF_20261108T104208",
+  "ndvi_veg": 0.311,
+  "ndmi_veg": 0.001,
+  "veg_ha": 1814.6,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-11-16",
+  "id": "S2C_MSIL2A_20261116T070141_R063_T39QYF_20261116T102454",
+  "ndvi_veg": 0.29,
+  "ndmi_veg": 0.009,
+  "veg_ha": 1069.2,
+  "water_pct": 0.0,
+  "usable_pct": 74.4
+ },
+ {
+  "date": "2026-11-21",
+  "id": "S2B_MSIL2A_20261121T070209_R063_T39QYF_20261121T105333",
+  "ndvi_veg": 0.305,
+  "ndmi_veg": 0.021,
+  "veg_ha": 1887.3,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-11-26",
+  "id": "S2C_MSIL2A_20261126T070221_R063_T39QYF_20261126T102502",
+  "ndvi_veg": 0.292,
+  "ndmi_veg": 0.016,
+  "veg_ha": 1698.1,
+  "water_pct": 0.0,
+  "usable_pct": 99.8
+ },
+ {
+  "date": "2026-11-28",
+  "id": "S2A_MSIL2A_20261128T070311_R063_T39QYF_20261128T102748",
+  "ndvi_veg": 0.299,
+  "ndmi_veg": 0.023,
+  "veg_ha": 1822.5,
+  "water_pct": 0.0,
+  "usable_pct": 98.2
+ },
+ {
+  "date": "2026-12-06",
+  "id": "S2C_MSIL2A_20261206T070251_R063_T39QYF_20261206T102401",
+  "ndvi_veg": 0.314,
+  "ndmi_veg": 0.009,
+  "veg_ha": 1951.7,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-12-16",
+  "id": "S2C_MSIL2A_20261216T070311_R063_T39QYF_20261216T102340",
+  "ndvi_veg": 0.332,
+  "ndmi_veg": 0.001,
+  "veg_ha": 2180.0,
+  "water_pct": 0.0,
+  "usable_pct": 100.0
+ },
+ {
+  "date": "2026-12-18",
+  "id": "S2A_MSIL2A_20261218T070301_R063_T39QYF_20261218T103137",
+  "ndvi_veg": 0.317,
+  "ndmi_veg": -0.061,
+  "veg_ha": 1340.6,
+  "water_pct": 0.0,
+  "usable_pct": 72.9
+ }
+]

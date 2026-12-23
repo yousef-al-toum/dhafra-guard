@@ -1,0 +1,61 @@
+{
+ "regions": {
+  "mirfa_coast": {
+   "name": "Al Mirfa coast",
+   "kind": "coast",
+   "bbox": [
+    53.395,
+    24.055,
+    53.505,
+    24.135
+   ],
+   "latest_acquisition": "2026-12-16",
+   "generated_utc": "2026-12-23T10:43:45+00:00",
+   "counts": {
+    "vegetation_loss": 2,
+    "moisture_stress": 0,
+    "water_change": 52,
+    "surface_disturbance": 125,
+    "vegetation_gain": 0
+   }
+  },
+  "north_tidal_flats": {
+   "name": "Tidal flats between Marawah and Al Mirfa",
+   "kind": "mangrove",
+   "bbox": [
+    53.29,
+    24.21,
+    53.45,
+    24.33
+   ],
+   "latest_acquisition": "2026-12-16",
+   "generated_utc": "2026-12-23T10:44:20+00:00",
+   "counts": {
+    "vegetation_loss": 0,
+    "moisture_stress": 0,
+    "water_change": 5,
+    "surface_disturbance": 16,
+    "vegetation_gain": 0
+   }
+  },
+  "mezairaa_farms": {
+   "name": "Mezaira'a farms, Liwa",
+   "kind": "farms",
+   "bbox": [
+    53.7,
+    23.1,
+    53.82,
+    23.2
+   ],
+   "latest_acquisition": "2026-12-21",
+   "generated_utc": "2026-12-23T11:03:39+00:00",
+   "counts": {
+    "vegetation_loss": 17,
+    "moisture_stress": 1,
+    "water_change": 0,
+    "surface_disturbance": 16,
+    "vegetation_gain": 16
+   }
+  }
+ }
+}
