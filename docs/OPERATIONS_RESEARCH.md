@@ -153,6 +153,6 @@ On the Al Mirfa fixture (`createInitialState`, 23 Dec 10:00 UTC), the comparison
 | This plan | 1 | 1 | 7.1 | 1,207 |
 | A drone and a crew to every observation | 5 | 5 | 21.3 | 5,947 |
 
-10 observations became 7 incidents (2 merged), 4 of which needed a decision. The one flight is for the unconfirmed oil sheen; confirmed litter goes to a crew or waits for the next free crew. Same assumptions on both rows; simulated, planning costs, not field results. The search is exact (61 nodes here); it stays fast for tens of incidents. For a region with hundreds a day, the same model moves to a solver such as OR-Tools CP-SAT.
+9 live observations (the fixture's tenth is rejected and left out) became 7 incidents (2 merged), 4 of which needed a decision. The one flight is for the unconfirmed oil sheen; confirmed litter goes to a crew or waits for the next free crew. Same assumptions on both rows; simulated, planning costs, not field results. The search is exact (61 nodes here); it stays fast for tens of incidents. For a region with hundreds a day, the same model moves to a solver such as OR-Tools CP-SAT.
 
 Limits: the scores and the value weights are design choices, not fitted. Pilots are counted, not scheduled. Travel is straight line x 1.4. Inspectors, volunteers and vehicles are not yet separate resource types.
