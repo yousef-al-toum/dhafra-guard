@@ -166,8 +166,7 @@ function renderShell(s) {
   const newSightings = (s.sightings ?? []).filter((x) => x.status === 'NEW').length;
   const SECTIONS = [
     { view: 'overview', label: 'Overview', ic: 'overview', count: agentAsks(s), attn: agentAsks(s) > 0, subs: [['agent', 'Operations agent', 'agent', agentAsks(s)]] },
-    { view: 'satellite', label: 'Satellite', ic: 'satellite', subs: [['satellite', 'Satellite intelligence', 'satellite']] },
-    { view: 'map', label: 'Map', ic: 'map', subs: [['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
+    { view: 'map', label: 'Map', ic: 'map', subs: [['satellite', 'Satellite', 'satellite'], ['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
     { view: 'observations', label: 'Detections', ic: 'observations', count: c.review, attn: c.review > 0, subs: [['observations', 'Review queue', 'observations', c.review], ['vision', 'Smart Vision lab', 'vision'], ['wildlife', 'Wildlife', 'wildlife', newSightings]] },
     { view: 'cases', label: 'Cases and crews', ic: 'cases', count: c.open, subs: [['cases', 'Cases', 'cases', c.open], ['crews', 'Crews', 'crews']] },
     { view: 'fleet', label: 'Drone fleet', ic: 'fleet', count: planIssues + grounded, attn: planIssues + grounded > 0, subs: [['fleet', 'Aircraft', 'fleet', grounded], ['plan', 'Mission planning', 'plan', planIssues], [`fleet/${flyId}/control`, 'Flight console', 'aerial'], ['aerial', 'Aerial operations', 'aerial']] },
