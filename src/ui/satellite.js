@@ -100,7 +100,7 @@ function paint() {
 
   const regionTabs = Object.entries(cache.index.regions).map(([k, r]) => html`<button type="button" class="seg-b" data-sat-region="${k}" aria-pressed="${k === ui.region}">${r.name}</button>`);
   const layerTabs = LAYERS.map(([k, l]) => html`<button type="button" class="seg-b" data-sat-layer="${k}" aria-pressed="${k === ui.layer}">${l}</button>`);
-  const conf = (p) => html`<span class="chip tone-${p.confidence_band === 'high' ? 'ok' : p.confidence_band === 'medium' ? 'warn' : 'muted'}">${Math.round(p.confidence * 100)}% ${p.confidence_band}</span>`;
+  const conf = (p) => html`<span class="chip tone-${p.confidence_band === 'high' ? 'ok' : p.confidence_band === 'medium' ? 'warn' : 'muted'}" title="Rule-based score from persistence, size and data quality. Not a probability.">${p.confidence_band} · score ${Number(p.confidence).toFixed(2)}</span>`;
 
   const list = listed.length ? listed.map((f) => {
     const p = f.properties;

@@ -143,6 +143,7 @@ function toggleNav() {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-nav-toggle]')) toggleNav();
+  if (e.target.closest('[data-start-tour]')) window.dispatchEvent(new CustomEvent('dg:tour', { detail: { open: true, journey: 'satellite' } }));
   // "About this page" closes when you click anywhere else.
   for (const d of document.querySelectorAll('details.about[open]')) if (!d.contains(e.target)) d.open = false;
 });
@@ -314,13 +315,13 @@ function viewOverview(s) {
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
       <div class="hero-in">
         <h1>Al Mirfa coast today</h1>
-        <div class="btn-row"><a class="btn accent" href="#/satellite">Satellite intelligence</a>${usesAircraft(s) ? html`<a class="btn" href="#/aerial">Aerial operations</a>` : ''}<a class="btn" href="#/observations">Check unsure detections</a></div>
+        <div class="btn-row"><button type="button" class="btn accent" data-start-tour>Start the guided demo</button><a class="btn" href="#/satellite">Satellite intelligence</a>${usesAircraft(s) ? html`<a class="btn" href="#/aerial">Aerial operations</a>` : ''}<a class="btn" href="#/observations">Review queue</a></div>
       </div>
     </section>
     <section class="flow card" aria-label="From sighting to closed">
       <div class="card-h"><h2>From detection to a clean coast</h2><span class="meta">${open.length} open case${open.length === 1 ? '' : 's'}, ${high} high priority · ${crewsFree} of ${cleanCrews.length} clean-up crews free</span></div>
       <ol class="flow-row">${[
-        ['To check', c.review, 'AI below 0.8 confidence or a public report, so a person looks', '#/observations', c.review ? 'attn' : ''],
+        ['To check', c.review, 'Satellite candidates, model finds and public reports for a person to check', '#/observations', c.review ? 'attn' : ''],
         ['Confirmed', s.cases.filter((k) => ['CONFIRMED', 'PRIORITISED'].includes(k.status)).length, 'Cases waiting for a crew', '#/cases', ''],
         ['In the field', s.cases.filter((k) => ['ASSIGNED', 'IN_PROGRESS'].includes(k.status)).length, 'Crew assigned or working', '#/crews', ''],
         ['To verify', c.verify, 'Field work done, not yet checked', '#/cases', c.verify ? 'attn' : ''],

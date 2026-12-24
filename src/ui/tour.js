@@ -135,9 +135,12 @@ const SAT_STEPS = [
       const s = getState(); const k = satCase(s, t); const a = satAsset(s, t);
       go(`#/cases/${k.id}`); await wait(500);
       const rec = a?.satellite?.props ? recommendResponse(s, a.satellite.props, { regionKind: a.satellite.regionKind }) : null;
-      t.recSeen = true; t.recAction = rec?.action ?? 'ground'; save(t);
+      t.recSeen = true; t.recAction = rec?.action ?? 'ground';
+      // Follow the recommendation: no drone look when the lowest-cost response is a ground team.
+      if (t.recAction !== 'drone') t.skipDrone = true;
+      save(t);
       document.querySelector('.sat-rec')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (rec) toast(`Recommended: ${rec.label} (${rec.cost}).`, { ms: 6000 });
+      if (rec) toast(`Recommended: ${rec.label} (${rec.cost}).${t.skipDrone ? ' No drone needed: the crew goes directly.' : ''}`, { ms: 6000 });
     } },
   { title: 'Authorise a drone look before people go', say: 'A survey over the flagged area is screened against the scenario rules and approved by the simulated authority, ready to fly from the flight console. Real flights need a real permission.',
     done: (s, t) => t.skipDrone === true || rec(s, t)?.decision?.outcome === 'APPROVED',
@@ -168,7 +171,11 @@ const SAT_STEPS = [
     } },
   { title: 'The crew acts on site, on the phone', say: 'Open the field app as the crew lead: start the task, check the area, add an after photo. It syncs back here.',
     done: (s, t) => ['AWAITING_VERIFICATION', 'CLOSED'].includes(satCase(s, t)?.status),
-    run: async (t) => { window.open('field.html?as=crew', '_blank', 'noopener'); toast('The field app opened in a new tab. Finish the task there; this step ticks itself when the photo arrives.', { ms: 9000 }); } },
+    run: async (t) => {
+      const k = satCase(getState(), t);
+      const task = k ? [...getState().tasks].reverse().find((x) => x.caseId === k.id) : null;
+      const crew = task ? byId(getState().crews, task.crewId) : null;
+      window.open(`field.html?as=${encodeURIComponent(crew?.leadUserId ?? 'crew')}`, '_blank', 'noopener'); toast('The field app opened in a new tab. Finish the task there; this step ticks itself when the photo arrives.', { ms: 9000 }); } },
   { title: 'Verify the result and close the case', say: 'A reviewer compares the satellite crops with the crew photo and closes it. The audit log keeps every step.',
     done: (s, t) => satCase(s, t)?.status === 'CLOSED',
     run: async (t) => {
@@ -180,7 +187,7 @@ const SAT_STEPS = [
 ];
 const stepsOf = (t) => (t.journey === 'drone' ? STEPS : SAT_STEPS);
 
-let el = null, busy = false;
+let el = null, busy = false, deepLinked = false;
 
 function view() {
   const t = load();
@@ -231,6 +238,12 @@ export function mountTour() {
       paint();
       if (t.wantReport && e.detail?.authId === t.authId) { t.wantReport = false; save(t); const r = rec(getState(), t); if (r) setTimeout(() => openFlightReport(getState(), r), 600); }
     });
+  }
+  const want = deepLinked ? null : new URLSearchParams(location.search).get('tour');
+  deepLinked = true;
+  if (want === 'satellite' || want === 'drone') {
+    const t = load();
+    if (!t.open || (t.journey ?? 'satellite') !== want) save({ ...(t.journey === want ? t : {}), open: true, journey: want });
   }
   paint();
 }

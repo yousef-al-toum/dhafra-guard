@@ -79,7 +79,10 @@ export async function startAuth(app) {
     return done();
   }
   // Judge links (?as=controller) pick a demo role in one click. Demo modes only: secure mode returned above.
-  const as = { controller: 'usr_controller', reviewer: 'usr_reviewer', crew: 'usr_lead_a', public: 'usr_public' }[new URLSearchParams(location.search).get('as')];
+  const asParam = new URLSearchParams(location.search).get('as');
+  // ?as=crew opens crew A's lead; ?as=usr_lead_b and similar open a specific crew lead (the guided demo uses this).
+  const as = { controller: 'usr_controller', reviewer: 'usr_reviewer', crew: 'usr_lead_a', public: 'usr_public' }[asParam]
+    ?? (fixture.users.some((u) => u.id === asParam && u.role === 'FIELD_CREW_LEAD') ? asParam : undefined);
   const asUser = as && fixture.users.find((u) => u.id === as);
   if (asUser && allowedOn(app, asUser.role)) {
     sessionStorage.setItem(ID_KEY, asUser.id);

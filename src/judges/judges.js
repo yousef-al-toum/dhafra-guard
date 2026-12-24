@@ -8,7 +8,8 @@ import { qrSvg } from '../ui/qr.js';
 import { fleetScenario, FLEETS, softwareFirst } from '../domain/pilotplan.js';
 
 const REPO = 'https://github.com/yousef-al-toum/dhafra-guard';
-const doc = (p) => `${REPO}/blob/main/${p}`;
+// Docs are served with the demo, so links show the current text.
+const doc = (p) => p;
 const pct = (v) => `${Math.round(v * 100)}%`;
 const getJson = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
@@ -59,7 +60,7 @@ function cards(model, bench, econ, exp) {
       link: doc('docs/MODEL_CARD.md'), cta: 'Model card' };
   }
   if (bench?.big) out.bench = { k: 'Decisions, benchmarked (simulated)', big: bench.big, unit: bench.unit, lines: bench.lines, link: doc('docs/OPERATIONS_RESEARCH.md'), cta: 'Method, results and where we lose' };
-  if (exp?.big) out.exp = { k: 'Staged field test (measured)', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/RESULTS.md'), cta: 'Protocol and results' };
+  if (exp?.big) out.exp = { k: 'Staged field test (measured)', big: exp.big, unit: exp.unit, lines: exp.lines, link: doc('docs/evidence/EXPERIMENT_PROTOCOL.md'), cta: 'Protocol and results' };
   const ref = fleetScenario(FLEETS.reference), sw = softwareFirst();
   const aed = (n) => `AED ${Math.round(n).toLocaleString('en-US')}`;
   out.econ = { k: 'Pilot cost (Rev 2)', big: aed(ref.envelope90), unit: `90-day pilot envelope: 1 Mavic 3E, 1 Mavic 3T, ${ref.minis} Mini 3`,
@@ -70,6 +71,8 @@ function cards(model, bench, econ, exp) {
 }
 
 const JOURNEY = [
+  ['Satellite', 'Pass-to-pass Sentinel-2 change flags places to look', 'index.html?as=controller#/satellite'],
+  ['Report', 'Anyone reports with a photo in three taps; nearby reports merge into one incident', 'field.html?as=public'],
   ['Prioritise', 'Zones not surveyed in time, or with open work, come first', 'index.html?as=controller#/agent'],
   ['Plan and check', 'A mission from one sentence, screened against 14 rules', 'index.html?as=controller#/plan'],
   ['Authorize', 'Prepare the application, submit it on UAE Drones by hand, record the reference', 'index.html?as=controller#/plan'],
@@ -79,7 +82,7 @@ const JOURNEY = [
   ['Assess and route', 'An explained priority, a due time and a proposed responsible authority', 'index.html?as=reviewer#/cases'],
   ['Dispatch', 'A crew by distance, load and shift', 'index.html?as=controller#/crews'],
   ['Respond', 'The crew works the task on a phone, and can escalate a problem', 'field.html?as=crew'],
-  ['Verify', 'An after photo and a drone re-check close the case, or send it back', 'index.html?as=reviewer#/cases'],
+  ['Verify', 'An after photo, plus a drone re-check where aircraft are used, closes the case or sends it back', 'index.html?as=reviewer#/cases'],
   ['Report', 'Time per step, repeat sites, closure reports, the audit log', 'index.html?as=controller#/analytics'],
 ];
 
@@ -100,16 +103,16 @@ async function render() {
       <div><span>Our answer</span><p>Satellite imagery, both thermal and visual, tells us where to look. Drones show what is actually happening, at higher resolution and live. AI classifies and prioritises the findings. Dhafra Guard coordinates the response and verifies that the environmental problem has been resolved.</p></div>
     </div>
     <div class="jg-three">
-      <div><span>Satellites: where to look</span><p>Sentinel-2 visual imagery (10 m per pixel) and NASA surface temperature (about 1 km) cover the whole region every few days and already sit on our map. Dhafra Guard can work on satellite imagery too, for wide-area screening of large dumps, oil sheens, habitat change and heat anomalies. At that resolution it cannot see a bottle or a net, so it is less precise than a drone: it points the drones, it does not replace them.</p></div>
+      <div><span>Satellites: where to look</span><p>Sentinel-2 visual imagery (10 m per pixel) and NASA surface temperature (about 1 km) cover the whole region every few days and already sit on our map. Our pipeline compares Sentinel-2 passes and flags surface disturbance, water and vegetation change as candidates for a person to check. It never confirms an incident or oil on its own. At that resolution it cannot see a bottle or a net, so it is less precise than a drone: it points the drones, it does not replace them.</p></div>
       <div><span>Drones: what is happening</span><p>Centimetre-level images, live and on demand. Our own trained models run on them: they find litter, set aside shells, rocks and seaweed, and spot people, vehicles and heat on thermal.</p></div>
-      <div><span>People: confirm and close</span><p>A reviewer confirms each finding, the case goes to the right crew, the crew cleans up with before and after photos, and a drone flies back to verify the site is clear.</p></div>
+      <div><span>People: confirm and close</span><p>A reviewer confirms each finding, the case goes to the right crew, and the crew cleans up with before and after photos. A drone re-check is added where aircraft are used, and the next satellite pass looks again.</p></div>
     </div>
     <div class="jg-three">
-      <div><span>Tier 1: satellite and phones</span><p>The most affordable start. Free open satellite imagery points to hot spots, the public reports through QR posters, and existing crews clean up and verify with the phones they already carry. No aircraft and no flight permissions.</p></div>
-      <div><span>Tier 2: add a drone pilot</span><p>One enterprise drone and two small scouts at Al Mirfa with trained pilots. Satellites still choose where to fly; drones confirm what is there and check the clean-up. Equipment in the AED 20,000 to 30,000 range.</p></div>
-      <div><span>Tier 3: own drone fleet (recommended)</span><p>A small fleet along the Al Dhafra coast. We recommend it: the authority does not depend on satellite revisit times or cloud cover, and gets centimetre-level, live imagery whenever it is needed. Full costing in FEASIBILITY.md.</p></div>
+      <div><span>Stage 1: satellite and phones (start here)</span><p>The most affordable start, about AED 31,000. Free open satellite imagery points to hot spots, the public reports through QR posters, and existing crews clean up and verify with the phones they already carry. No aircraft and no flight permissions.</p></div>
+      <div><span>Stage 2: 90-day Al Mirfa pilot</span><p>One mapping drone (Mavic 3E), one thermal drone (Mavic 3T) and six Mini 3 patrol drones with trained pilots. Satellites still choose where to fly; drones confirm what is there and check the clean-up. Setup about AED 204,000 including a 15% contingency.</p></div>
+      <div><span>Stage 3: Al Dhafra coast</span><p>Up to 10 patrol drones along the coast, only if the pilot shows it pays off. Staff time and permits drive the cost, not aircraft. Each stage ends with a gate: continue, change or stop. Full costing in FEASIBILITY.md.</p></div>
     </div>
-    <a class="jg-btn big" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
+    <a class="jg-btn big" href="index.html?as=controller&tour=satellite#/satellite" target="_blank" rel="noopener">Start the guided demo <span aria-hidden="true">↗</span></a> <a class="jg-btn" href="index.html?as=controller#/overview" target="_blank" rel="noopener">Open the live demo <span aria-hidden="true">↗</span></a>
     <span class="jg-note">No install and no sign-up: each link opens with a demo role. Everything runs in your browser. All the proof in one file: <a href="${doc('JUDGES.md')}" target="_blank" rel="noopener">JUDGES.md</a>.</span>
   </header>
 
