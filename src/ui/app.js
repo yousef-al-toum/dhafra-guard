@@ -165,8 +165,8 @@ function renderShell(s) {
   const grounded = (() => { try { return (s.fleet?.aircraft ?? []).filter((a) => a.status === 'GROUNDED').length; } catch { return 0; } })();
   const newSightings = (s.sightings ?? []).filter((x) => x.status === 'NEW').length;
   const SECTIONS = [
-    { view: 'overview', label: 'Overview', ic: 'overview', count: agentAsks(s), attn: agentAsks(s) > 0, subs: [['agent', 'Operations agent', 'agent', agentAsks(s)]] },
-    { view: 'map', label: 'Map', ic: 'map', subs: [['satellite', 'Satellite', 'satellite'], ['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
+    { view: 'overview', label: 'Overview', ic: 'overview', count: agentAsks(s), attn: agentAsks(s) > 0, subs: [['overview', 'Overview', 'overview'], ['agent', 'Operations agent', 'agent', agentAsks(s)]] },
+    { view: 'map', label: 'Map', ic: 'map', subs: [['map', 'Coastal map', 'map'], ['satellite', 'Satellite', 'satellite'], ['twin', 'Digital twin', 'twin'], ['sensors', 'Sensors', 'sensors', sensorAlerts().filter((x) => x.tone === 'warn').length]] },
     { view: 'observations', label: 'Detections', ic: 'observations', count: c.review, attn: c.review > 0, subs: [['observations', 'Review queue', 'observations', c.review], ['vision', 'Smart Vision lab', 'vision'], ['wildlife', 'Wildlife', 'wildlife', newSightings]] },
     { view: 'cases', label: 'Cases and crews', ic: 'cases', count: c.open, subs: [['cases', 'Cases', 'cases', c.open], ['crews', 'Crews', 'crews']] },
     { view: 'fleet', label: 'Drone fleet', ic: 'fleet', count: planIssues + grounded, attn: planIssues + grounded > 0, subs: [['fleet', 'Aircraft', 'fleet', grounded], ['plan', 'Mission planning', 'plan', planIssues], [`fleet/${flyId}/control`, 'Flight console', 'aerial'], ['aerial', 'Aerial operations', 'aerial']] },
@@ -176,14 +176,9 @@ function renderShell(s) {
   const isFly = r.view === 'fleet' && r.sub === 'control';
   const here = (v) => (v.includes('/control') ? isFly : r.view === v && !(v === 'fleet' && isFly));
   const inSection = (sec) => here(sec.view) || sec.subs.some(([v]) => here(v));
-  const navSection = (sec) => {
-    const open = inSection(sec);
-    const flat = sec.subs.length < 2 && sec.subs[0]?.[0] === sec.view;
-    const head = html`<a class="nav-item ${open && !flat ? 'nav-open' : ''}" href="#/${sec.view}" ${raw(open && flat ? 'aria-current="page"' : '')}>${icon(sec.ic)}<span class="label">${sec.label}</span>${flat && !open && sec.count ? html`<span class="count ${sec.attn ? 'attn' : ''}">${sec.count}</span>` : ''}</a>`;
-    if (flat) return head; // every group stays expanded, so all screens are one click away
-    const subs = sec.subs;
-    return html`${head}<div class="nav-group" role="group" aria-label="${sec.label}">${subs.map(([v, l, ic, n]) => html`<a class="nav-item nav-sub" href="#/${v}" ${raw(here(v) ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${l}</span>${n ? html`<span class="count attn">${n}</span>` : ''}</a>`)}</div>`;
-  };
+  // Group titles are labels only; every page is a link inside its group.
+  const navSection = (sec) => html`<div class="nav-parent ${inSection(sec) ? 'on' : ''}" role="presentation">${icon(sec.ic)}<span class="label">${sec.label}</span></div>
+    <div class="nav-group" role="group" aria-label="${sec.label}">${sec.subs.map(([v, l, ic, n]) => html`<a class="nav-item nav-sub" href="#/${v}" ${raw(here(v) ? 'aria-current="page"' : '')}>${icon(ic)}<span class="label">${l}</span>${n ? html`<span class="count attn">${n}</span>` : ''}</a>`)}</div>`;
   mount($('#nav'), html`
     <a class="brand" href="#/overview" aria-label="Dhafra Guard home">${raw(lockupHtml({ size: 34, sub: 'Clean Coast · Al Dhafra' }))}</a>
     ${SECTIONS.map(navSection)}
