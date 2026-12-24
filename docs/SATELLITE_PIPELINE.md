@@ -1,6 +1,6 @@
 # Satellite pipeline: how to run it, and its limits
 
-`tools/satellite/pipeline.py` compares this season with the same season last year, using free Sentinel-2 L2A imagery from the Microsoft Planetary Computer catalogue. It writes candidate changes that a person reviews in the Satellite page. It never decides on its own that something is pollution.
+`tools/satellite/pipeline.py` compares each new pass with the clear passes before it (every 2 to 5 days), using free Sentinel-2 L2A imagery from the Microsoft Planetary Computer catalogue. It writes candidate changes that a person reviews in the Satellite page. It never decides on its own that something is pollution.
 
 ## Regions (configuration)
 
@@ -24,18 +24,18 @@ python tools/satellite/pipeline.py
 
 One region: `python tools/satellite/pipeline.py mirfa_coast`.
 
-Scheduled run: run the same command from the operating system scheduler (Windows Task Scheduler or cron) with `DG_SAT_TRIGGER=scheduled`. Sentinel-2 passes every 5 days, so a weekly run is enough. Each run is appended to `data/satellite/runs.json` with its start time, duration, regions, newest pass, scenes read, candidates and trigger. The Satellite page shows that history.
+Scheduled run: run the same command from the operating system scheduler (Windows Task Scheduler or cron) with `DG_SAT_TRIGGER=scheduled`. Sentinel-2 passes Al Dhafra every 2 to 5 days at about 11:00 UAE time, processed about 3 hours later, so run it daily after 15:00 UAE time. Each run is appended to `data/satellite/runs.json` with its start time, duration, regions, newest pass, scenes read, candidates and trigger. The Satellite page shows that history.
 
 Downloaded tiles are cached outside the repository (`E:/_scratch/tatweer/sat/cache` on the build machine).
 
 ## Method, in one paragraph
 
-Cloud and shadow pixels are removed with the Sentinel-2 scene classification layer. For each pixel we take the median of last year's clear passes in the same season and the median of this season's. Changes in vegetation (NDVI), water (MNDWI) and bare surface brightness are flagged when they are both large in absolute terms and unusual for the region (z-score). Connected pixels become candidates with an area, a polygon, a confidence band and a plain list of what else they could be (tide, wet sabkha, crops harvested).
+Cloud and shadow pixels are removed with the Sentinel-2 scene classification layer. For each pixel, "now" is the newest clear pass (plus the pass before it, if at most 6 days older, as a confirmation) and "before" is the median of up to 6 clear passes in the 35 days before that. The spread of those earlier passes is the normal pass-to-pass variation. Changes in vegetation (NDVI), water (MNDWI) and bare surface brightness are flagged when they are both large in absolute terms and unusual for the region (z-score). Connected pixels become candidates with an area, a polygon, a confidence band and a plain list of what else they could be (tide, wet sabkha, crops harvested).
 
 ## Limits
 
 - A 10 m pixel shows that the ground changed. It cannot show a bottle, a net or an oil drum. Every candidate needs a person, a phone photo or a drone look before anyone acts.
-- Clouds, haze and tide state change the picture. The baseline is the same season to reduce, not remove, that.
+- Clouds, haze and tide state change the picture. Comparing against several recent passes and their spread reduces, not removes, that. Tide state differs between passes.
 - The confidence band is a rule on the size and consistency of the change, not a calibrated probability.
 - We have not compared candidates with field truth at scale yet. That is a Phase 1 measure.
 

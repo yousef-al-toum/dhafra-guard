@@ -92,7 +92,7 @@ const STEPS = [
 const satCase = (s, t) => (t.obsId ? caseOf(s, t.obsId) : null);
 const satAsset = (s, t) => { const o = t.obsId && byId(s.observations, t.obsId); return o && byId(s.assets, o.evidenceAssetId); };
 const SAT_STEPS = [
-  { title: 'See what changed from space', say: 'Real Sentinel-2 images of Al Mirfa: this season against the same season last year. The pipeline flags change that is large and unusual.',
+  { title: 'See what changed from space', say: 'Real Sentinel-2 images of Al Mirfa: the newest pass against the passes before it, every 2 to 5 days. The pipeline flags change that is large and unusual.',
     done: (s, t) => !!t.satSeen,
     run: async (t) => {
       const d = await demoCandidate();

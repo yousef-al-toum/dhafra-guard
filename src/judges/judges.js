@@ -27,7 +27,7 @@ const REAL = [
   ['Cases, tasks, roles, audit log', 'Real', 'A rules engine checks every action against the role and writes an append-only log. Covered by automated tests.'],
   ['Field app', 'Real', 'Runs on any phone and installs as an app. Reports from the field reach the command centre.'],
   ['Operations agent', 'Real', 'Rule-based, no language model. Your autonomy settings are honoured; every step is logged as run by the agent.'],
-  ['Maps, satellite imagery, weather', 'Live open data', 'OpenStreetMap, Sentinel-2 and Esri imagery, and a public weather service, credited in the repo.'],
+  ['Maps, satellite imagery, weather', 'Open data', 'OpenStreetMap and Esri imagery, live weather from a public service, and Sentinel-2 passes processed by our pipeline (newest 21 Dec 2026; not a live feed), credited in the repo.'],
   ['Drone footage', 'Simulated', 'AI-generated test footage of Al Dhafra scenes. We do not own drones yet.'],
   ['Drone flights and telemetry', 'Simulated', 'Survey flights are replayed from a scenario. No aircraft is controlled.'],
   ['Flight permissions and UTM', 'Simulated', 'Clearances come from a mock UTM provider and a scenario permission. No real permission, provider or aircraft is connected.'],
@@ -65,7 +65,7 @@ function cards(model, bench, econ, exp) {
   out.econ = { k: 'Pilot cost (Rev 2)', big: aed(ref.envelope90), unit: `90-day pilot envelope: 1 Mavic 3E, 1 Mavic 3T, ${ref.minis} Mini 3`,
     lines: [`Setup ${aed(ref.setup)} with a 15% contingency; ${aed(ref.cash3)} cash over 3 years`, `Software first, no aircraft: ${aed(sw.setup)} setup`, 'GCAA, EAD permission fees and supplier quotes are kept as missing, not guessed'],
     link: doc('docs/FEASIBILITY.md'), cta: 'Feasibility, Revision 2' };
-  out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 at Milestone 3, 10 in Al Ain on 18 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', '17 testing sessions in total with the same people, about 10 to 15 minutes each', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
+  out.users = { k: 'Real people used it', big: '12', unit: 'people outside the team: 2 on 15 December, 10 in Al Ain on 18 December, retested on 19 December', lines: ['IT staff, media professors and students, clean-up volunteers and a health and safety officer', '17 testing sessions in total with the same people, about 10 to 15 minutes each', 'Each finding traced to the change it caused, and whether it was retested'], link: doc('docs/evidence/FEEDBACK_TRACEABILITY.md'), cta: 'Feedback to change' };
   return out;
 }
 
@@ -119,13 +119,13 @@ async function render() {
 
   ${crit(1, 'Working MVP', 30, 'Every step of the flagship journey is a working screen. Click any step: it opens on that screen with a demo role.', `
     <ol class="jg-journey">${JOURNEY.map(([t, d, h], i) => `<li><a href="${esc(h)}" target="_blank" rel="noopener"><span>${i + 1}</span><b>${t}</b><small>${esc(d)}</small></a></li>`).join('')}</ol>
-    <div class="jg-cards">${C.ai ? cardHtml(C.ai) : ''}<article class="jg-card"><span class="jg-k">Reliability</span><b class="jg-big">139</b><span class="jg-unit">automated tests (128 JavaScript, 11 Python) on the rules engine, agents, assistant, authorization, routing and costs</span><ul><li>Every action is checked against the role and written to an append-only audit log</li><li>The field app works offline and syncs when back online</li></ul><a href="${REPO}" target="_blank" rel="noopener">Source code ↗</a></article></div>
+    <div class="jg-cards">${C.ai ? cardHtml(C.ai) : ''}<article class="jg-card"><span class="jg-k">Reliability</span><b class="jg-big">162</b><span class="jg-unit">automated tests (151 JavaScript, 11 Python) on the rules engine, agents, assistant, authorization, routing and costs</span><ul><li>Every action is checked against the role and written to an append-only audit log</li><li>The field app works offline and syncs when back online</li></ul><a href="${REPO}" target="_blank" rel="noopener">Source code ↗</a></article></div>
     <h3 class="jg-h3">What is real, and what is not yet</h3>
     <table class="jg-real"><thead><tr><th>Part</th><th>Status</th><th>What that means</th></tr></thead><tbody>
     ${REAL.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><span class="jg-st s-${b.split(' ')[0].toLowerCase()}">${esc(b)}</span></td><td>${esc(c)}</td></tr>`).join('')}
     </tbody></table>`)}
 
-  ${crit(2, 'Problem and fit', 20, 'Abu Dhabi has the second-largest dugong habitat in the world, and EAD names abandoned fishing nets and marine pollution among its threats. One clean-up at Al Mirfa port removed about 4,700 kg of marine litter, 3,400 kg of it nets. We found no public record of how sightings are routed or proven clean today; that is the gap we build for. Sources in the problem file.', linkRow([
+  ${crit(2, 'Problem and fit', 20, 'Abu Dhabi has the second-largest dugong habitat in the world, and EAD names abandoned fishing nets and marine pollution among its threats. One clean-up at Al Mirfa port (2018) removed about 4,700 kg of marine litter, 3,400 kg of it nets. We found no public record of how sightings are routed or proven clean today; that is the gap we build for. Sources in the problem file.', linkRow([
     ['The problem, with sources', 'Why it matters in Al Dhafra, who it affects, what we do not know yet', doc('docs/PROBLEM.md')],
     ['Who uses it', 'Reviewers and controllers at a desk, crews on phones, the public at the beach', doc('README.md#how-it-works')],
     ['Track fit', 'Track 1 Environment: coastal litter, nets, oil sheen and wildlife at Al Mirfa', doc('README.md#what-it-guards')],
@@ -179,7 +179,7 @@ function bindCalc() {
       <div><span>Cash per year</span><b>${k(s.annualCash)}</b></div>
       <div><span>3-year total</span><b>${k(s.tco3)}</b><small>${k(s.cash3)} of it cash; the rest is staff time</small></div>
       <div><span>Cost per case</span><b>${k(s.perMission)}</b><small>${s.cases} cases a year</small></div>
-      <p class="jg-fine"><b>Start here.</b> Free Sentinel-2 images (10 m pixels) are analysed for change against last season, and the public and existing crews report, act and verify with phones. No aircraft to buy, register or fly. Limits: a satellite pixel is larger than a bottle or a net, passes come every few days, and cloud and haze block the view, so it says where to look, not what is there. Add drones only when the first 90 days show where a look from above would save trips.</p>`;
+      <p class="jg-fine"><b>Start here.</b> Free Sentinel-2 images (10 m pixels) are compared pass to pass, every 2 to 5 days, and the public and existing crews report, act and verify with phones. No aircraft to buy, register or fly. Limits: a satellite pixel is larger than a bottle or a net, passes come every few days, and cloud and haze block the view, so it says where to look, not what is there. Add drones only when the first 90 days show where a look from above would save trips.</p>`;
       return;
     }
     const r = fleetScenario(Number(f.minis.value), { m3e: Number(f.m3e.value), m3t: Number(f.m3t.value) });

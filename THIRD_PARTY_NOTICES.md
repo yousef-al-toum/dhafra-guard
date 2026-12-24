@@ -14,7 +14,9 @@ Dhafra Guard's own code is MIT licensed (see `LICENSE`). Everything below keeps 
 |---|---|---|
 | OpenStreetMap tiles and data | Maps, coastline, twin | © OpenStreetMap contributors, ODbL; tile usage policy applies |
 | EOX Sentinel-2 cloudless 2016 | Satellite imagery (aerial operations, twin, sensors) | CC BY 4.0, "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)" |
-| Open-Meteo (weather, marine, air quality) | Live conditions on the sensors screen | CC BY 4.0 |
+| EOX Sentinel-2 cloudless 2024 | Base map of the weather centre (live tiles, not stored) | CC BY-NC-SA 4.0, "Sentinel-2 cloudless 2024 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)". Non-commercial: a commercial deployment needs an EOX licence or our own mosaic. |
+| Copernicus Sentinel-2 L2A | Satellite change analysis (`tools/satellite/pipeline.py`, via Microsoft Planetary Computer STAC) | Free and open Copernicus licence, "Contains modified Copernicus Sentinel data 2026" |
+| Open-Meteo (forecast, marine, air quality) | Weather centre on the sensors screen (live, not stored) | CC BY 4.0 |
 | RainViewer | Rain radar overlay | Free API, attribution shown in the app |
 
 ## 3D aircraft models

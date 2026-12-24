@@ -36,7 +36,7 @@ What runs on real hardware today:
 
 | Evidence | Status |
 |---|---|
-| The command centre on laptops and the field app on testers' own phones, during 12 test sessions ([test report](docs/TEST_REPORT.md)) | Recorded |
+| The command centre on laptops and the field app on testers' own phones, during 17 test sessions with 12 people ([test report](docs/TEST_REPORT.md)) | Recorded |
 | Our litter detector running in a normal browser on a laptop or phone camera ([try it](https://abood.media/tatweer/demo/index.html?as=controller#/vision)) | Implemented |
 | A phone and a laptop sharing one live copy of the data, changes visible within a second ([how](#5-how-to-run-it)) | Implemented |
 
@@ -140,7 +140,7 @@ python scripts/serve.py            # then open http://localhost:8080
 
 **Tests.**
 ```bash
-node --test                                           # 128 JavaScript tests (plus 11 Python tests)
+node --test                                           # 151 JavaScript tests (plus 11 Python tests)
 python -m unittest discover -s tests -p "test_*.py"   # 11 tests
 ```
 They cover the workflow rules, role permissions, mission authorization, routing and escalation, the assistant's policy limits, the benchmark and both cost models.
@@ -159,7 +159,7 @@ Held-out photos are public drone imagery from outside the UAE; the wildlife fram
 Our dispatch rules against simple baselines, 200 simulated days each: high-priority items reached **24% faster** than first come, first served (0.81 h against 1.06 h at 25 incidents a day), with fewer missed due times. The cost, which we show: low-priority items wait longer. Method, results and where we lose: [docs/OPERATIONS_RESEARCH.md](docs/OPERATIONS_RESEARCH.md).
 
 ### Real people (recorded)
-- **12 people outside the team** used it: 2 at Milestone 3 and 10 adults in Al Ain on 18 December (IT staff, media professors and students, clean-up volunteers, a health and safety officer), who retested on 19 December; their UI, UX and flow suggestions were applied the same day. 17 testing sessions in total with the same people, about 10 to 15 minutes each. [Test report](docs/TEST_REPORT.md)
+- **12 people outside the team** used it: 2 on 15 December and 10 adults in Al Ain on 18 December (IT staff, media professors and students, clean-up volunteers, a health and safety officer), who retested on 19 December; their UI, UX and flow suggestions were applied the same day. 17 testing sessions in total with the same people, about 10 to 15 minutes each. [Test report](docs/TEST_REPORT.md)
 - Each finding, the change it caused, its commit and its retest: [FEEDBACK_TRACEABILITY.md](docs/evidence/FEEDBACK_TRACEABILITY.md).
 - Testers are anonymous by their choice; the team can put a verifier in touch on request.
 

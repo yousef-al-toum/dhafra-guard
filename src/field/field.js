@@ -408,7 +408,7 @@ function viewTask(s, id) {
       <div class="fx-ba">
         <figure><figcaption><span class="fx-tag">Before</span>What was reported</figcaption>
           ${obs ? beforeViewer(s, obs) : ''}
-          <div class="fx-meta">${obs?.sourceId === 'src_sentinel2' ? 'Satellite image, this season. The box marks the flagged area; 10 m pixels cannot show objects.' : 'Boxes show reviewed litter.'} ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
+          <div class="fx-meta">${obs?.sourceId === 'src_sentinel2' ? 'Satellite image, latest pass. The box marks the flagged area; 10 m pixels cannot show objects.' : 'Boxes show reviewed litter.'} ${obs ? modeChip(obs.sourceMode) : ''}</div></figure>
         <figure><figcaption><span class="fx-tag after">After</span>${after.length ? `${after.length} item${after.length === 1 ? '' : 's'} added` : 'No after photo yet'}</figcaption>
           ${after.length ? html`<div class="fx-thumbs">${after.map((a) => html`<div class="fx-after"><div class="evidence"><div class="media ${a.kind === 'synthetic_scene' ? 'scene' : ''}" style="${mediaBoxStyle(a)}">${media(a)}</div></div>
             <span class="fx-meta">${classLabel(a.assetClass)} · ${fmtTime(a.capturedAt)}</span>${placeLine(a) ? html`<span class="fx-place ${placeLine(a).tone}">${icon('pin', 'sm')}${placeLine(a).text}</span>` : ''}</div>`)}</div>`

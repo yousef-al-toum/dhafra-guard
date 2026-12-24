@@ -77,9 +77,9 @@ export function nearestFreeCrew(s, point) {
 export function recommendResponse(s, a, { regionKind = 'coast', now = new Date().toISOString() } = {}) {
   const mode = deploymentOf(s);
   const facts = [
-    `${a.label}: ${a.index.toUpperCase()} ${a.baseline} last season, ${a.recent} now (change ${a.change > 0 ? '+' : ''}${a.change}).`,
-    `${a.area_ha} ha; ${Math.round(a.persistence * 100)}% of recent clear passes show it; ${a.z} times the normal spread.`,
-    `Confidence ${Math.round(a.confidence * 100)}% (${a.confidence_band}); ${a.obs_baseline} baseline and ${a.obs_recent} recent clear observations.`,
+    `${a.label}: ${a.index.toUpperCase()} ${a.baseline} in the previous passes, ${a.recent} now (change ${a.change > 0 ? '+' : ''}${a.change}).`,
+    `${a.area_ha} ha; ${Math.round(a.persistence * 100)}% of the newest clear passes show it; ${a.z} times the normal pass-to-pass spread.`,
+    `Confidence ${Math.round(a.confidence * 100)}% (${a.confidence_band}); ${a.obs_baseline} previous and ${a.obs_recent} newest clear observations.`,
   ];
   const why = [];
   const crew = nearestFreeCrew(s, a.centre).best;
@@ -105,7 +105,7 @@ export function recommendResponse(s, a, { regionKind = 'coast', now = new Date()
   } else if (a.confidence < 0.45) {
     pick = { action: a.severity >= 0.6 ? 'evidence' : 'monitor', costAed: 0 };
     why.push(`Confidence is low (${Math.round(a.confidence * 100)}%): sending people now would likely be a wasted trip.`);
-    why.push('Sentinel-2 passes about every 5 days; the area is re-scored automatically on the next clear pass.');
+    why.push('Sentinel-2 passes every 2 to 5 days; the area is re-scored automatically on the next clear pass.');
   } else if (regionKind === 'farms' && (a.kind === 'moisture_stress' || a.kind === 'vegetation_loss')) {
     pick = { action: 'lab', costAed: specialistCost() };
     why.push('Farm stress has several causes (irrigation, salinity, heat). A soil moisture and salinity reading on site separates them; satellite cannot.');
@@ -159,7 +159,8 @@ export function provenanceLine(manifest) {
   if (!manifest) return '';
   const b = manifest.baseline?.scenes ?? [];
   const r = manifest.recent?.scenes ?? [];
-  return `Sentinel-2 L2A, ${manifest.grid.res_m} m. Latest clear pass ${manifest.latest_acquisition}. Compared ${r.length} recent passes with ${b.length} from the same season last year.`;
+  const prev = manifest.previous_pass ?? b[b.length - 1]?.date;
+  return `Sentinel-2 L2A, ${manifest.grid.res_m} m. Latest clear pass ${manifest.latest_acquisition}, compared with ${b.length} clear passes up to ${prev}${manifest.days_between != null ? ` (${manifest.days_between} days earlier)` : ''}.`;
 }
 
 /** Days between the latest acquisition and now. */

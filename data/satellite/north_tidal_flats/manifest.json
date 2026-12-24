@@ -25,153 +25,60 @@
  "newest_pass": {
   "date": "2026-12-21",
   "id": "S2B_MSIL2A_20261221T070319_R063_T39QYG_20261221T092303",
-  "usable_pct": 76.5
+  "usable_pct": 72.4
  },
+ "compare": "pass_to_pass",
+ "previous_pass": "2026-12-06",
+ "days_between": 10,
  "baseline": {
   "window": [
-   "2025-10-15",
-   "2025-12-31"
-  ],
-  "scenes": [
-   {
-    "id": "S2B_MSIL2A_20251017T065809_R063_T39QYG_20251017T093000",
-    "date": "2025-10-17",
-    "cloud_pct": 0.98,
-    "usable_pct": 90.3
-   },
-   {
-    "id": "S2C_MSIL2A_20251022T065941_R063_T39QYG_20251022T121815",
-    "date": "2025-10-22",
-    "cloud_pct": 0.18,
-    "usable_pct": 99.1
-   },
-   {
-    "id": "S2A_MSIL2A_20251024T070321_R063_T39QYG_20251024T101117",
-    "date": "2025-10-24",
-    "cloud_pct": 0.19,
-    "usable_pct": 97.7
-   },
-   {
-    "id": "S2B_MSIL2A_20251027T065909_R063_T39QYG_20251027T094229",
-    "date": "2025-10-27",
-    "cloud_pct": 10.24,
-    "usable_pct": 89.1
-   },
-   {
-    "id": "S2C_MSIL2A_20251101T070041_R063_T39QYG_20251101T100517",
-    "date": "2025-11-01",
-    "cloud_pct": 0.15,
-    "usable_pct": 99.1
-   },
-   {
-    "id": "S2B_MSIL2A_20251106T065959_R063_T39QYG_20251106T091718",
-    "date": "2025-11-06",
-    "cloud_pct": 1.24,
-    "usable_pct": 93.5
-   },
-   {
-    "id": "S2C_MSIL2A_20251111T070131_R063_T39QYG_20251111T095810",
-    "date": "2025-11-11",
-    "cloud_pct": 0.49,
-    "usable_pct": 98.8
-   },
-   {
-    "id": "S2A_MSIL2A_20251113T070321_R063_T39QYG_20251113T102115",
-    "date": "2025-11-13",
-    "cloud_pct": 0.15,
-    "usable_pct": 98.7
-   },
-   {
-    "id": "S2B_MSIL2A_20251116T070049_R063_T39QYG_20251116T093756",
-    "date": "2025-11-16",
-    "cloud_pct": 2.75,
-    "usable_pct": 97.6
-   },
-   {
-    "id": "S2C_MSIL2A_20251121T070221_R063_T39QYG_20251121T095012",
-    "date": "2025-11-21",
-    "cloud_pct": 0.47,
-    "usable_pct": 99.4
-   },
-   {
-    "id": "S2B_MSIL2A_20251126T070129_R063_T39QYG_20251126T091205",
-    "date": "2025-11-26",
-    "cloud_pct": 0.29,
-    "usable_pct": 96.4
-   },
-   {
-    "id": "S2C_MSIL2A_20251201T070251_R063_T39QYG_20251201T102116",
-    "date": "2025-12-01",
-    "cloud_pct": 0.54,
-    "usable_pct": 93.5
-   },
-   {
-    "id": "S2A_MSIL2A_20251203T070321_R063_T39QYG_20251203T095812",
-    "date": "2025-12-03",
-    "cloud_pct": 0.18,
-    "usable_pct": 97.9
-   },
-   {
-    "id": "S2B_MSIL2A_20251206T070159_R063_T39QYG_20251206T090532",
-    "date": "2025-12-06",
-    "cloud_pct": 2.51,
-    "usable_pct": 97.3
-   },
-   {
-    "id": "S2C_MSIL2A_20251221T070321_R063_T39QYG_20251221T103608",
-    "date": "2025-12-21",
-    "cloud_pct": 5.07,
-    "usable_pct": 85.2
-   },
-   {
-    "id": "S2A_MSIL2A_20251223T070331_R063_T39QYG_20251223T101914",
-    "date": "2025-12-23",
-    "cloud_pct": 3.66,
-    "usable_pct": 92.6
-   }
-  ]
- },
- "recent": {
-  "window": [
-   "2026-10-15",
-   "2026-12-23"
+   "2026-11-21",
+   "2026-12-06"
   ],
   "scenes": [
    {
     "id": "S2B_MSIL2A_20261121T070209_R063_T39QYG_20261121T105333",
     "date": "2026-11-21",
     "cloud_pct": 0.24,
-    "usable_pct": 97.8
+    "usable_pct": 97.2
    },
    {
     "id": "S2A_MSIL2A_20261128T070311_R063_T39QYG_20261128T102748",
     "date": "2026-11-28",
     "cloud_pct": 15.32,
-    "usable_pct": 76.6
+    "usable_pct": 73.1
    },
    {
     "id": "S2B_MSIL2A_20261201T070249_R063_T39QYG_20261201T105247",
     "date": "2026-12-01",
     "cloud_pct": 10.28,
-    "usable_pct": 99.2
+    "usable_pct": 98.8
    },
    {
     "id": "S2C_MSIL2A_20261206T070251_R063_T39QYG_20261206T102401",
     "date": "2026-12-06",
     "cloud_pct": 0.2,
-    "usable_pct": 99.2
-   },
+    "usable_pct": 98.9
+   }
+  ]
+ },
+ "recent": {
+  "window": [
+   "2026-12-16",
+   "2026-12-21"
+  ],
+  "scenes": [
    {
     "id": "S2C_MSIL2A_20261216T070311_R063_T39QYG_20261216T102340",
     "date": "2026-12-16",
     "cloud_pct": 2.89,
-    "usable_pct": 97.5
+    "usable_pct": 96.1
    },
    {
     "id": "S2B_MSIL2A_20261221T070319_R063_T39QYG_20261221T092303",
     "date": "2026-12-21",
     "cloud_pct": 18.72,
-    "usable_pct": 76.5
+    "usable_pct": 72.4
    }
   ]
  },
@@ -179,27 +86,28 @@
   "Cloud, shadow, cirrus and no-data masked with the Sentinel-2 scene classification layer (SCL).",
   "Reflectance = (DN - 1000) / 10000 (processing baseline 04.00 and later).",
   "Indices: NDVI, SAVI (L=0.5), NDMI (B8, B11), NDWI (B3, B8), MNDWI (B3, B11), bare soil index.",
-  "Baseline: per-pixel median of clear scenes from the same season last year; spread = per-pixel standard deviation.",
-  "Recent: per-pixel median of up to 6 clear scenes this season.",
-  "A pixel is flagged only if the change is large in absolute terms AND at least 2.5 to 3.5 times the baseline spread.",
+  "Before: per-pixel median of up to 6 clear passes in the 35 days before the newest; spread = their pass-to-pass standard deviation.",
+  "Now: the newest clear pass, plus the pass before it when it is at most 6 days older (a confirmation).",
+  "A pixel is flagged only if the change is large in absolute terms AND at least 2.5 to 3.5 times the pass-to-pass spread.",
+  "Cloud and shadow masks are widened by 2 pixels; shoreline change is only flagged within about 300 m of the previous shoreline.",
   "Flagged pixels are cleaned (3x3 opening at 10 m), grouped, and kept if larger than about 0.15 ha.",
-  "Confidence = 45% persistence across individual recent scenes + 35% strength against the baseline spread + 20% number of clear observations.",
+  "Confidence = 45% seen in both newest passes + 35% strength against the baseline spread + 20% number of clear observations.",
   "Severity = 40% size + 30% strength + 30% sensitivity of the place."
  ],
  "limits": [
   "Pixel size 20 m: objects smaller than a few pixels (bottles, nets, single animals) are invisible.",
-  "The latest image is days old: this is the most recent clear pass, not a live feed.",
+  "Sentinel-2 passes every 2 to 5 days at about 11:00 UAE time and is processed about 3 hours later: change is measured in days, not hours. It is not a live feed.",
   "Tide state differs between passes, so shoreline flags on tidal flats need a second look.",
   "Satellite cannot tell dumped waste from construction or tracks; every flag is a candidate for inspection.",
   "Not validated in the field yet; a sample was reviewed visually against the true-colour images."
  ],
- "generated_utc": "2026-12-23T10:44:20+00:00",
+ "generated_utc": "2026-12-24T08:08:11+00:00",
  "pipeline": "tools/satellite/pipeline.py",
  "counts": {
-  "vegetation_loss": 0,
-  "moisture_stress": 0,
-  "water_change": 5,
-  "surface_disturbance": 16,
+  "vegetation_loss": 3,
+  "moisture_stress": 3,
+  "water_change": 14,
+  "surface_disturbance": 3,
   "vegetation_gain": 0
  }
 }

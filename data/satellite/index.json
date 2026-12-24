@@ -10,12 +10,12 @@
     24.135
    ],
    "latest_acquisition": "2026-12-16",
-   "generated_utc": "2026-12-23T10:43:45+00:00",
+   "generated_utc": "2026-12-24T08:07:44+00:00",
    "counts": {
-    "vegetation_loss": 2,
+    "vegetation_loss": 0,
     "moisture_stress": 0,
-    "water_change": 52,
-    "surface_disturbance": 125,
+    "water_change": 3,
+    "surface_disturbance": 8,
     "vegetation_gain": 0
    }
   },
@@ -29,12 +29,12 @@
     24.33
    ],
    "latest_acquisition": "2026-12-16",
-   "generated_utc": "2026-12-23T10:44:20+00:00",
+   "generated_utc": "2026-12-24T08:08:11+00:00",
    "counts": {
-    "vegetation_loss": 0,
-    "moisture_stress": 0,
-    "water_change": 5,
-    "surface_disturbance": 16,
+    "vegetation_loss": 3,
+    "moisture_stress": 3,
+    "water_change": 14,
+    "surface_disturbance": 3,
     "vegetation_gain": 0
    }
   },
@@ -48,13 +48,13 @@
     23.2
    ],
    "latest_acquisition": "2026-12-21",
-   "generated_utc": "2026-12-23T11:03:39+00:00",
+   "generated_utc": "2026-12-24T08:09:05+00:00",
    "counts": {
-    "vegetation_loss": 17,
-    "moisture_stress": 1,
+    "vegetation_loss": 5,
+    "moisture_stress": 0,
     "water_change": 0,
-    "surface_disturbance": 16,
-    "vegetation_gain": 16
+    "surface_disturbance": 2,
+    "vegetation_gain": 5
    }
   }
  }

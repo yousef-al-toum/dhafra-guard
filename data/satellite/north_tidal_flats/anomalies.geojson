@@ -8,28 +8,116 @@
     "coordinates": [
      [
       [
-       53.319852,
-       24.28629
+       53.323005,
+       24.306561
       ],
       [
-       53.320246,
-       24.285385
+       53.322414,
+       24.306742
+      ],
+      [
+       53.321823,
+       24.307285
+      ],
+      [
+       53.321429,
+       24.308009
+      ],
+      [
+       53.321429,
+       24.308552
       ],
       [
        53.32064,
-       24.285385
+       24.308552
       ],
       [
-       53.321626,
-       24.284299
+       53.320443,
+       24.307828
       ],
       [
-       53.320837,
-       24.285566
+       53.318079,
+       24.307285
       ],
       [
-       53.319852,
-       24.28629
+       53.317685,
+       24.30638
+      ],
+      [
+       53.315911,
+       24.30638
+      ],
+      [
+       53.315714,
+       24.306018
+      ],
+      [
+       53.315517,
+       24.30638
+      ],
+      [
+       53.315517,
+       24.305837
+      ],
+      [
+       53.315714,
+       24.305656
+      ],
+      [
+       53.3167,
+       24.305656
+      ],
+      [
+       53.317094,
+       24.306199
+      ],
+      [
+       53.317882,
+       24.305837
+      ],
+      [
+       53.318473,
+       24.306561
+      ],
+      [
+       53.318276,
+       24.306923
+      ],
+      [
+       53.318473,
+       24.307104
+      ],
+      [
+       53.320443,
+       24.307466
+      ],
+      [
+       53.321429,
+       24.30638
+      ],
+      [
+       53.321429,
+       24.305475
+      ],
+      [
+       53.321034,
+       24.305113
+      ],
+      [
+       53.321823,
+       24.305294
+      ],
+      [
+       53.322414,
+       24.305837
+      ],
+      [
+       53.323005,
+       24.305837
+      ],
+      [
+       53.323005,
+       24.306561
       ]
      ]
     ]
@@ -40,40 +128,40 @@
     "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
     "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
     "centre": [
-     53.32068,
-     24.285403
+     53.319974,
+     24.306744
     ],
-    "area_ha": 1.2,
-    "pixels": 30,
+    "area_ha": 9.08,
+    "pixels": 227,
     "index": "bright",
-    "baseline": 0.362,
-    "recent": 0.444,
-    "change": 0.08,
-    "z": 4.4,
+    "baseline": 0.233,
+    "recent": 0.16,
+    "change": -0.07,
+    "z": 4.7,
     "persistence": 1.0,
-    "obs_baseline": 15,
-    "obs_recent": 5,
-    "confidence": 0.91,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.85,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.53,
+    "data_quality": 0.62,
+    "severity": 0.85,
     "bbox_px": [
-     151,
-     241,
-     161,
-     253
+     129,
+     118,
+     168,
+     138
     ],
     "id": "SAT-TDF-001",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-001_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-001_after.jpg",
      "box": [
-      0.396,
-      0.375,
-      0.604,
-      0.625
+      0.271,
+      0.376,
+      0.729,
+      0.612
      ],
-     "metres": 960
+     "metres": 1700
     }
    }
   },
@@ -84,20 +172,72 @@
     "coordinates": [
      [
       [
-       53.299557,
-       24.282489
+       53.4233,
+       24.21733
       ],
       [
-       53.300936,
-       24.281765
+       53.422709,
+       24.216787
       ],
       [
-       53.300936,
-       24.281946
+       53.423892,
+       24.216063
       ],
       [
-       53.299557,
-       24.282489
+       53.424089,
+       24.214253
+      ],
+      [
+       53.42468,
+       24.213348
+      ],
+      [
+       53.424286,
+       24.2119
+      ],
+      [
+       53.424483,
+       24.211538
+      ],
+      [
+       53.425074,
+       24.211357
+      ],
+      [
+       53.424483,
+       24.212081
+      ],
+      [
+       53.424877,
+       24.212443
+      ],
+      [
+       53.424877,
+       24.213348
+      ],
+      [
+       53.424286,
+       24.215158
+      ],
+      [
+       53.42468,
+       24.215339
+      ],
+      [
+       53.424483,
+       24.215882
+      ],
+      [
+       53.4233,
+       24.216606
+      ],
+      [
+       53.423103,
+       24.216968
+      ],
+      [
+       53.4233,
+       24.21733
       ]
      ]
     ]
@@ -105,40 +245,108 @@
    "properties": {
     "kind": "water_change",
     "label": "Shoreline or water change",
-    "explanation": "Pixels switched between water and land (MNDWI) compared with last season.",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
     "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.300263,
-     24.282142
+     53.424241,
+     24.214399
     ],
-    "area_ha": 0.48,
-    "pixels": 12,
+    "area_ha": 3.84,
+    "pixels": 96,
     "index": "mndwi",
-    "baseline": 0.638,
-    "recent": 0.073,
-    "change": -0.58,
-    "z": 7.3,
-    "persistence": 0.67,
-    "obs_baseline": 5,
-    "obs_recent": 3,
-    "confidence": 0.82,
+    "baseline": 0.285,
+    "recent": -0.427,
+    "change": -0.727,
+    "z": 4.1,
+    "persistence": 1.0,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.79,
     "confidence_band": "high",
-    "data_quality": 0.83,
-    "severity": 0.58,
+    "data_quality": 0.5,
+    "severity": 0.73,
     "bbox_px": [
-     48,
-     262,
-     56,
-     267
+     673,
+     622,
+     686,
+     656
     ],
     "id": "SAT-TDF-002",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-002_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-002_after.jpg",
      "box": [
-      0.417,
+      0.419,
+      0.446,
+      0.595,
+      0.905
+     ],
+     "metres": 1480
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.309606,
+       24.283394
+      ],
+      [
+       53.309606,
+       24.28267
+      ],
+      [
+       53.31,
+       24.282851
+      ],
+      [
+       53.309606,
+       24.283394
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
+    "centre": [
+     53.309715,
+     24.283012
+    ],
+    "area_ha": 0.36,
+    "pixels": 9,
+    "index": "mndwi",
+    "baseline": 0.198,
+    "recent": -0.347,
+    "change": -0.558,
+    "z": 11.1,
+    "persistence": 1.0,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.9,
+    "confidence_band": "high",
+    "data_quality": 0.5,
+    "severity": 0.6,
+    "bbox_px": [
+     99,
+     257,
+     102,
+     262
+    ],
+    "id": "SAT-TDF-003",
+    "crop": {
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-003_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-003_after.jpg",
+     "box": [
+      0.479,
       0.458,
-      0.583,
+      0.542,
       0.562
      ],
      "metres": 960
@@ -152,69 +360,65 @@
     "coordinates": [
      [
       [
-       53.323005,
-       24.279955
+       53.309015,
+       24.28448
       ],
       [
-       53.322611,
-       24.279955
+       53.309606,
+       24.28448
       ],
       [
-       53.32202,
-       24.279412
+       53.309606,
+       24.283937
       ],
       [
-       53.322611,
-       24.279412
+       53.309015,
+       24.283937
       ],
       [
-       53.322611,
-       24.279774
-      ],
-      [
-       53.323005,
-       24.279955
+       53.309015,
+       24.28448
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.322463,
-     24.279638
+     53.309245,
+     24.284299
     ],
-    "area_ha": 0.48,
-    "pixels": 12,
-    "index": "bright",
-    "baseline": 0.364,
-    "recent": 0.459,
-    "change": 0.1,
-    "z": 5.0,
+    "area_ha": 0.24,
+    "pixels": 6,
+    "index": "mndwi",
+    "baseline": 0.332,
+    "recent": -0.326,
+    "change": -0.652,
+    "z": 12.0,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.94,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.9,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.5,
+    "data_quality": 0.5,
+    "severity": 0.59,
     "bbox_px": [
-     162,
-     276,
-     168,
-     280
+     96,
+     251,
+     99,
+     254
     ],
-    "id": "SAT-TDF-003",
+    "id": "SAT-TDF-004",
     "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-003_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-003_after.jpg",
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-004_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-004_after.jpg",
      "box": [
-      0.438,
-      0.458,
-      0.562,
+      0.479,
+      0.479,
+      0.542,
       0.542
      ],
      "metres": 960
@@ -228,281 +432,61 @@
     "coordinates": [
      [
       [
-       53.321232,
-       24.279593
+       53.309409,
+       24.281946
       ],
       [
-       53.321232,
-       24.279231
+       53.309803,
+       24.281946
       ],
       [
-       53.322611,
-       24.277783
+       53.309803,
+       24.281222
       ],
       [
-       53.322217,
-       24.278507
+       53.309409,
+       24.281222
       ],
       [
-       53.322414,
-       24.278688
-      ],
-      [
-       53.321232,
-       24.279593
+       53.309409,
+       24.281946
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.321913,
-     24.278756
+     53.309527,
+     24.281656
     ],
-    "area_ha": 0.96,
-    "pixels": 24,
-    "index": "bright",
-    "baseline": 0.36,
-    "recent": 0.44,
-    "change": 0.08,
-    "z": 4.2,
-    "persistence": 1.0,
-    "obs_baseline": 13,
-    "obs_recent": 5,
-    "confidence": 0.89,
-    "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.5,
-    "bbox_px": [
-     158,
-     278,
-     166,
-     289
-    ],
-    "id": "SAT-TDF-004",
-    "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-004_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-004_after.jpg",
-     "box": [
-      0.417,
-      0.396,
-      0.583,
-      0.625
-     ],
-     "metres": 960
-    }
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       53.321626,
-       24.28991
-      ],
-      [
-       53.32202,
-       24.288824
-      ],
-      [
-       53.322217,
-       24.289186
-      ],
-      [
-       53.321823,
-       24.289367
-      ],
-      [
-       53.321823,
-       24.28991
-      ],
-      [
-       53.321626,
-       24.28991
-      ]
-     ]
-    ]
-   },
-   "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
-    "centre": [
-     53.321894,
-     24.28935
-    ],
-    "area_ha": 0.44,
-    "pixels": 11,
-    "index": "bright",
+    "area_ha": 0.2,
+    "pixels": 5,
+    "index": "mndwi",
     "baseline": 0.389,
-    "recent": 0.456,
-    "change": 0.068,
-    "z": 4.6,
+    "recent": -0.101,
+    "change": -0.49,
+    "z": 9.8,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.92,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.9,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.48,
+    "data_quality": 0.5,
+    "severity": 0.59,
     "bbox_px": [
-     160,
-     221,
-     164,
-     228
+     98,
+     265,
+     100,
+     269
     ],
     "id": "SAT-TDF-005",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-005_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-005_after.jpg",
-     "box": [
-      0.458,
-      0.438,
-      0.542,
-      0.583
-     ],
-     "metres": 960
-    }
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       53.321429,
-       24.275973
-      ],
-      [
-       53.321232,
-       24.275792
-      ],
-      [
-       53.321626,
-       24.274887
-      ],
-      [
-       53.321626,
-       24.275792
-      ],
-      [
-       53.321429,
-       24.275973
-      ]
-     ]
-    ]
-   },
-   "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
-    "centre": [
-     53.321518,
-     24.275512
-    ],
-    "area_ha": 0.44,
-    "pixels": 11,
-    "index": "bright",
-    "baseline": 0.36,
-    "recent": 0.451,
-    "change": 0.099,
-    "z": 4.6,
-    "persistence": 1.0,
-    "obs_baseline": 13,
-    "obs_recent": 5,
-    "confidence": 0.92,
-    "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.48,
-    "bbox_px": [
-     158,
-     298,
-     161,
-     305
-    ],
-    "id": "SAT-TDF-006",
-    "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-006_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-006_after.jpg",
-     "box": [
-      0.479,
-      0.438,
-      0.542,
-      0.583
-     ],
-     "metres": 960
-    }
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       53.323202,
-       24.273982
-      ],
-      [
-       53.323202,
-       24.273439
-      ],
-      [
-       53.323399,
-       24.27362
-      ],
-      [
-       53.323202,
-       24.273982
-      ]
-     ]
-    ]
-   },
-   "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
-    "centre": [
-     53.323241,
-     24.273692
-    ],
-    "area_ha": 0.2,
-    "pixels": 5,
-    "index": "bright",
-    "baseline": 0.319,
-    "recent": 0.39,
-    "change": 0.073,
-    "z": 4.9,
-    "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.93,
-    "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.47,
-    "bbox_px": [
-     168,
-     309,
-     170,
-     313
-    ],
-    "id": "SAT-TDF-007",
-    "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-007_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-007_after.jpg",
      "box": [
       0.479,
       0.458,
@@ -520,62 +504,66 @@
     "coordinates": [
      [
       [
-       53.321232,
-       24.291357
+       53.417389,
+       24.222579
       ],
       [
-       53.321429,
-       24.290271
+       53.417192,
+       24.222398
       ],
       [
-       53.321626,
-       24.290814
+       53.417783,
+       24.221855
       ],
       [
-       53.321232,
-       24.291357
+       53.41798,
+       24.222036
+      ],
+      [
+       53.417389,
+       24.222579
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.321429,
-     24.290833
+     53.417603,
+     24.222232
     ],
-    "area_ha": 0.4,
-    "pixels": 10,
-    "index": "bright",
-    "baseline": 0.368,
-    "recent": 0.442,
-    "change": 0.071,
-    "z": 4.4,
+    "area_ha": 0.48,
+    "pixels": 12,
+    "index": "mndwi",
+    "baseline": 0.476,
+    "recent": -0.255,
+    "change": -0.73,
+    "z": 6.4,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.91,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.93,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.47,
+    "data_quality": 0.62,
+    "severity": 0.55,
     "bbox_px": [
-     158,
-     213,
-     161,
-     220
+     645,
+     593,
+     650,
+     598
     ],
-    "id": "SAT-TDF-008",
+    "id": "SAT-TDF-006",
     "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-008_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-008_after.jpg",
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-006_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-006_after.jpg",
      "box": [
-      0.479,
-      0.438,
-      0.542,
-      0.583
+      0.458,
+      0.458,
+      0.562,
+      0.562
      ],
      "metres": 960
     }
@@ -588,24 +576,176 @@
     "coordinates": [
      [
       [
-       53.322611,
-       24.281946
+       53.410493,
+       24.224208
       ],
       [
-       53.323005,
-       24.281946
+       53.411281,
+       24.223484
       ],
       [
-       53.323005,
-       24.281041
+       53.412069,
+       24.223846
       ],
       [
-       53.322611,
-       24.281041
+       53.41266,
+       24.223303
       ],
       [
-       53.322611,
-       24.281946
+       53.413251,
+       24.223484
+      ],
+      [
+       53.413054,
+       24.223846
+      ],
+      [
+       53.410493,
+       24.224208
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
+    "centre": [
+     53.411915,
+     24.223811
+    ],
+    "area_ha": 1.84,
+    "pixels": 46,
+    "index": "mndwi",
+    "baseline": 0.214,
+    "recent": -0.415,
+    "change": -0.66,
+    "z": 4.8,
+    "persistence": 1.0,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.83,
+    "confidence_band": "high",
+    "data_quality": 0.5,
+    "severity": 0.6,
+    "bbox_px": [
+     611,
+     584,
+     626,
+     590
+    ],
+    "id": "SAT-TDF-007",
+    "crop": {
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-007_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-007_after.jpg",
+     "box": [
+      0.354,
+      0.438,
+      0.667,
+      0.562
+     ],
+     "metres": 960
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.414433,
+       24.223303
+      ],
+      [
+       53.415222,
+       24.223122
+      ],
+      [
+       53.415616,
+       24.222579
+      ],
+      [
+       53.416404,
+       24.222579
+      ],
+      [
+       53.415813,
+       24.223122
+      ],
+      [
+       53.414433,
+       24.223303
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
+    "centre": [
+     53.415585,
+     24.222948
+    ],
+    "area_ha": 1.04,
+    "pixels": 26,
+    "index": "mndwi",
+    "baseline": 0.304,
+    "recent": -0.441,
+    "change": -0.746,
+    "z": 4.4,
+    "persistence": 1.0,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.81,
+    "confidence_band": "high",
+    "data_quality": 0.5,
+    "severity": 0.52,
+    "bbox_px": [
+     631,
+     589,
+     642,
+     594
+    ],
+    "id": "SAT-TDF-008",
+    "crop": {
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-008_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-008_after.jpg",
+     "box": [
+      0.396,
+      0.458,
+      0.625,
+      0.562
+     ],
+     "metres": 960
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.318079,
+       24.280136
+      ],
+      [
+       53.317882,
+       24.279412
+      ],
+      [
+       53.318276,
+       24.27905
+      ],
+      [
+       53.318079,
+       24.280136
       ]
      ]
     ]
@@ -616,28 +756,28 @@
     "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
     "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
     "centre": [
-     53.322709,
-     24.281584
+     53.318061,
+     24.27956
     ],
-    "area_ha": 0.24,
-    "pixels": 6,
+    "area_ha": 0.44,
+    "pixels": 11,
     "index": "bright",
-    "baseline": 0.374,
-    "recent": 0.46,
-    "change": 0.088,
-    "z": 4.5,
+    "baseline": 0.324,
+    "recent": 0.397,
+    "change": 0.066,
+    "z": 4.4,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 4,
-    "confidence": 0.91,
+    "obs_baseline": 3,
+    "obs_recent": 2,
+    "confidence": 0.88,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.46,
+    "data_quality": 0.88,
+    "severity": 0.47,
     "bbox_px": [
-     165,
-     265,
-     167,
-     270
+     141,
+     275,
+     144,
+     282
     ],
     "id": "SAT-TDF-009",
     "crop": {
@@ -645,6 +785,74 @@
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-009_after.jpg",
      "box": [
       0.479,
+      0.438,
+      0.542,
+      0.583
+     ],
+     "metres": 960
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.385468,
+       24.215701
+      ],
+      [
+       53.385468,
+       24.214977
+      ],
+      [
+       53.385665,
+       24.215339
+      ],
+      [
+       53.385468,
+       24.215701
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below its level in the previous passes.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.385524,
+     24.215365
+    ],
+    "area_ha": 0.28,
+    "pixels": 7,
+    "index": "ndvi",
+    "baseline": 0.334,
+    "recent": 0.202,
+    "change": -0.13,
+    "z": 4.3,
+    "persistence": 1.0,
+    "obs_baseline": 3,
+    "obs_recent": 2,
+    "confidence": 0.88,
+    "confidence_band": "high",
+    "data_quality": 0.88,
+    "severity": 0.45,
+    "bbox_px": [
+     484,
+     631,
+     486,
+     636
+    ],
+    "id": "SAT-TDF-010",
+    "crop": {
+     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-010_before.jpg",
+     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-010_after.jpg",
+     "box": [
+      0.479,
       0.458,
       0.521,
       0.562
@@ -660,20 +868,24 @@
     "coordinates": [
      [
       [
-       53.321823,
-       24.274163
+       53.417389,
+       24.22276
       ],
       [
-       53.322217,
-       24.273077
+       53.418177,
+       24.22276
       ],
       [
-       53.322611,
-       24.27362
+       53.418177,
+       24.222398
       ],
       [
-       53.321823,
-       24.274163
+       53.417389,
+       24.222398
+      ],
+      [
+       53.417389,
+       24.22276
       ]
      ]
     ]
@@ -684,103 +896,35 @@
     "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
     "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
     "centre": [
-     53.322229,
-     24.273676
-    ],
-    "area_ha": 0.64,
-    "pixels": 16,
-    "index": "bright",
-    "baseline": 0.343,
-    "recent": 0.43,
-    "change": 0.085,
-    "z": 4.4,
-    "persistence": 0.8,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.82,
-    "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.49,
-    "bbox_px": [
-     161,
-     308,
-     166,
-     315
-    ],
-    "id": "SAT-TDF-010",
-    "crop": {
-     "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-010_before.jpg",
-     "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-010_after.jpg",
-     "box": [
-      0.458,
-      0.438,
-      0.562,
-      0.583
-     ],
-     "metres": 960
-    }
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
-       53.318276,
-       24.291719
-      ],
-      [
-       53.318276,
-       24.291538
-      ],
-      [
-       53.31867,
-       24.291538
-      ],
-      [
-       53.318276,
-       24.291719
-      ]
-     ]
-    ]
-   },
-   "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
-    "centre": [
-     53.318433,
-     24.291611
+     53.417704,
+     24.222688
     ],
     "area_ha": 0.2,
     "pixels": 5,
     "index": "bright",
-    "baseline": 0.345,
-    "recent": 0.422,
-    "change": 0.077,
-    "z": 4.1,
+    "baseline": 0.182,
+    "recent": 0.243,
+    "change": 0.075,
+    "z": 5.0,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.89,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.84,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.44,
+    "data_quality": 0.5,
+    "severity": 0.47,
     "bbox_px": [
-     143,
-     211,
-     146,
-     213
+     646,
+     592,
+     650,
+     594
     ],
     "id": "SAT-TDF-011",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-011_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-011_after.jpg",
      "box": [
-      0.479,
+      0.458,
       0.479,
       0.542,
       0.521
@@ -796,62 +940,66 @@
     "coordinates": [
      [
       [
-       53.321034,
-       24.276878
+       53.425074,
+       24.210633
       ],
       [
-       53.321429,
-       24.277059
+       53.425271,
+       24.210633
       ],
       [
-       53.321034,
-       24.277059
+       53.425271,
+       24.20991
       ],
       [
-       53.321034,
-       24.276878
+       53.425074,
+       24.20991
+      ],
+      [
+       53.425074,
+       24.210633
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.321182,
-     24.277014
+     53.425074,
+     24.210362
     ],
     "area_ha": 0.16,
     "pixels": 4,
-    "index": "bright",
-    "baseline": 0.366,
-    "recent": 0.446,
-    "change": 0.087,
-    "z": 4.1,
+    "index": "mndwi",
+    "baseline": 0.608,
+    "recent": -0.229,
+    "change": -0.834,
+    "z": 4.6,
     "persistence": 1.0,
-    "obs_baseline": 13,
-    "obs_recent": 5,
-    "confidence": 0.89,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.85,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.44,
+    "data_quality": 0.62,
+    "severity": 0.46,
     "bbox_px": [
-     157,
-     292,
-     160,
-     294
+     685,
+     659,
+     686,
+     663
     ],
     "id": "SAT-TDF-012",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-012_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-012_after.jpg",
      "box": [
-      0.479,
-      0.479,
-      0.542,
-      0.521
+      0.5,
+      0.917,
+      0.521,
+      1.0
      ],
      "metres": 960
     }
@@ -864,66 +1012,70 @@
     "coordinates": [
      [
       [
-       53.317488,
-       24.292624
+       53.394729,
+       24.23543
       ],
       [
-       53.318079,
-       24.292624
+       53.395911,
+       24.233982
       ],
       [
-       53.318079,
-       24.292081
+       53.396108,
+       24.233258
       ],
       [
-       53.317488,
-       24.292081
+       53.396502,
+       24.233077
       ],
       [
-       53.317488,
-       24.292624
+       53.39532,
+       24.235068
+      ],
+      [
+       53.394729,
+       24.23543
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.317645,
-     24.292407
+     53.395692,
+     24.234239
     ],
-    "area_ha": 0.2,
-    "pixels": 5,
-    "index": "bright",
-    "baseline": 0.334,
-    "recent": 0.404,
-    "change": 0.064,
-    "z": 4.0,
+    "area_ha": 1.04,
+    "pixels": 26,
+    "index": "mndwi",
+    "baseline": 0.63,
+    "recent": -0.163,
+    "change": -0.789,
+    "z": 3.5,
     "persistence": 1.0,
-    "obs_baseline": 14,
-    "obs_recent": 5,
-    "confidence": 0.88,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.78,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.43,
+    "data_quality": 0.62,
+    "severity": 0.49,
     "bbox_px": [
-     139,
-     206,
-     142,
-     209
+     531,
+     522,
+     541,
+     536
     ],
     "id": "SAT-TDF-013",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-013_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-013_after.jpg",
      "box": [
-      0.479,
-      0.479,
-      0.542,
-      0.542
+      0.396,
+      0.354,
+      0.604,
+      0.646
      ],
      "metres": 960
     }
@@ -936,65 +1088,61 @@
     "coordinates": [
      [
       [
-       53.319852,
-       24.278326
+       53.329113,
+       24.314887
       ],
       [
-       53.320049,
-       24.278326
+       53.328719,
+       24.315068
       ],
       [
-       53.320049,
-       24.277602
+       53.328128,
+       24.314706
       ],
       [
-       53.319852,
-       24.277602
-      ],
-      [
-       53.319852,
-       24.278326
+       53.329113,
+       24.314887
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.319852,
-     24.278054
+     53.328632,
+     24.314847
     ],
-    "area_ha": 0.16,
-    "pixels": 4,
-    "index": "bright",
-    "baseline": 0.347,
-    "recent": 0.419,
-    "change": 0.073,
-    "z": 3.9,
+    "area_ha": 0.36,
+    "pixels": 9,
+    "index": "mndwi",
+    "baseline": 0.455,
+    "recent": -0.024,
+    "change": -0.47,
+    "z": 4.4,
     "persistence": 1.0,
-    "obs_baseline": 13,
-    "obs_recent": 6,
-    "confidence": 0.88,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.83,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.43,
+    "data_quality": 0.62,
+    "severity": 0.46,
     "bbox_px": [
-     151,
-     285,
-     152,
-     289
+     193,
+     82,
+     199,
+     85
     ],
     "id": "SAT-TDF-014",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-014_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-014_after.jpg",
      "box": [
-      0.5,
-      0.458,
-      0.521,
+      0.438,
+      0.479,
+      0.562,
       0.542
      ],
      "metres": 960
@@ -1008,66 +1156,66 @@
     "coordinates": [
      [
       [
-       53.319852,
-       24.280498
+       53.418966,
+       24.221493
       ],
       [
-       53.320246,
-       24.280498
+       53.420148,
+       24.221493
       ],
       [
-       53.320246,
-       24.279774
+       53.420148,
+       24.220588
       ],
       [
-       53.319852,
-       24.279774
+       53.418966,
+       24.220588
       ],
       [
-       53.319852,
-       24.280498
+       53.418966,
+       24.221493
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.319951,
-     24.280226
+     53.419478,
+     24.221149
     ],
-    "area_ha": 0.24,
-    "pixels": 6,
-    "index": "bright",
-    "baseline": 0.368,
-    "recent": 0.426,
-    "change": 0.055,
-    "z": 3.7,
+    "area_ha": 0.4,
+    "pixels": 10,
+    "index": "mndwi",
+    "baseline": 0.421,
+    "recent": -0.314,
+    "change": -0.733,
+    "z": 3.9,
     "persistence": 1.0,
-    "obs_baseline": 12,
-    "obs_recent": 5,
-    "confidence": 0.87,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.8,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.43,
+    "data_quality": 0.62,
+    "severity": 0.45,
     "bbox_px": [
-     151,
-     273,
-     153,
-     277
+     654,
+     599,
+     660,
+     604
     ],
     "id": "SAT-TDF-015",
     "crop": {
      "before": "data/satellite/north_tidal_flats/crops/SAT-TDF-015_before.jpg",
      "after": "data/satellite/north_tidal_flats/crops/SAT-TDF-015_after.jpg",
      "box": [
-      0.479,
+      0.438,
       0.458,
-      0.521,
-      0.542
+      0.562,
+      0.562
      ],
      "metres": 960
     }
@@ -1080,52 +1228,52 @@
     "coordinates": [
      [
       [
-       53.323399,
-       24.27905
+       53.414631,
+       24.222941
       ],
       [
-       53.323596,
-       24.278688
+       53.414433,
+       24.223122
       ],
       [
-       53.323793,
-       24.278869
+       53.414236,
+       24.222941
       ],
       [
-       53.323399,
-       24.27905
+       53.414631,
+       24.222941
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "moisture_stress",
+    "label": "Crop water stress",
+    "explanation": "Vegetation is present but its moisture index (NDMI) fell sharply since the previous passes.",
+    "could_be": "Irrigation failure, salinity or heat stress; needs a field check.",
     "centre": [
-     53.323557,
-     24.278869
+     53.414433,
+     24.222986
     ],
-    "area_ha": 0.2,
-    "pixels": 5,
-    "index": "bright",
-    "baseline": 0.415,
-    "recent": 0.471,
-    "change": 0.056,
-    "z": 3.7,
+    "area_ha": 0.16,
+    "pixels": 4,
+    "index": "ndmi",
+    "baseline": -0.029,
+    "recent": -0.263,
+    "change": -0.222,
+    "z": 4.3,
     "persistence": 1.0,
-    "obs_baseline": 13,
-    "obs_recent": 5,
-    "confidence": 0.87,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.8,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.43,
+    "data_quality": 0.5,
+    "severity": 0.44,
     "bbox_px": [
-     169,
-     281,
-     172,
-     284
+     630,
+     590,
+     633,
+     592
     ],
     "id": "SAT-TDF-016"
    }
@@ -1137,56 +1285,60 @@
     "coordinates": [
      [
       [
-       53.322611,
-       24.286652
+       53.306256,
+       24.292262
       ],
       [
-       53.323005,
-       24.286652
+       53.306059,
+       24.2919
       ],
       [
-       53.323005,
-       24.28629
+       53.306453,
+       24.291357
       ],
       [
-       53.322611,
-       24.28629
+       53.30665,
+       24.291538
       ],
       [
-       53.322611,
-       24.286652
+       53.306453,
+       24.292262
+      ],
+      [
+       53.306256,
+       24.292262
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "surface_disturbance",
-    "label": "New ground disturbance",
-    "explanation": "Bare ground changed brightness and texture beyond its normal variation.",
-    "could_be": "Earthworks, new tracks, stockpiles or dumped material. Unverified until inspected.",
+    "kind": "water_change",
+    "label": "Shoreline or water change",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
+    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.322709,
-     24.286561
+     53.306371,
+     24.291855
     ],
-    "area_ha": 0.16,
-    "pixels": 4,
-    "index": "bright",
-    "baseline": 0.354,
-    "recent": 0.443,
-    "change": 0.09,
-    "z": 3.7,
+    "area_ha": 0.48,
+    "pixels": 12,
+    "index": "mndwi",
+    "baseline": 0.28,
+    "recent": -0.207,
+    "change": -0.495,
+    "z": 3.5,
     "persistence": 1.0,
-    "obs_baseline": 15,
-    "obs_recent": 4,
-    "confidence": 0.86,
+    "obs_baseline": 4,
+    "obs_recent": 1,
+    "confidence": 0.8,
     "confidence_band": "high",
-    "data_quality": 1.0,
-    "severity": 0.42,
+    "data_quality": 0.75,
+    "severity": 0.44,
     "bbox_px": [
-     165,
-     239,
-     167,
-     241
+     81,
+     208,
+     85,
+     214
     ],
     "id": "SAT-TDF-017"
    }
@@ -1198,52 +1350,52 @@
     "coordinates": [
      [
       [
-       53.341921,
-       24.312172
+       53.309409,
+       24.283937
       ],
       [
-       53.341724,
-       24.312534
+       53.309409,
+       24.283575
       ],
       [
-       53.34133,
-       24.312353
+       53.309606,
+       24.283575
       ],
       [
-       53.341921,
-       24.312172
+       53.309409,
+       24.283937
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "water_change",
-    "label": "Shoreline or water change",
-    "explanation": "Pixels switched between water and land (MNDWI) compared with last season.",
-    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
+    "kind": "moisture_stress",
+    "label": "Crop water stress",
+    "explanation": "Vegetation is present but its moisture index (NDMI) fell sharply since the previous passes.",
+    "could_be": "Irrigation failure, salinity or heat stress; needs a field check.",
     "centre": [
-     53.341668,
-     24.312327
+     53.309488,
+     24.283719
     ],
-    "area_ha": 0.28,
-    "pixels": 7,
-    "index": "mndwi",
-    "baseline": 0.738,
-    "recent": 0.038,
-    "change": -0.745,
-    "z": 3.6,
+    "area_ha": 0.2,
+    "pixels": 5,
+    "index": "ndmi",
+    "baseline": 0.461,
+    "recent": 0.317,
+    "change": -0.125,
+    "z": 4.2,
     "persistence": 1.0,
-    "obs_baseline": 7,
-    "obs_recent": 2,
-    "confidence": 0.81,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.79,
     "confidence_band": "high",
-    "data_quality": 0.75,
-    "severity": 0.43,
+    "data_quality": 0.5,
+    "severity": 0.44,
     "bbox_px": [
-     260,
-     96,
-     264,
-     99
+     98,
+     254,
+     100,
+     257
     ],
     "id": "SAT-TDF-018"
    }
@@ -1255,56 +1407,52 @@
     "coordinates": [
      [
       [
-       53.328719,
-       24.285566
+       53.386256,
+       24.216787
       ],
       [
-       53.329113,
-       24.285566
+       53.386453,
+       24.216244
       ],
       [
-       53.329113,
-       24.284842
+       53.38665,
+       24.216425
       ],
       [
-       53.328719,
-       24.284842
-      ],
-      [
-       53.328719,
-       24.285566
+       53.386256,
+       24.216787
       ]
      ]
     ]
    },
    "properties": {
-    "kind": "water_change",
-    "label": "Shoreline or water change",
-    "explanation": "Pixels switched between water and land (MNDWI) compared with last season.",
-    "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below its level in the previous passes.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
     "centre": [
-     53.328798,
-     24.285312
+     53.386425,
+     24.216555
     ],
-    "area_ha": 0.2,
-    "pixels": 5,
-    "index": "mndwi",
-    "baseline": 0.611,
-    "recent": -0.017,
-    "change": -0.582,
-    "z": 3.2,
-    "persistence": 0.67,
-    "obs_baseline": 9,
-    "obs_recent": 3,
-    "confidence": 0.66,
-    "confidence_band": "medium",
-    "data_quality": 0.88,
-    "severity": 0.41,
+    "area_ha": 0.28,
+    "pixels": 7,
+    "index": "ndvi",
+    "baseline": 0.38,
+    "recent": 0.217,
+    "change": -0.156,
+    "z": 3.6,
+    "persistence": 1.0,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.79,
+    "confidence_band": "high",
+    "data_quality": 0.62,
+    "severity": 0.43,
     "bbox_px": [
-     196,
-     245,
-     198,
-     249
+     488,
+     625,
+     491,
+     629
     ],
     "id": "SAT-TDF-019"
    }
@@ -1316,24 +1464,32 @@
     "coordinates": [
      [
       [
-       53.328522,
-       24.282489
+       53.310985,
+       24.29371
       ],
       [
-       53.328719,
-       24.282489
+       53.310985,
+       24.292986
       ],
       [
-       53.328719,
-       24.281765
+       53.311379,
+       24.292624
       ],
       [
-       53.328522,
-       24.281765
+       53.311773,
+       24.292624
       ],
       [
-       53.328522,
-       24.282489
+       53.310985,
+       24.293167
+      ],
+      [
+       53.311182,
+       24.293348
+      ],
+      [
+       53.310985,
+       24.29371
       ]
      ]
     ]
@@ -1341,31 +1497,31 @@
    "properties": {
     "kind": "water_change",
     "label": "Shoreline or water change",
-    "explanation": "Pixels switched between water and land (MNDWI) compared with last season.",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
     "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.328522,
-     24.282217
+     53.311258,
+     24.293028
     ],
-    "area_ha": 0.16,
-    "pixels": 4,
+    "area_ha": 0.52,
+    "pixels": 13,
     "index": "mndwi",
-    "baseline": 0.789,
-    "recent": 0.038,
-    "change": -0.751,
-    "z": 3.1,
-    "persistence": 0.67,
-    "obs_baseline": 7,
-    "obs_recent": 3,
-    "confidence": 0.66,
-    "confidence_band": "medium",
-    "data_quality": 0.88,
-    "severity": 0.4,
+    "baseline": 0.264,
+    "recent": -0.327,
+    "change": -0.647,
+    "z": 3.3,
+    "persistence": 1.0,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.77,
+    "confidence_band": "high",
+    "data_quality": 0.62,
+    "severity": 0.44,
     "bbox_px": [
-     195,
-     262,
-     196,
-     266
+     106,
+     200,
+     111,
+     207
     ],
     "id": "SAT-TDF-020"
    }
@@ -1377,20 +1533,81 @@
     "coordinates": [
      [
       [
-       53.328522,
-       24.283575
+       53.396897,
+       24.218959
       ],
       [
-       53.328325,
-       24.283575
+       53.397291,
+       24.218959
       ],
       [
-       53.328325,
-       24.283032
+       53.397291,
+       24.218597
       ],
       [
-       53.328522,
-       24.283575
+       53.396897,
+       24.218597
+      ],
+      [
+       53.396897,
+       24.218959
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "moisture_stress",
+    "label": "Crop water stress",
+    "explanation": "Vegetation is present but its moisture index (NDMI) fell sharply since the previous passes.",
+    "could_be": "Irrigation failure, salinity or heat stress; needs a field check.",
+    "centre": [
+     53.396995,
+     24.218869
+    ],
+    "area_ha": 0.16,
+    "pixels": 4,
+    "index": "ndmi",
+    "baseline": -0.134,
+    "recent": -0.284,
+    "change": -0.149,
+    "z": 3.7,
+    "persistence": 1.0,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.79,
+    "confidence_band": "high",
+    "data_quality": 0.62,
+    "severity": 0.42,
+    "bbox_px": [
+     542,
+     613,
+     544,
+     615
+    ],
+    "id": "SAT-TDF-021"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.310197,
+       24.282489
+      ],
+      [
+       53.310394,
+       24.281946
+      ],
+      [
+       53.310591,
+       24.282308
+      ],
+      [
+       53.310197,
+       24.282489
       ]
      ]
     ]
@@ -1398,33 +1615,94 @@
    "properties": {
     "kind": "water_change",
     "label": "Shoreline or water change",
-    "explanation": "Pixels switched between water and land (MNDWI) compared with last season.",
+    "explanation": "Pixels switched between water and land (MNDWI) since the previous passes.",
     "could_be": "A wet salt flat (sabkha) after rain, reclamation, dredging, a new pond or channel, or a tide difference.",
     "centre": [
-     53.328391,
-     24.283363
+     53.310422,
+     24.282256
     ],
-    "area_ha": 0.24,
-    "pixels": 6,
+    "area_ha": 0.28,
+    "pixels": 7,
     "index": "mndwi",
-    "baseline": 0.695,
-    "recent": -0.058,
-    "change": -0.753,
-    "z": 3.1,
-    "persistence": 0.67,
-    "obs_baseline": 8,
-    "obs_recent": 3,
-    "confidence": 0.65,
-    "confidence_band": "medium",
-    "data_quality": 0.88,
-    "severity": 0.4,
+    "baseline": 0.152,
+    "recent": -0.282,
+    "change": -0.429,
+    "z": 3.4,
+    "persistence": 1.0,
+    "obs_baseline": 3,
+    "obs_recent": 1,
+    "confidence": 0.78,
+    "confidence_band": "high",
+    "data_quality": 0.62,
+    "severity": 0.42,
     "bbox_px": [
-     194,
-     256,
-     196,
-     260
+     102,
+     262,
+     105,
+     266
     ],
-    "id": "SAT-TDF-021"
+    "id": "SAT-TDF-022"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       53.399261,
+       24.22095
+      ],
+      [
+       53.399852,
+       24.22095
+      ],
+      [
+       53.399852,
+       24.220588
+      ],
+      [
+       53.399261,
+       24.220588
+      ],
+      [
+       53.399261,
+       24.22095
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "vegetation_loss",
+    "label": "Vegetation loss",
+    "explanation": "Green cover (NDVI) dropped well below its level in the previous passes.",
+    "could_be": "Clearing, die-back, grazing, drought or a harvested field.",
+    "centre": [
+     53.399458,
+     24.22086
+    ],
+    "area_ha": 0.16,
+    "pixels": 4,
+    "index": "ndvi",
+    "baseline": 0.384,
+    "recent": 0.219,
+    "change": -0.165,
+    "z": 2.8,
+    "persistence": 1.0,
+    "obs_baseline": 2,
+    "obs_recent": 1,
+    "confidence": 0.71,
+    "confidence_band": "high",
+    "data_quality": 0.5,
+    "severity": 0.39,
+    "bbox_px": [
+     554,
+     602,
+     557,
+     604
+    ],
+    "id": "SAT-TDF-023"
    }
   }
  ]

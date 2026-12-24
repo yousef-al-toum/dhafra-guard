@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/code-MIT-006588">
   <img alt="No build step" src="https://img.shields.io/badge/build-none%20needed-006548">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-128%20Node%20%2B%2011%20Python-B99A50">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-151%20Node%20%2B%2011%20Python-B99A50">
   <img alt="Field app works offline" src="https://img.shields.io/badge/field%20app-works%20offline-22282A">
 </p>
 
@@ -34,7 +34,7 @@
 | **Innovation** | Layered AI, thermal drone view, an operations agent with human approval, a digital twin | [Flight console](https://abood.media/tatweer/demo/index.html?as=controller#/fleet/UAV-06/control), [operations agent](https://abood.media/tatweer/demo/index.html?as=controller#/agent) |
 | **Tested with people** | 12 people outside the team over three rounds; every finding traced to a change | [Tested with real people](#tested-with-real-people) |
 | **Feasibility** | Commercial drones, a costed pilot, and a software-first start with no aircraft | [Established hardware](#established-hardware-our-operations-and-intelligence), [feasibility study](docs/FEASIBILITY.md) |
-| **Engineering quality** | 139 automated tests (128 JavaScript, 11 Python), open source, honest labels on every simulation | [Tests](#tests), [JUDGES.md](JUDGES.md) |
+| **Engineering quality** | 162 automated tests (151 JavaScript, 11 Python), open source, honest labels on every simulation | [Tests](#tests), [JUDGES.md](JUDGES.md) |
 
 ## What it guards
 | <img src="docs/readme/icons/sense.svg" width="28" alt=""><br>**Clean coast** | <img src="docs/readme/icons/verify.svg" width="28" alt=""><br>**Marine Watch** | <img src="docs/readme/icons/review.svg" width="28" alt=""><br>**Wildlife** | <img src="docs/readme/icons/learn.svg" width="28" alt=""><br>**Coast sensing** |
@@ -118,7 +118,7 @@ Every number below comes from a file in this repository that anyone can rerun.
 | Our litter detector works on drone photos it never saw | AP50 0.69; 86% of its boxes are litter, it finds 64% of items (401 items, 62 photos); 0.34 false alarms per frame on simulated Al Dhafra wildlife scenes with no litter (generated clips and stills, not field footage) | [Model card](docs/MODEL_CARD.md) |
 | Our dispatch rules get crews to high-priority items sooner | 24% faster than first come, first served at 25 incidents a day, about half the wait at 35; fewer missed due times. The trade-off: at 25 a day the average item waits about 8 minutes longer and the slowest 10% about 38 minutes longer | [Operations research](docs/OPERATIONS_RESEARCH.md), simulated |
 | It can start with no drones | AED 3,000 in equipment (a tablet and beach signs), AED 31,000 fully budgeted setup with set-up work included; a reference pilot with 1 Mavic 3E, 1 Mavic 3T and 6 Mini 3 (Rev 2) | [Feasibility](docs/FEASIBILITY.md) |
-| People outside the team can run the loop | 12 people: 2 at Milestone 3, then 10 in Al Ain; 17 testing sessions in total, about 10 to 15 minutes each. Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
+| People outside the team can run the loop | 12 people: 2 on 15 Dec, then 10 in Al Ain on 18 Dec, retested 19 Dec; 17 testing sessions in total, about 10 to 15 minutes each. Every finding traced to a change | [Test report](docs/TEST_REPORT.md), [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md) |
 | A staged field comparison, manual vs Dhafra Guard | Protocol and claim committed before measuring | [Protocol](docs/evidence/EXPERIMENT_PROTOCOL.md) |
 
 ## Smart Vision
@@ -152,7 +152,7 @@ Click any screenshot to open that page in the live demo.
 <table>
 <tr>
 <td width="50%"><a href="https://abood.media/tatweer/demo/#/overview"><img src="docs/screenshots/overview.jpg" alt="Command centre overview"></a><br><b>Command centre.</b> Where every detection and case sits right now, from "to review" to "verified clean".</td>
-<td width="50%"><a href="https://abood.media/tatweer/demo/#/aerial"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"></a><br><b>Aerial operations.</b> Drone patrols on Sentinel-2 imagery, alerts and replayed drone feeds side by side.</td>
+<td width="50%"><a href="https://abood.media/tatweer/demo/#/aerial"><img src="docs/screenshots/aerial-operations.jpg" alt="Aerial operations"></a><br><b>Aerial operations.</b> Drone patrols on Esri World Imagery, alerts and replayed drone feeds side by side.</td>
 </tr>
 <tr>
 <td><a href="https://abood.media/tatweer/demo/#/fleet"><img src="docs/screenshots/fleet-3d.jpg" alt="Drone fleet with a 3D Mavic"></a><br><b>Drone fleet.</b> The Rev 2 pilot fleet (1 DJI Mavic 3E, 1 Mavic 3T, 6 Mini 3) with batteries, service and health, in 3D.</td>
@@ -283,7 +283,7 @@ Twelve people outside the team used the deployed demo over three rounds: **17 te
 
 | Round | Who | What they did |
 |---|---|---|
-| Milestone 3 | 2 testers | Ran the full loop as a desktop controller and as a field crew lead and public reporter on a phone |
+| Round 1 (15 Dec) | 2 testers | Ran the full loop as a desktop controller and as a field crew lead and public reporter on a phone |
 | Round 2 (18 Dec) | 10 adults in Al Ain: IT staff, media professors and students, clean-up volunteers, a health and safety officer | Each reviewed it from their own background |
 | Round 3 (19 Dec) | The same Al Ain panel | Retested the updated demo and suggested UI, UX, flow and ease-of-use improvements, applied the same day |
 
@@ -293,8 +293,8 @@ Twelve people outside the team used the deployed demo over three rounds: **17 te
 
 | They found | We changed |
 |---|---|
-| Auto missions were missing; drone screens were hard to read (Milestone 3) | **Auto survey** missions in the flight console; clearer drone screens; desktop layout fixes |
-| Too much typing on a phone (Milestone 3) | Choices instead of typing, location filled in automatically; the report became **three short steps** with icon tiles |
+| Auto missions were missing; drone screens were hard to read (round 1) | **Auto survey** missions in the flight console; clearer drone screens; desktop layout fixes |
+| Too much typing on a phone (round 1) | Choices instead of typing, location filled in automatically; the report became **three short steps** with icon tiles |
 | No obvious place to start among ten roles (Round 2) | Four starting points on the first screen: Guided tour, Command centre, Field crew, Report on the beach |
 | Safety details disagreed on one case: travel time, access window, weather advice (Round 2) | One road-route travel time, fixed access windows, and one flight recommendation for the whole app, always with its source and time |
 | Without 3D, some screens were empty (Round 2) | Labelled still images and 2D fallbacks; the remote, log and takeover still work |
@@ -374,7 +374,7 @@ Accounts are stored as salted PBKDF2 hashes in `.local/accounts.json`, which Git
 
 ## Tests
 ```bash
-node --test                                          # 128 JavaScript tests (plus 11 Python tests): workflow rules, permissions, thermal, model claims, mission authorization, routing, escalation, the assistant, cost model
+node --test                                          # 151 JavaScript tests (plus 11 Python tests): workflow rules, permissions, thermal, model claims, mission authorization, routing, escalation, the assistant, cost model
 python -m unittest discover -s tests -p "test_*.py"  # 11 tests: sign-in, sessions, lockout, server write checks
 ```
 Known limits and what was checked by hand: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
@@ -407,14 +407,17 @@ Dhafra Guard is the environmental layer beside the UAE's authorised drone servic
 
 Full references, the capability matrix, the architecture diagram and the roadmap: [docs/REGULATORY_ALIGNMENT.md](docs/REGULATORY_ALIGNMENT.md).
 
-## Changes since Milestone 3
-Milestone 3 was submitted on 15 December (tag `milestone-3`). Since then:
+## Changes since the first test round
+The first working core was submitted on 15 December (tag `milestone-3`). Since then:
+
+- **Satellite change analysis (23 to 24 Dec).** `tools/satellite/pipeline.py` reads free Sentinel-2 passes, masks cloud and cloud edges, and compares the newest clear pass with the passes before it (every 2 to 5 days; newest pass 21 Dec 2026). Candidate areas enter the review queue unconfirmed: a 10 m pixel shows where to look, not what is there.
+- **Weather centre (24 Dec).** Six Al Dhafra stations, derived crew and flight warnings, wind at 10, 80 and 120 m, humidity, dew point, pressure trend, visibility, cloud layers, UV, dust and air quality, waves, currents and modelled tide, a 48-hour meteogram, a 24-hour drone flight-window outlook and a 7-day table.
 
 - **Our own AI.** A litter detector trained for this project (2.9 million parameters) runs in the browser on drone clips, your own photos and videos, or a live phone camera. Measured on photos it never saw: see the [model card](docs/MODEL_CARD.md).
 - **From camera to case.** Any frame in the Smart Vision lab can be logged as an observation with the model's boxes, then reviewed, assigned, cleaned and verified in the normal flow.
 - **Operations agent.** Six rule-based agents propose the next step; low-risk steps run after a stoppable countdown, sensitive ones wait for a person, and every step is in the audit log.
 - **Tested decisions and costs.** The dispatch and survey rules were benchmarked against simple baselines ([results](docs/OPERATIONS_RESEARCH.md)), which led us to add a 72-hour coverage limit to drone surveys. A cost model covers three deployment levels ([feasibility](docs/FEASIBILITY.md)).
-- **What testers asked for.** After Milestone 3, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
+- **What testers asked for.** After the first round, people trying the field app said the report form was cluttered and asked for "click, click, done". The report is now three quick steps with icon tiles and a dropdown ([test report](docs/TEST_REPORT.md)). Each report also gets a number and a timeline the reporter can follow.
 - **Ten more testers in Al Ain (18 Dec).** They found contradictory safety details on one case (travel time, access window, weather advice), no clear starting point, and empty screens without 3D. All fixed and traced in [feedback to change](docs/evidence/FEEDBACK_TRACEABILITY.md).
 - **They retested on 19 Dec.** The same panel came back with UI, UX, flow and ease-of-use improvements, and we applied them the same day.
 - **For the public.** A printable beach poster with a QR code opens the report for that zone with no sign-in; the operations wall has an audience mode.

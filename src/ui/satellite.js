@@ -44,8 +44,8 @@ export function viewSatellite() {
   return html`${pageHead({
     title: 'Satellite intelligence',
     actions: html`<button type="button" class="btn sm primary" data-sat-tour>Guided demo</button>`,
-    sub: 'Real Sentinel-2 images of Al Dhafra, compared with the same season last year. It shows where to look, not what is there.',
-    about: html`<p>Each candidate area is computed from public Copernicus Sentinel-2 Level-2A images (10 to 20 m pixels) by <code>tools/satellite/pipeline.py</code>: cloud masking, spectral indices, a same-season baseline and a test for change that is both large and unusual. Results are cached in this app, so the page works offline. The newest image is the latest clear pass, typically a few days old. It is not a live feed.</p>
+    sub: 'Real Sentinel-2 images of Al Dhafra. Each new pass, every 2 to 5 days, is compared with the passes before it. It shows where to look, not what is there.',
+    about: html`<p>Each candidate area is computed from public Copernicus Sentinel-2 Level-2A images (10 to 20 m pixels) by <code>tools/satellite/pipeline.py</code>: cloud masking, spectral indices, the newest pass compared with the clear passes of the previous weeks, and a test for change that is both large and unusual against normal pass-to-pass variation. Results are cached in this app, so the page works offline. Passes come every 2 to 5 days at about 11:00 UAE time and are ready about 3 hours later. It is not a live feed: hours-scale checks come from public reports and drones.</p>
       <p>Satellite cannot see a bottle, a net or an animal, and cannot tell dumped waste from earthworks. Every candidate goes to a person before anyone is sent.</p>`,
   })}
   <div id="satRoot" class="sat"><div class="card"><div class="card-b sat-loading">Loading the cached satellite analysis…</div></div></div>`;
@@ -107,7 +107,7 @@ function paint() {
     const o = logged.get(p.id);
     return html`<button type="button" class="sat-item ${p.id === ui.sel ? 'is-sel' : ''}" data-sat="${p.id}">
       <span class="sat-dot k-${p.kind}"></span><span class="sat-it"><b>${p.label}</b><small>${p.area_ha} ha · ${p.id}${o ? ` · logged ${o.id}` : ''}</small></span>${conf(p)}</button>`;
-  }) : html`<p class="small muted">No change stood out against last season in this region. That is a result too: nothing to send people to.</p>`;
+  }) : html`<p class="small muted">No change stood out since the previous passes in this region. That is a result too: nothing to send people to.</p>`;
 
   let detail = '';
   if (sel) {
@@ -118,11 +118,11 @@ function paint() {
     const canLog = Boolean(p.crop) && !o && allowed;
     detail = html`<div class="sat-detail">
       <div class="sat-d-h"><span class="sat-dot k-${p.kind}"></span><div><h3>${p.label}</h3><div class="small muted">${p.id} · ${p.centre[1].toFixed(4)}, ${p.centre[0].toFixed(4)} · ${p.area_ha} ha</div></div></div>
-      ${p.crop ? html`<div class="sat-pair"><figure><img src="${p.crop.before}" alt="Same season last year"><figcaption>Last season (median)</figcaption></figure><figure><img src="${p.crop.after}" alt="Latest clear pass"><figcaption>This season (median of ${m.recent.scenes.length} passes)</figcaption></figure></div>` : ''}
+      ${p.crop ? html`<div class="sat-pair"><figure><img src="${p.crop.before}" alt="Previous clear passes"><figcaption>Before (median of ${m.baseline.scenes.length} passes to ${m.previous_pass ?? m.baseline.window[1]})</figcaption></figure><figure><img src="${p.crop.after}" alt="Latest clear pass"><figcaption>Now (${m.recent.scenes.length > 1 ? `${m.recent.scenes.length} newest passes` : `pass of ${m.latest_acquisition}`})</figcaption></figure></div>` : ''}${p.crop ? html`<p class="small muted">Grey: cloud or shadow in every pass, masked out.</p>` : ''}
       <p class="small">${p.explanation} <span class="muted">Could be: ${p.could_be}</span></p>
       <dl class="sat-facts">
         <dt>Measured change</dt><dd>${p.index.toUpperCase()} ${p.baseline} → ${p.recent} (${p.change > 0 ? '+' : ''}${p.change}), ${p.z}× normal spread</dd>
-        <dt>Confidence</dt><dd>${conf(p)} <span class="muted small">seen in ${Math.round(p.persistence * 100)}% of recent passes; ${p.obs_baseline} + ${p.obs_recent} clear looks</span></dd>
+        <dt>Confidence</dt><dd>${conf(p)} <span class="muted small">seen in ${Math.round(p.persistence * 100)}% of the newest passes; ${p.obs_baseline} + ${p.obs_recent} clear looks</span></dd>
         <dt>Severity</dt><dd>${Math.round(p.severity * 100)} / 100 <span class="muted small">size, strength and how sensitive the place is</span></dd>
       </dl>
       <div class="sat-rec tone-${rec.action}">
@@ -149,15 +149,15 @@ function paint() {
     <div class="sat-grid">
       <div class="card sat-stage-card">
         <div class="sat-tools"><div class="seg sm" role="group" aria-label="Layer">${layerTabs}</div>
-          ${LEGEND[ui.layer] ? html`<span class="sat-legend l-${ui.layer}"><span>${LEGEND[ui.layer][0]}</span><i></i><span>${LEGEND[ui.layer][1]}</span></span>` : html`<span class="small muted">Drag the line: last season on the left, latest pass on the right</span>`}</div>
+          ${LEGEND[ui.layer] ? html`<span class="sat-legend l-${ui.layer}"><span>${LEGEND[ui.layer][0]}</span><i></i><span>${LEGEND[ui.layer][1]}</span></span>` : html`<span class="small muted">Drag the line: previous passes on the left, latest pass on the right</span>`}</div>
         <div class="sat-stage" id="satStage" style="aspect-ratio:${W} / ${H}">
-          <img class="sat-under" src="${BASE}/${ui.region}/baseline_rgb.jpg" alt="Same season last year, true colour" draggable="false">
+          <img class="sat-under" src="${BASE}/${ui.region}/baseline_rgb.jpg" alt="Previous clear passes, true colour" draggable="false">
           <div class="sat-top" style="clip-path:inset(0 0 0 ${ui.layer === 'rgb' ? ui.split : 0}%)">
             ${ui.layer !== 'rgb' ? html`<img src="${BASE}/${ui.region}/latest_rgb.jpg" alt="" draggable="false" class="sat-dim">` : ''}
             <img src="${top}" alt="${layer[1]}, latest" draggable="false"></div>
           ${raw(`<svg class="sat-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${polys}${selRing}</svg>`)}
-          ${ui.layer === 'rgb' ? html`<div class="sat-split" style="left:${ui.split}%" id="satSplit" role="slider" tabindex="0" aria-label="Compare last season and latest pass" aria-valuenow="${Math.round(ui.split)}" aria-valuemin="0" aria-valuemax="100"><span></span></div>
-            <span class="sat-tag l">Last season · ${m.baseline.window[0].slice(0, 4)}</span><span class="sat-tag r">Latest · ${m.latest_acquisition}</span>` : ''}
+          ${ui.layer === 'rgb' ? html`<div class="sat-split" style="left:${ui.split}%" id="satSplit" role="slider" tabindex="0" aria-label="Compare previous passes and latest pass" aria-valuenow="${Math.round(ui.split)}" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+            <span class="sat-tag l">Before · to ${m.previous_pass ?? m.baseline.window[1]}</span><span class="sat-tag r">Latest · ${m.latest_acquisition}</span>` : ''}
         </div>
         <div class="sat-src small muted">${provenanceLine(m)} Contains modified Copernicus Sentinel data ${m.latest_acquisition.slice(0, 4)}.</div>
       </div>
@@ -173,7 +173,7 @@ function paint() {
       <div><h4>Limits</h4><ul class="small">${m.limits.map((x) => html`<li>${x}</li>`)}</ul>
       <h4>Pipeline runs</h4>${cache.runs.length ? html`<table class="tbl small sat-runs"><thead><tr><th>Run (UTC)</th><th>Regions</th><th>Scenes</th><th>Candidates</th><th>Newest image</th></tr></thead><tbody>${cache.runs.slice(-6).reverse().map((r) => html`<tr><td>${r.started_utc.slice(0, 16).replace('T', ' ')}</td><td>${r.regions.length}</td><td>${r.scenes_read}</td><td>${r.candidates}</td><td>${r.latest_acquisition}</td></tr>`)}</tbody></table>` : html`<p class="small muted">No run history recorded.</p>`}
       <h4>Scenes used</h4><p class="small mono">${m.recent.scenes.map((x) => x.id).join(', ')}</p>
-      <p class="small muted">Baseline: ${m.baseline.scenes.length} clear scenes, ${m.baseline.window.join(' to ')}. Generated ${m.generated_utc.slice(0, 16).replace('T', ' ')} UTC.</p></div></div>
+      <p class="small muted">Before: ${m.baseline.scenes.length} clear passes, ${m.baseline.window.join(' to ')}. Generated ${m.generated_utc.slice(0, 16).replace('T', ' ')} UTC.</p></div></div>
     </div></details>`.value;
   wire(root);
 }

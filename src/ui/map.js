@@ -13,9 +13,15 @@ const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png
 // Shown stretched at closer zooms: each coloured block is one satellite pixel, not drone detail.
 export const LST_LAYERS = {
   viirs: { id: 'VIIRS_NOAA20_Land_Surface_Temp_Day', label: 'Daily, VIIRS NOAA-20 (750 m)', daysBack: 1 },
-  modis8: { id: 'MODIS_Aqua_L3_Land_Surface_Temp_8Day_Day', label: '8-day, MODIS Aqua (1 km)', date: '2026-12-01', legend: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Land_Surface_Temp_H.png' },
+  modis8: { id: 'MODIS_Aqua_L3_Land_Surface_Temp_8Day_Day', label: '8-day, MODIS Aqua (1 km)', eightDay: true, legend: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Land_Surface_Temp_H.png' },
 };
-export const lstDate = (k) => LST_LAYERS[k]?.date ?? new Date(Date.now() - (LST_LAYERS[k]?.daysBack ?? 1) * 86400e3).toISOString().slice(0, 10);
+/** Newest 8-day composite start (periods start on day 1, 9, 17... of the year; allow 4 days after its end). */
+export function eightDayStart(nowMs = Date.now()) {
+  const t = new Date(nowMs - 12 * 86400e3), y = t.getUTCFullYear();
+  const doy = Math.floor((t - Date.UTC(y, 0, 1)) / 86400e3) + 1;
+  return new Date(Date.UTC(y, 0, 1 + Math.floor((doy - 1) / 8) * 8)).toISOString().slice(0, 10);
+}
+export const lstDate = (k) => (LST_LAYERS[k]?.eightDay ? eightDayStart() : LST_LAYERS[k]?.date ?? new Date(Date.now() - (LST_LAYERS[k]?.daysBack ?? 1) * 86400e3).toISOString().slice(0, 10));
 const LST_URL = (k, z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${LST_LAYERS[k].id}/default/${lstDate(k)}/GoogleMapsCompatible_Level7/${z}/${y}/${x}.png`;
 
 function project([lon, lat], z) {

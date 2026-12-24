@@ -11,5 +11,44 @@
   "scenes_read": 66,
   "candidates": 250,
   "trigger": "manual"
+ },
+ {
+  "started_utc": "2026-12-24T07:55:07+00:00",
+  "seconds": 339,
+  "regions": [
+   "mirfa_coast",
+   "north_tidal_flats",
+   "mezairaa_farms"
+  ],
+  "latest_acquisition": "2026-12-21",
+  "scenes_read": 20,
+  "candidates": 81,
+  "trigger": "manual"
+ },
+ {
+  "started_utc": "2026-12-24T08:02:51+00:00",
+  "seconds": 123,
+  "regions": [
+   "mirfa_coast",
+   "north_tidal_flats",
+   "mezairaa_farms"
+  ],
+  "latest_acquisition": "2026-12-21",
+  "scenes_read": 20,
+  "candidates": 46,
+  "trigger": "manual"
+ },
+ {
+  "started_utc": "2026-12-24T08:06:56+00:00",
+  "seconds": 129,
+  "regions": [
+   "mirfa_coast",
+   "north_tidal_flats",
+   "mezairaa_farms"
+  ],
+  "latest_acquisition": "2026-12-21",
+  "scenes_read": 20,
+  "candidates": 46,
+  "trigger": "manual"
  }
 ]

@@ -6,7 +6,7 @@ local commits only, and is shown only on the live demo once the founder approves
 ## The big addition: real satellite analysis in the workflow (23 Dec)
 | What | Before (19 Dec) | Now | Commit |
 |---|---|---|---|
-| Satellite | Sentinel-2 named in the pitch; no analysis behind it | `tools/satellite/pipeline.py` downloads public Sentinel-2 L2A passes, masks cloud, computes six indices, compares this season with the same season last year, and outputs candidate areas with confidence, severity, before/after crops and a trend since 2024 | b2258e1 |
+| Satellite | Sentinel-2 named in the pitch; no analysis behind it | `tools/satellite/pipeline.py` downloads public Sentinel-2 L2A passes, masks cloud, computes six indices, compares the newest clear pass with the clear passes before it (every 2 to 5 days), and outputs candidate areas with confidence, severity, before/after crops and a trend since 2024 | b2258e1 |
 | Satellite page | none | Compare slider, spectral layers, candidate list, method, limits, run history, "not a live feed" label | b2258e1 |
 | Workflow | Cases started from drone frames and public reports | A satellite candidate enters the same review queue, unconfirmed. A person accepts it, a case opens, a crew acts, a reviewer closes it | b2258e1 |
 | Decisions | Crew suggestions only | A rules-based recommendation for the lowest-cost response that can do the job (watch, ground check, drone look, specialist, soil test), with reasons and planning costs | b2258e1 |

@@ -12,9 +12,9 @@ export const SENSORS = [
   { id: 'frame', label: 'Source frame', gsd: FRAME_W_M / 1920, kind: 'Illustrative drone frame', note: 'About 3 mm per pixel. The starting point for this demonstration.' },
   { id: 'drone', label: 'Drone, 5 cm', gsd: 0.05, kind: 'RGB, on demand', note: 'A mapping drone such as the Mavic 3E is about 2.7 cm at 100 m (DJI). 5 cm is a conservative figure.' },
   { id: 'vhr', label: 'Premium satellite, 30 cm', gsd: 0.30, kind: 'Commercial optical, tasked', note: 'Selected commercial products. Paid per image, needs clear sky and tasking.' },
-  { id: 's2', label: 'Sentinel-2, 10 m', gsd: 10, kind: 'Free, every 5 days', note: '10 m for visible and near-infrared bands, 20 m and 60 m for others (ESA). What our pipeline uses.' },
+  { id: 's2', label: 'Sentinel-2, 10 m', gsd: 10, kind: 'Free, every 2 to 5 days', note: '10 m for visible and near-infrared bands, 20 m and 60 m for others (ESA). What our pipeline uses.' },
   { id: 'landsat', label: 'Landsat, 30 m', gsd: 30, kind: 'Free, every 8 days (8 and 9 together)', note: '30 m optical; thermal is 100 m native, resampled to 30 m in products (USGS).' },
-  { id: 'modis', label: 'MODIS, 250 m', gsd: 250, kind: 'Free, daily', note: '250 m, 500 m and 1 km depending on band (NASA).' },
+  { id: 'viirs', label: 'VIIRS, 375 m', gsd: 375, kind: 'Free, daily', note: '375 m imagery bands, 750 m moderate bands (NASA/NOAA). Successor to MODIS.' },
 ];
 
 export function resolutionCard() {

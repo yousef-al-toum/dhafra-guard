@@ -278,7 +278,7 @@ export function viewFleet(s, user, selId) {
         <ol class="fl-log">${f.log.map((l) => html`<li class="${/ground/i.test(l.text) ? 'bad' : ''}"><span class="dot"></span><div><b>${l.uav}</b> ${l.text}<small>${fmtTime(l.at)} · ${byId(s.users, l.by)?.name ?? ''}</small></div></li>`)}</ol></section>
     </div>
     ${fleetPlan(f)}
-    <p class="fl-note">Scenario fleet based on the founder's hybrid fleet plan (15 Dec 2026). Specifications from the manufacturer pages; costs are planning figures, not quotations. 3D models are our own code-built likenesses, not DJI files. In a real deployment battery health and hours come from the aircraft flight logs.</p>
+    <p class="fl-note">Scenario fleet from pilot plan Rev 2 (19 Dec 2026). Specifications from the manufacturer pages; costs are planning figures, not quotations. 3D models are DJI's product-page models (see assets/models/dji/NOTICE.md); code-built likenesses load only if a file fails. In a real deployment battery health and hours come from the aircraft flight logs.</p>
   </div>`;
 }
 

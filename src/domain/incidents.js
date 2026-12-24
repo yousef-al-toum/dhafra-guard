@@ -22,7 +22,7 @@ const DAY = 864e5;
 
 /** What each source is, physically. gsdM is the pixel size where it applies. */
 export const MODALITIES = {
-  satellite_multispectral: { label: 'Satellite, multispectral', gsdM: 10, quality: 0.45, method: 'Spectral change against the same season last year (Sentinel-2 pipeline)' },
+  satellite_multispectral: { label: 'Satellite, multispectral', gsdM: 10, quality: 0.45, method: 'Spectral change since the previous clear passes, every 2 to 5 days (Sentinel-2 pipeline)' },
   drone_rgb: { label: 'Drone, RGB', gsdM: 0.05, quality: 0.8, method: 'Object detector on drone frames, reviewed by a person' },
   drone_thermal: { label: 'Drone, thermal', gsdM: 0.2, quality: 0.7, method: 'Thermal hotspot detector, reviewed by a person' },
   phone_photo: { label: 'Phone photo', gsdM: null, quality: 0.65, method: 'Report with photo; region proposals on the phone' },

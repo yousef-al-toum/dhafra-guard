@@ -113,3 +113,54 @@ export function sensorAlerts(nowMs = Date.now()) {
   if (nb.value > 0) out.push({ tone: 'info', sensor: 'TH-02', title: 'Warm bodies on the protected shore tonight', rule: 'People, animals or nesting turtles: check the visual view before any action, and keep disturbance low.', value: `${nb.value} now` });
   return out;
 }
+
+/**
+ * Hour-by-hour planning outlook for drone flights from forecast data (not a clearance:
+ * flightRecommendation() on live data is the only verdict). Returns one entry per hour:
+ * { time, state: 'ok'|'care'|'hold'|'night', why }.
+ */
+export function flightOutlook(hourly, n = 24) {
+  const L = FLIGHT_LIMITS;
+  const out = [];
+  const len = Math.min(n, hourly?.time?.length ?? 0);
+  for (let i = 0; i < len; i++) {
+    const w = hourly.wind_speed_10m?.[i], g = hourly.wind_gusts_10m?.[i], w120 = hourly.wind_speed_120m?.[i];
+    const vis = hourly.visibility?.[i], pp = hourly.precipitation_probability?.[i] ?? 0, pr = hourly.precipitation?.[i] ?? 0;
+    const day = hourly.is_day?.[i];
+    let state = 'ok', why = `Wind ${r1(w)} m/s, gusts ${r1(g)} m/s`;
+    if (day === 0) { state = 'night'; why = 'Night'; }
+    else if (g >= L.gustMs || w >= L.windMs || w120 >= L.windMs + 4) { state = 'hold'; why = `Gusts ${r1(g)} m/s, wind ${r1(w)} m/s (${r1(w120)} at 120 m)`; }
+    else if (pr >= 0.5 || pp >= 60) { state = 'hold'; why = `Rain likely (${pp}%)`; }
+    else if ((vis != null && vis < L.visibilityM) || g >= L.careGustMs || pp >= 30) { state = 'care'; why = vis != null && vis < L.visibilityM ? `Visibility ${r1(vis / 1000)} km` : g >= L.careGustMs ? `Gusts ${r1(g)} m/s, near the limit` : `Rain chance ${pp}%`; }
+    out.push({ time: hourly.time[i], state, why });
+  }
+  return out;
+}
+
+/**
+ * Weather warnings derived from forecast thresholds for crews and flights (not official warnings).
+ * p = { hourly, daily }, marine = { hourly? , current? }, air = { current?, hourly? }.
+ */
+export function weatherWarnings(p, marine = null, air = null, n = 24) {
+  const h = p?.hourly ?? {}, out = [];
+  const first = (arr, test) => { const len = Math.min(n, arr?.length ?? 0); for (let i = 0; i < len; i++) if (arr[i] != null && test(arr[i], i)) return i; return -1; };
+  const when = (i) => (i <= 0 ? 'now' : `from ${String(h.time?.[i] ?? '').slice(11, 16)}`);
+  const max = (arr) => Math.max(...(arr ?? []).slice(0, n).filter((v) => v != null), -Infinity);
+  const L = FLIGHT_LIMITS;
+  let i = first(h.wind_gusts_10m, (g, k) => g >= L.gustMs || (h.wind_speed_10m?.[k] ?? 0) >= L.windMs);
+  if (i >= 0) out.push({ level: 'bad', title: 'Strong wind', text: `Gusts up to ${r1(max(h.wind_gusts_10m))} m/s ${when(i)}. Hold drone flights; secure bins and loose litter.` });
+  i = first(h.visibility, (v) => v < 1000);
+  if (i >= 0) out.push({ level: 'bad', title: 'Fog', text: `Visibility under 1 km ${when(i)}. No flights; drive with care.` });
+  else if ((i = first(h.visibility, (v) => v < L.visibilityM)) >= 0) out.push({ level: 'warn', title: 'Poor visibility', text: `Visibility under ${L.visibilityM / 1000} km ${when(i)}. Imagery degraded.` });
+  const dustNow = air?.current?.dust, dustMax = max(air?.hourly?.dust);
+  if ((dustNow ?? 0) > L.dustUgM3 || dustMax > L.dustUgM3) out.push({ level: 'warn', title: 'Dust', text: `Dust up to ${Math.round(Math.max(dustNow ?? 0, dustMax))} µg/m³. Imagery degraded; masks for crews.` });
+  i = first(h.precipitation_probability, (pp, k) => pp >= 50 || (h.precipitation?.[k] ?? 0) >= 1);
+  if (i >= 0) out.push({ level: 'warn', title: 'Rain', text: `Rain chance up to ${max(h.precipitation_probability)}% ${when(i)}. Wet sabkha: keep vehicles on tracks.` });
+  const tmax = max(h.temperature_2m);
+  if (tmax >= 40) out.push({ level: tmax >= 45 ? 'bad' : 'warn', title: 'Heat', text: `Up to ${Math.round(tmax)}°C. Shift outdoor work to early morning; water and shade for crews.` });
+  const uv = max(h.uv_index);
+  if (uv >= 8) out.push({ level: 'warn', title: 'Very high UV', text: `UV index up to ${r1(uv)} around midday. Cover up and limit exposure.` });
+  const wave = Math.max(marine?.current?.wave_height ?? 0, max(marine?.hourly?.wave_height));
+  if (wave >= 1.5) out.push({ level: wave >= 2.5 ? 'bad' : 'warn', title: 'Rough sea', text: `Waves up to ${r1(wave)} m. No boat work near the shore.` });
+  return out;
+}

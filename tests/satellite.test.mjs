@@ -125,7 +125,9 @@ test('cached analysis: every region states source, dates, scenes, method and lim
     const m = JSON.parse(readFileSync(new URL(`${key}/manifest.json`, dir), 'utf8'));
     assert.match(m.source.mission, /Sentinel-2/);
     assert.match(m.latest_acquisition, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(m.baseline.scenes.length >= 3 && m.recent.scenes.length >= 2, `${key}: enough clear scenes`);
+    assert.ok(m.baseline.scenes.length >= 2 && m.recent.scenes.length >= 1, `${key}: enough clear passes`);
+    assert.equal(m.compare, 'pass_to_pass', `${key}: compares pass to pass, not season to season`);
+    assert.ok(m.days_between >= 1 && m.days_between <= 35, `${key}: before and now are days apart`);
     for (const sc of [...m.baseline.scenes, ...m.recent.scenes]) assert.match(sc.id, /^S2[ABC]_MSIL2A_/);
     assert.ok(m.method.length >= 5 && m.limits.length >= 3);
     assert.ok(m.limits.some((l) => /not a live feed/.test(l)));

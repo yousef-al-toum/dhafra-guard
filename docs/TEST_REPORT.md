@@ -1,4 +1,4 @@
-# Test report: Milestone 3
+# Test report: three rounds, 15 to 19 Dec 2026
 
 Two people outside the team used the working core themselves. The project founder recruited and ran both sessions; this report records the founder's account of them. Testers are not named; each is listed by the demo role they signed in as. All data in the app is a simulation on real Al Mirfa coordinates, and testers were told so.
 
@@ -37,7 +37,7 @@ Kit and task scripts: [`TEST_KIT.md`](TEST_KIT.md). Every piece of feedback trac
 | Location was a buried checkbox | **Locate me** button: shows GPS accuracy and picks the nearest zone; device location is on by default. Animal reports still store the zone only, to protect wildlife |
 
 ## Follow-up feedback (16 Dec): the field app
-After Milestone 3 the founder relayed more feedback from people trying the field app on a phone: the report form looked cluttered, with too many buttons, and the app felt hard to use. They asked for fewer buttons, icons, dropdowns for subcategories, and a flow that is "click, click, done".
+After round 1 the founder relayed more feedback from people trying the field app on a phone: the report form looked cluttered, with too many buttons, and the app felt hard to use. They asked for fewer buttons, icons, dropdowns for subcategories, and a flow that is "click, click, done".
 
 **What we changed:**
 | Finding | Change |

@@ -1,6 +1,6 @@
 # Tester kit
 
-For the Milestone 3 tests: at least two real people from outside the team use the core themselves. Record roles only, never names. Each session takes about 15 minutes.
+Kit for all three test rounds (15, 18 and 19 Dec 2026); the Round 2 part starts below. Round 1: at least two real people from outside the team use the core themselves. Record roles only, never names. Each session takes about 15 minutes.
 
 ## Before the session
 1. Start the app: `python scripts/serve.py` (demo mode). The command centre and field app open on a sign-in screen; testers pick their role under **Try the demo**. Press **Reset** in the command centre before each session.

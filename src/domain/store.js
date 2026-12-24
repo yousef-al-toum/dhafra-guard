@@ -357,7 +357,7 @@ const HANDLERS = {
       id: assetId, kind: 'satellite_image', sourceId: 'src_sentinel2', assetClass: 'SATELLITE_ANALYSIS',
       src: crop.after, beforeSrc: crop.before, width: 320, height: 320, capturedAt: taken, capture: 'satellite',
       feed: `Sentinel-2 L2A · ${m.grid?.res_m ?? 10} m`,
-      caption: `Sentinel-2, about ${crop.metres ?? '?'} m across. Now: median of this season's clear passes to ${m.latest_acquisition}. Before: median of the same season last year.`,
+      caption: `Sentinel-2, about ${crop.metres ?? '?'} m across. Now: the clear pass of ${m.latest_acquisition}. Before: median of the clear passes to ${m.previous_pass ?? m.baseline?.window?.[1] ?? '?'}.`,
       satellite: {
         candidate: c.id, region: m.region, scene: m.latest_scene, acquired: m.latest_acquisition,
         baselineWindow: m.baseline?.window ?? null, baselineScenes: (m.baseline?.scenes ?? []).length, recentScenes: (m.recent?.scenes ?? []).length,

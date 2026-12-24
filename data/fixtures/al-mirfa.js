@@ -124,7 +124,7 @@ export const fixture = {
       mode: 'model_output',
       provider: 'Copernicus Sentinel-2 (ESA), via Microsoft Planetary Computer; analysed by Dhafra Guard',
       licence: 'Copernicus Sentinel data, free and open (contains modified Copernicus Sentinel data)',
-      note: 'Real public satellite images, 10 to 20 m pixels. Dhafra Guard compares recent clear passes with the same season last year. A flagged area is a candidate to inspect, not a confirmed incident.',
+      note: 'Real public satellite images, 10 to 20 m pixels. Dhafra Guard compares each new clear pass, every 2 to 5 days, with the passes before it. A flagged area is a candidate to inspect, not a confirmed incident.',
     },
   ],
 
