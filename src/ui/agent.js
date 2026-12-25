@@ -85,6 +85,7 @@ function tick() {
 
 const CW = 1240, CH = 470;
 const SOURCES = [
+  { id: 'src_sat', label: 'Satellite' },
   { id: 'src_drones', label: 'Drone patrols' },
   { id: 'src_reports', label: 'Public reports' },
   { id: 'src_tide', label: 'Tide and weather' },
@@ -126,10 +127,11 @@ const ICONS = {
   src_reports: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3M9.5 9l2 2 3.5-3.5"/>',
   src_tide: '<path d="M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="17" cy="5.5" r="2.5"/>',
   src_sensors: '<circle cx="12" cy="12" r="2"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
+  src_sat: '<path d="M13 7l4 4M5.5 13.5l5 5M9.5 9.5l5 5"/><rect x="8" y="8" width="6" height="6" rx="1" transform="rotate(45 11 11)"/><path d="M15 3l6 6-2.5 2.5-6-6zM3 15l6 6 2.5-2.5-6-6z"/><path d="M17 15.5a5 5 0 0 1-1.5 3.5M19.5 15a8 8 0 0 1-2.5 6"/>',
   src_fleet: '<rect x="2.5" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3M6.5 10v4M10 10v4M13.5 10v4"/>',
 };
 // One colour per step and agent, used as a soft tint behind its icon.
-const TINT = { events: 'var(--dg-sea-600)', hub: 'var(--dg-navy-800)', decide: 'var(--dg-green-600)', policy: 'var(--dg-amber-600)', approve: 'var(--dg-amber-600)', execute: 'var(--dg-navy-800)', outcome: 'var(--dg-green-800)', vision: 'var(--dg-sea-600)', triage: 'var(--dg-amber-600)', dispatch: 'var(--dg-green-600)', verify: 'var(--dg-navy-800)', fleet: 'var(--dg-sea-400)', sla: 'var(--dg-green-800)', src_drones: 'var(--dg-navy-800)', src_reports: 'var(--dg-green-600)', src_tide: 'var(--dg-sea-400)', src_sensors: 'var(--dg-amber-600)', src_fleet: 'var(--dg-sea-600)' };
+const TINT = { events: 'var(--dg-sea-600)', hub: 'var(--dg-navy-800)', decide: 'var(--dg-green-600)', policy: 'var(--dg-amber-600)', approve: 'var(--dg-amber-600)', execute: 'var(--dg-navy-800)', outcome: 'var(--dg-green-800)', vision: 'var(--dg-sea-600)', triage: 'var(--dg-amber-600)', dispatch: 'var(--dg-green-600)', verify: 'var(--dg-navy-800)', fleet: 'var(--dg-sea-400)', sla: 'var(--dg-green-800)', src_sat: 'var(--dg-sea-800, var(--dg-navy-800))', src_drones: 'var(--dg-navy-800)', src_reports: 'var(--dg-green-600)', src_tide: 'var(--dg-sea-400)', src_sensors: 'var(--dg-amber-600)', src_fleet: 'var(--dg-sea-600)' };
 
 let selected = null;
 
@@ -156,7 +158,7 @@ function canvas(plan) {
   const pct = (v) => `${v}px`;
   let wires = '';
   // sources -> live events
-  SOURCES.forEach((s, i) => { const y = 34 + i * 52 + 17; wires += `<path class="oc-w src${live ? ' on' : ''}" d="${curve(170, y, 200, PY + PH / 2)}"/>`; });
+  SOURCES.forEach((s, i) => { const y = 34 + i * 46 + 17; wires += `<path class="oc-w src${live ? ' on' : ''}" d="${curve(170, y, 200, PY + PH / 2)}"/>`; });
   // pipeline
   PIPE.slice(0, -1).forEach((p, i) => { const q = PIPE[i + 1]; const on = live && (counts[q.id] ?? 1) > 0; wires += `<path class="oc-w pipe${on ? ' on' : ''}" d="M${p.x + p.w} ${PY + PH / 2} L${q.x} ${PY + PH / 2}"/>`; });
   wires += `<path class="oc-w pipe${live && counts.outcome ? ' on' : ''}" d="M${OUTCOME_N.x + OUTCOME_N.w / 2} ${PY + PH} L${OUTCOME_N.x + OUTCOME_N.w / 2} ${OUTCOME_N.y}"/>`;
@@ -170,7 +172,7 @@ function canvas(plan) {
   let portsSvg = '';
   PIPE.forEach((p) => { portsSvg += ports(p.x, PY + PH / 2) + ports(p.x + p.w, PY + PH / 2); });
 
-  const srcHtml = SOURCES.map((s, i) => `<div class="oc-src" style="--c:${TINT[s.id]};left:${pct(18, CW)};top:${pct(34 + i * 52, CH)};width:${pct(152, CW)};height:${pct(34, CH)}"><span class="oc-ic">${svgIcon(ICONS[s.id])}</span><span>${esc(s.label)}</span><i class="oc-live${live ? '' : ' off'}"></i></div>`).join('');
+  const srcHtml = SOURCES.map((s, i) => `<div class="oc-src" style="--c:${TINT[s.id]};left:${pct(18, CW)};top:${pct(34 + i * 46, CH)};width:${pct(152, CW)};height:${pct(34, CH)}"><span class="oc-ic">${svgIcon(ICONS[s.id])}</span><span>${esc(s.label)}</span><i class="oc-live${live ? '' : ' off'}"></i></div>`).join('');
   const node = (p, y) => {
     const c = counts[p.id];
     const label = p.hero ? (cfg.paused ? 'Paused' : `${autos ? `${autos} acting · ` : ''}${asks} for you`) : p.sub;
