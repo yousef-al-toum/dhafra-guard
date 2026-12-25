@@ -3,7 +3,8 @@
 
 import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSync } from './persist.js';
 import { viewFlight, mountFlight, flightLive } from './flight.js';
-import { viewPlanner, mountPlanner, plannerLive } from './planner.js';
+import { viewPlanner, mountPlanner, plannerLive, createSurvey } from './planner.js';
+import { LAUNCH, loopPath } from '../domain/missionauth.js';
 import { mountTour } from './tour.js';
 import { intelButton, mountIntel, mountInline } from './intel.js';
 import { MISSIONS } from './camsource.js';
@@ -311,7 +312,7 @@ function viewOverview(s) {
     ...s.cases.filter((k) => k.status === 'PRIORITISED').map((k) => ({ k, what: 'Assign a crew', href: `#/cases/${k.id}`, rank: 3 })),
   ].sort((a, b) => a.rank - b.rank);
   const recent = newestFirst(s.activity).filter((e) => !String(e.type).startsWith('INTEL_')).slice(0, 7);
-  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return a?.src ? html`<img class="th" src="${a.src}" alt="" loading="lazy" decoding="async">` : html`<span class="th"></span>`; };
+  const thumb = (o) => { const a = byId(s.assets, o.evidenceAssetId); return (a?.src ?? a?.dataUrl) ? html`<img class="th" src="${a.src ?? a.dataUrl}" alt="" loading="lazy" decoding="async">` : html`<span class="th"></span>`; };
   return html`
     <section class="hero">
       <video class="bg" src="assets/media/video/pitch-montage.mp4" poster="assets/media/video/pitch-montage.jpg" muted autoplay loop playsinline aria-hidden="true"></video>
@@ -430,7 +431,7 @@ function viewAerial(s) {
         <div class="seg-tabs" role="tablist">${[['all', 'All'], ['new', 'New'], ['case', 'In a case'], ['other', 'Rejected']].map(([k, l]) => html`<button role="tab" data-gal="${k}" aria-selected="${(ui.gal ?? 'all') === k}">${l} <i>${caps.filter((o) => galGroup(s, o) === k || k === 'all').length}</i></button>`)}</div></div>
       <div class="gal-grid">${caps.map((o) => { const a = byId(s.assets, o.evidenceAssetId); const k = caseOfObservation(s, o.id); const n = detectionsOf(s, o.id).length;
         return html`<a href="#/aerial" class="gal-card" data-feed="${o.id}" data-gal-group="${galGroup(s, o)}" ${(ui.gal ?? 'all') === 'all' || ui.gal === galGroup(s, o) ? '' : 'hidden'} aria-current="${o.id === sel?.id}">
-          ${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : html`<span class="ph"></span>`}
+          ${(a?.src ?? a?.dataUrl) ? html`<img src="${a.src ?? a.dataUrl}" alt="" loading="lazy">` : html`<span class="ph"></span>`}
           <span class="gal-top">${k ? statusChip('IN_CASE', k.ref) : statusChip(o.status)}<em>${n} region${n === 1 ? '' : 's'}</em></span>
           <span class="gal-bot"><b>${o.title}</b><small>${byId(s.zones, o.zoneId)?.name ?? ''} · ${fmtAgo(o.ingestedAt)}</small></span></a>`; })}</div>
     </section>
@@ -504,6 +505,23 @@ function viewMap(s) {
 
 // Where an observation came from: a member of the public, a crew, a drone or the satellite pipeline.
 const ORIGINS = [['all', 'All sources'], ['public', 'Public reports'], ['crew', 'Crews'], ['drone', 'Drones'], ['satellite', 'Satellite']];
+// A public report with a photo is scanned by our two models as soon as a reviewer opens it, once per
+// report and session, so a member of the public's photo is processed without anyone pressing a button.
+const autoScanned = new Set();
+function autoScan(s, view, id) {
+  if (view !== 'observations' || !id || autoScanned.has(id)) return;
+  const o = byId(s.observations, id);
+  if (!o || originOf(s, o) !== 'public') return;
+  if (s.detections.some((d) => d.observationId === id && d.modelId === 'dhafra-litter-net')) return;
+  if (!document.querySelector(`[data-action="detect"][data-id="${id}"]`)) return;
+  autoScanned.add(id);
+  // The page can re-render in the meantime, so find the button again when it is time to press it.
+  setTimeout(() => {
+    const btn = document.querySelector(`[data-action="detect"][data-id="${id}"]`);
+    if (btn && !btn.disabled && route().id === id) btn.click(); else autoScanned.delete(id);
+  }, 400);
+}
+
 function originOf(s, o) {
   const m = modalityOf(s, o);
   if (m === 'satellite_multispectral') return 'satellite';
@@ -559,7 +577,7 @@ function viewObservations(s, id) {
       const a = byId(s.assets, o.evidenceAssetId);
       const pend = s.detections.filter((d) => d.observationId === o.id && d.reviewStatus === 'unreviewed').length;
       return html`<a class="queue-item ${k ? 'is-case' : o.status === 'REJECTED' ? 'is-rej' : 'is-new'}" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
-        <span class="qi-w">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}${pend ? html`<em class="qn" title="${pend} region${pend === 1 ? '' : 's'} to check">${pend}</em>` : ''}</span>
+        <span class="qi-w">${(a?.src ?? a?.dataUrl) ? html`<img class="qi" src="${a.src ?? a.dataUrl}" alt="">` : html`<span class="qi"></span>`}${pend ? html`<em class="qn" title="${pend} region${pend === 1 ? '' : 's'} to check">${pend}</em>` : ''}</span>
         <span><div class="t">${o.title}</div>
         <div class="m">${originOf(s, o) === 'public' ? html`<span class="chip tone-info">Public report</span>` : ''}${k ? statusChip('IN_CASE', k.ref) : o.status === 'NEW' ? '' : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
     }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
@@ -666,7 +684,7 @@ function caseCard(s, k) {
   const at = STEPS.findIndex(([st]) => st === k.status);
   const C = 2 * Math.PI * 17;
   return html`<a class="kcard b-${band}" href="#/cases/${k.id}">
-    <div class="kc-img">${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : ''}<span class="kc-st">${statusChip(k.status, CASE_STATUS_LABEL[k.status])}</span>
+    <div class="kc-img">${(a?.src ?? a?.dataUrl) ? html`<img src="${a.src ?? a.dataUrl}" alt="" loading="lazy">` : ''}<span class="kc-st">${statusChip(k.status, CASE_STATUS_LABEL[k.status])}</span>
       <span class="kc-score" title="Priority ${k.priority.score} of 100">${raw(`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" class="t"/><circle cx="22" cy="22" r="17" class="v" stroke-dasharray="${(C * k.priority.score / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg>`)}<b>${k.priority.score}</b></span></div>
     <div class="kc-body">
       <div class="kc-t"><b>${k.ref}</b>${bandChip(k.priority)}</div>
@@ -720,7 +738,7 @@ function mergePanel(s, k) {
   const item = (o) => {
     const a = byId(s.assets, o.evidenceAssetId);
     const M = MODALITIES[modalityOf(s, o)];
-    return html`<li><a href="#/observations/${o.id}">${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : html`<span class="mg-noimg"></span>`}
+    return html`<li><a href="#/observations/${o.id}">${(a?.src ?? a?.dataUrl) ? html`<img src="${a.src ?? a.dataUrl}" alt="" loading="lazy">` : html`<span class="mg-noimg"></span>`}
       <b>${M?.label ?? humanise(o.source ?? 'report')}</b><small>${o.id} · ${fmtTime(o.eventTime)}</small></a></li>`;
   };
   return html`<div class="merge-panel">
@@ -852,6 +870,7 @@ function viewCase(s, id) {
       <div class="stack">${k.status === 'PRIORITISED' && can(user, 'ASSIGN_CREW', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Options</h3><span class="meta">Do nothing vs available crews, against the due time</span></div><div class="card-b">${optionsPanel(s, k)}</div></div>` : ''}${satRecCard(s, firstAsset)}${samplingChain ?? evidence}${priority}</div>
       <div class="stack">
         <div class="card next-card"><div class="card-h"><h3>${k.status === 'CLOSED' ? 'Outcome' : 'Next action'}</h3></div><div class="card-b">${next}</div></div>
+        ${k.status !== 'CLOSED' && k.status !== 'CANCELLED' && usesAircraft(s) && can(user, 'PLAN_MISSION', s.roles).ok ? html`<div class="card"><div class="card-h"><h3>Drone look</h3></div><div class="card-b"><p class="muted small" style="margin:0 0 8px">Drafts a short survey over this spot with the nearest ready launch point, then opens mission planning: safety checks, the authorization package and the flight console. Nothing flies until a person approves; the authority step is simulated.</p><button type="button" class="btn sm" data-action="plan-look" data-id="${k.id}">Plan a drone look</button></div></div>` : ''}
         ${blockCard}
         ${taskCard}
         ${(() => { const ra = responsibleAuthority(s, { caseId: k.id }); return ra ? html`<div class="card"><div class="card-h"><h3>Responsible authority</h3><span class="meta">Proposed</span></div><div class="card-b ra"><p class="ra-lead"><b>${ra.lead.name}</b><span>${ra.lead.remit}</span></p>${ra.support.length ? html`<p class="small">Also: ${ra.support.map((x) => x.name).join(', ')}</p>` : ''}<p class="small">${ra.why}</p><p class="small muted">${ra.note}</p></div></div>` : ''; })()}
@@ -990,6 +1009,7 @@ function render() {
   if (dEl) driftInstance = mountDrift(dEl);
   const locEl = $('#locMap');
   if (locEl) locMapInstance = mountLocationMap(locEl);
+  autoScan(s, view, id);
   mountInline(view);
   document.title = `Dhafra Guard · ${VIEW_TITLE[view] ?? 'Overview'}`;
 }
@@ -1074,6 +1094,16 @@ async function onAction(btn) {
     const k = byId(s.cases, id);
     const v = await formDialog({ title: reopen ? `Reopen ${k.ref}` : `Cancel ${k.ref}`, intro: reopen ? 'The earlier closure stays on record. The case goes back to priority and assignment.' : 'Cancelled cases stay in the audit log.', fields: [{ name: 'reason', label: reopen ? 'Why reopen?' : 'Why cancel?', type: 'textarea', min: 5, hint: reopen ? 'For example: litter washed back in on the spring tide.' : 'For example: handled by the municipality.' }], submitLabel: reopen ? 'Reopen case' : 'Cancel case', danger: !reopen });
     if (v) reportResult(act({ type: reopen ? 'REOPEN_CASE' : 'CANCEL_CASE', caseId: id, reason: v.reason }), reopen ? `${k.ref} reopened.` : `${k.ref} cancelled.`);
+  } else if (a === 'plan-look') {
+    // A survey draft centred on the case, flown from the closest launch point; mission planning takes it from there.
+    const k = byId(s.cases, id);
+    const o = byId(s.observations, k?.observationIds?.[0]);
+    const c = o?.location?.coordinates;
+    if (!c) { toast('This case has no location to survey.', { error: true }); return; }
+    const d = (p) => Math.hypot((p[0] - c[0]) * Math.cos((c[1] * Math.PI) / 180), p[1] - c[1]);
+    const uav = Object.keys(LAUNCH).sort((x, y) => d(LAUNCH[x]) - d(LAUNCH[y]))[0];
+    const authId = createSurvey({ uav, patch: { title: `Drone look: ${k.ref}`, objective: `Confirm and map ${k.ref} (${o.title}) before the crew goes`, path: loopPath(c), caseId: k.id } });
+    if (authId) { toast(`Draft ready for ${uav}. Run the safety checks next.`); go(`#/plan/${authId}`); }
   } else if (a === 'link-dup') {
     const k = byId(s.cases, btn.dataset.case);
     if (reportResult(act({ type: 'LINK_DUPLICATE', observationId: id, caseId: k.id }), `Linked to ${k.ref}.`)) go(`#/cases/${k.id}`);
@@ -1091,17 +1121,21 @@ async function onAction(btn) {
       btn.textContent = 'Loading Smart Vision…';
       let net = [], context = [], netErr = null, liteFused = [];
       const photo = await new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => bad(new Error('Could not read the photo.')); im.src = src; });
-      const ctxP = import('./neural.js').then(({ detectObjects }) => detectObjects(photo, { withContext: true })).then((r) => r.context).catch(() => []);
+      // Context (cars, benches, people) only explains away scene-layer boxes; never wait long for it.
+      const ctxP = Promise.race([import('./neural.js').then(({ detectObjects }) => detectObjects(photo, { withContext: true })).then((r) => r.context), new Promise((ok) => setTimeout(() => ok([]), 4000))]).catch(() => []);
       try {
         const { detectLitter, CASCADE } = await import('./litternet.js');
         btn.textContent = 'Finding litter…';
         // Two models: the detector proposes, the second model sets aside shells, rocks and other natural objects.
-        net = (await detectLitter(photo, { width: 1024, max: 12, cascade: CASCADE })).filter((d) => !d.natural).map((d) => ({ bbox: d.box.map((v) => Math.round(v * 1000) / 1000), score: Math.round(d.score * 100) / 100, label: 'litter' }));
+        const full = Math.min(1024, photo.naturalWidth || 1024);
+        net = (await detectLitter(photo, { width: full, scales: [full, 512], max: 12, cascade: CASCADE })).filter((d) => !d.natural).map((d) => ({ bbox: d.box.map((v) => Math.round(v * 1000) / 1000), score: Math.round(d.score * 100) / 100, label: 'litter' }));
       } catch (e) { netErr = e; }
       context = await ctxP;
       const existing = detectionsOf(s, id).map((d) => ({ bbox: detectionBox(s, d), label: d.label ?? '' })).filter((d) => d.bbox);
       ({ net, lite: liteFused } = fuseDetections({ net, lite: await proposeRegions(src), context, existing, farLimit: /oblique/i.test(asset.caption ?? '') ? 0.42 : 0 }));
-      const lite = liteFused;
+      // When our litter detector ran, generic colour blobs add noise (foam, shells, shadows); keep only the
+      // scene layer's specific hints (nets, drums) beside it.
+      const lite = netErr ? liteFused : liteFused.filter((l) => l.label !== 'possible_object');
       let added = 0;
       if (net.length) {
         const { LITTERNET } = await import('./litternet.js');

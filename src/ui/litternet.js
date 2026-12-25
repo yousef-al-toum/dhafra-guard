@@ -86,9 +86,28 @@ export function suppress(items, { iou = 0.4, inside = 0.7 } = {}) {
   return keep;
 }
 
-export async function detectLitter(source, { width = 1024, threshold = null, max = 60, layered = true, cascade = null } = {}) {
+export async function detectLitter(source, { width = 1024, threshold = null, max = 60, layered = true, cascade = null, scales = null } = {}) {
   const { ort, session, meta } = await loadLitterNet();
+  const sure = meta.threshold ?? 0.4;
+  const thr = cascade ? Math.min(cascade.from, threshold ?? cascade.from) : threshold ?? sure;
+  // Photos can add a smaller pass (`scales`, for example [1024, 512]): close-up items shrink towards the
+  // size the detector learned from survey height. Boxes from all passes are merged, one per item.
+  let found = [];
+  for (const sw of scales ?? [width]) found.push(...await rawPass(source, sw, thr, ort, session));
+  found.sort((a, b) => b.score - a.score);
+  const top = suppress(found).slice(0, cascade ? Math.max(max, 80) : max);
+  const { w, h } = scales ? pixels(source, width) : lastSize; // the second layer crops from the full-size picture
+  let filtered = false;
+  if ((layered || cascade) && top.length) filtered = await naturalLayer(top, w, h).then(() => true, () => false); // the detector's boxes stand if the filter cannot load
+  if (!cascade) return top;
+  const kept = top.filter((d) => d.natural || d.score >= sure || (filtered && d.pLitter >= cascade.keep));
+  return kept.slice(0, max);
+}
+
+let lastSize = { w: 0, h: 0 };
+async function rawPass(source, width, thr, ort, session) {
   const { data, w, h } = pixels(source, width);
+  lastSize = { w, h };
   const n = w * h;
   const chw = new Float32Array(3 * n);
   for (let i = 0, j = 0; i < n; i++, j += 4) { chw[i] = data[j]; chw[n + i] = data[j + 1]; chw[2 * n + i] = data[j + 2]; }
@@ -96,8 +115,6 @@ export async function detectLitter(source, { width = 1024, threshold = null, max
   const heat = out.heat.data, peak = out.peak.data, wh = out.wh.data, off = out.off.data;
   const [, , gh, gw] = out.heat.dims;
   const m = gh * gw;
-  const sure = meta.threshold ?? 0.4;
-  const thr = cascade ? Math.min(cascade.from, threshold ?? cascade.from) : threshold ?? sure;
   const found = [];
   for (let i = 0; i < m; i++) {
     const v = heat[i];
@@ -107,13 +124,7 @@ export async function detectLitter(source, { width = 1024, threshold = null, max
     const cx = (x + off[i]) * STRIDE, cy = (y + off[m + i]) * STRIDE;
     found.push({ box: [Math.max(0, (cx - bw / 2) / w), Math.max(0, (cy - bh / 2) / h), Math.min(1, (cx + bw / 2) / w), Math.min(1, (cy + bh / 2) / h)], score: v, label: 'litter' });
   }
-  found.sort((a, b) => b.score - a.score);
-  const top = suppress(found).slice(0, cascade ? Math.max(max, 80) : max);
-  let filtered = false;
-  if ((layered || cascade) && top.length) filtered = await naturalLayer(top, w, h).then(() => true, () => false); // the detector's boxes stand if the filter cannot load
-  if (!cascade) return top;
-  const kept = top.filter((d) => d.natural || d.score >= sure || (filtered && d.pLitter >= cascade.keep));
-  return kept.slice(0, max);
+  return found;
 }
 
 // Layer 2: the natural-object filter. Each box the detector proposes is cropped with some context and

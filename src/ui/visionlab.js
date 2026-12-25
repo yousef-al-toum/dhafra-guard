@@ -193,7 +193,7 @@ export function mountVisionLab() {
     state.textContent = 'Scanning the photo…';
     const t0 = performance.now();
     try {
-      const found = vlMode === 'thermal' ? await detectThermal(img, { width: 640, threshold: thr }) : await detectLitter(img, { width: 1024, threshold: thr, cascade: CASCADE });
+      const found = vlMode === 'thermal' ? await detectThermal(img, { width: 640, threshold: thr }) : await detectLitter(img, { width: Math.min(1024, img.naturalWidth || 1024), scales: [Math.min(1024, img.naturalWidth || 1024), 512], threshold: thr, cascade: CASCADE });
       draw(found, img);
       speed.textContent = `${Math.round(performance.now() - t0)} ms on this device`;
       state.textContent = 'Smart Vision · photo';

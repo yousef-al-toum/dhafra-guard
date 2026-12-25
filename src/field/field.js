@@ -6,7 +6,7 @@ import { load, getState, act, reset, subscribe, takeNotice, getSync, subscribeSy
 import { html, raw, mount, $, fmtTime, fmtAgo, humanise } from '../ui/dom.js';
 import { modeChip, statusChip, bandChip, evidenceViewer, assetMedia, mediaBoxStyle, ASSET_CLASS_LABEL, toast, formDialog, reportResult, compressImage, locationPanel, bindCopy, bindMediaFallback, placeLine, dueChip, seenIds, markSeen, fileMeta, bindLightbox } from '../ui/components.js';
 import { createMap } from '../ui/map.js';
-import { proposeRegions, DETECTOR } from '../ui/detector.js';
+import { proposeRegions } from '../ui/detector.js';
 import { mountNav, tripEstimate } from './nav.js';
 import { startAuth, getAuth, signOut, lockedUserId } from '../ui/auth.js';
 import { byId, currentUser, caseOfObservation, taskOfCase, REPORT_CATEGORIES, BLOCKER_KINDS } from '../domain/store.js';
@@ -1077,7 +1077,8 @@ async function onSubmit(e) {
       else toast('Location unavailable; the zone centre will be used.', { error: true });
     }
     const r = act(action);
-    if (r.ok && reportProposals?.length) act({ type: 'ADD_MODEL_DETECTIONS', observationId: r.data.observationId, model: { id: DETECTOR.id, version: DETECTOR.version }, proposals: reportProposals });
+    // The phone's quick check only suggests the category. The command centre runs our two trained models on
+    // the photo when the report is opened, so the reviewer sees their boxes, not the quick colour check.
     reportProposals = null;
     if (reportResult(r, null)) { reportStep = 1; reportLocated = false; justSent = r.data.observationId; localStorage.setItem(LAST_SENT_KEY, String(Date.now())); location.hash = `#/receipt/${r.data.observationId}`; }
   } catch (err) {
