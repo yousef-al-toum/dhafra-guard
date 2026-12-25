@@ -48,6 +48,7 @@ const ui = {
   caseFilter: 'open',
   caseSort: { key: 'priority', dir: -1 },
   obsFilter: 'needs_review',
+  obsSource: 'all',
   view: 'overlay', // overlay | original | side
   focusDet: null,
   drawing: false,
@@ -501,9 +502,20 @@ function viewMap(s) {
 
 // ----- observations / review -----
 
-function obsList(s) {
+// Where an observation came from: a member of the public, a crew, a drone or the satellite pipeline.
+const ORIGINS = [['all', 'All sources'], ['public', 'Public reports'], ['crew', 'Crews'], ['drone', 'Drones'], ['satellite', 'Satellite']];
+function originOf(s, o) {
+  const m = modalityOf(s, o);
+  if (m === 'satellite_multispectral') return 'satellite';
+  if (m.startsWith('drone')) return 'drone';
+  if (o.sourceId === 'src_demo_report' || byId(s.users, o.reportedById)?.role === 'PUBLIC_REPORTER') return 'public';
+  return 'crew';
+}
+
+function obsList(s, src = ui.obsSource) {
   const f = ui.obsFilter;
   return s.observations
+    .filter((o) => src === 'all' || originOf(s, o) === src)
     .filter((o) => {
       const inCase = !!caseOfObservation(s, o.id);
       if (f === 'needs_review') return !inCase && o.status !== 'REJECTED';
@@ -539,6 +551,9 @@ function viewObservations(s, id) {
       <div class="seg" role="group" aria-label="Filter observations">
         ${[['needs_review', 'To review'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => html`<button type="button" data-obsfilter="${k}" aria-pressed="${ui.obsFilter === k}">${l}</button>`)}
       </div><button class="btn sm" data-action="new-observation" style="margin-left:auto">+ Log</button></div>
+    <div class="filters obs-src"><div class="seg" role="group" aria-label="Filter by source">
+      ${ORIGINS.map(([k, l]) => html`<button type="button" data-obssource="${k}" aria-pressed="${ui.obsSource === k}">${l}${k === 'all' ? '' : html` <span class="muted">${obsList(s, k).length}</span>`}</button>`)}
+    </div></div>
     ${list.length ? list.map((o) => {
       const k = caseOfObservation(s, o.id);
       const a = byId(s.assets, o.evidenceAssetId);
@@ -546,7 +561,7 @@ function viewObservations(s, id) {
       return html`<a class="queue-item ${k ? 'is-case' : o.status === 'REJECTED' ? 'is-rej' : 'is-new'}" href="#/observations/${o.id}" aria-current="${o.id === obs?.id}">
         <span class="qi-w">${a?.src ? html`<img class="qi" src="${a.src}" alt="">` : html`<span class="qi"></span>`}${pend ? html`<em class="qn" title="${pend} region${pend === 1 ? '' : 's'} to check">${pend}</em>` : ''}</span>
         <span><div class="t">${o.title}</div>
-        <div class="m">${k ? statusChip('IN_CASE', k.ref) : o.status === 'NEW' ? '' : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
+        <div class="m">${originOf(s, o) === 'public' ? html`<span class="chip tone-info">Public report</span>` : ''}${k ? statusChip('IN_CASE', k.ref) : o.status === 'NEW' ? '' : statusChip(o.status)}<span>${fmtAgo(o.ingestedAt)}</span></div></span></a>`;
     }) : html`<div class="empty"><strong>Queue is clear.</strong>No observations match this filter.</div>`}</div>`;
 
   if (!obs) return html`${pageHead({ title: 'Detections' })}<div class="review">${queue}<div class="card"><div class="empty"><strong>Nothing selected</strong></div></div></div>`;
@@ -1303,6 +1318,8 @@ function bind() {
     if (vw) { ui.view = vw.dataset.view; if (ui.view === 'original') ui.drawing = false; render(); return; }
     const of = t.closest('[data-obsfilter]');
     if (of) { ui.obsFilter = of.dataset.obsfilter; render(); return; }
+    const osrc = e.target.closest('[data-obssource]');
+    if (osrc) { ui.obsSource = osrc.dataset.obssource; render(); return; }
     const cf = t.closest('[data-casefilter]');
     if (cf) { ui.caseFilter = cf.dataset.casefilter; render(); return; }
     const sort = t.closest('[data-sort]');
