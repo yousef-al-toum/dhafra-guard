@@ -522,6 +522,14 @@ test('drift forecast moves the sheen downwind and with the tide, and finds where
   assert.ok(tr.at(-1).spreadM > tr[0].spreadM);
   const land = firstLanding(tr, lines);
   assert.ok(land && land.h > 0 && land.h <= 6);
+  // Live forecast: a 10 m/s wind from the west and no current moves the film east at about 0.3 m/s.
+  const hrs = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => t0 + k * 3600e3);
+  const env = { wind: hrs.map((t) => ({ t, speedMs: 10, from: 270 })), current: hrs.map((t) => ({ t, speedMs: 0, towards: 0 })) };
+  const lv = forecastDrift([53.4, 24.3], t0, 1, env);
+  assert.ok(lv[1].live.wind && lv[1].live.current);
+  const east = (lv.at(-1).coord[0] - 53.4) * 110570 * Math.cos((24.3 * Math.PI) / 180);
+  assert.ok(Math.abs(east - 0.3 * 3600) < 20, `east ${east}`);
+  assert.ok(Math.abs(lv.at(-1).coord[1] - 24.3) < 1e-6);
 });
 
 test('farm pilot: December ET0 is in a realistic range and the probe-guided plan never uses more than the fixed one when soil is in range', async () => {
