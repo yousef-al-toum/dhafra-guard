@@ -65,7 +65,7 @@ export function mountDrift(el) {
     const src = p.live?.wind || p.live?.current
       ? `<span class="small muted">Live forecast for this spot (Open-Meteo${p.live.wind ? ' wind' : ''}${p.live.wind && p.live.current ? ' and' : ''}${p.live.current ? ' marine current' : ''}), fetched ${new Date(env.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })} GST.${p.live.current ? '' : ' Current: tidal cycle model.'}</span>`
       : '<span class="small muted">Offline: wind from the WX-01 scenario replay and a tidal-cycle current.</span>';
-    info.innerHTML = `<b>${p.h === 0 ? 'Now' : `In ${p.h} h`}</b>: ${p.stranded ? 'stranded on the shore, ' : ''}about ${p.spreadM} m across, wind ${p.windMs.toFixed(1)} m/s from the ${cardinal16(p.windFrom)}, current ${(p.curMs * 3.6).toFixed(1)} km/h towards the ${cardinal16(p.curTo)}. ${landing ? `<span class="warn">May reach the shore after about ${landing.h} h. Sample before then and warn the beach crew.</span>` : '<span class="ok">Stays offshore in the next 6 hours.</span>'}`;
+    info.innerHTML = `<b>${p.h === 0 ? 'Now' : `In ${p.h} h`}</b>: ${p.stranded ? 'stranded on the shore, ' : ''}about ${p.spreadM} m across, wind ${p.windMs.toFixed(1)} m/s from the ${cardinal16(p.windFrom)}, current ${(p.curMs * 3.6).toFixed(1)} km/h towards the ${cardinal16(p.curTo)}. ${landing ? `<span class="warn">May reach the shore after about ${landing.h} h. Sample before then and warn the beach crew.</span>` : '<span class="ok">Stays offshore in the next 6 hours.</span>'}<br>${src}`;
   };
   slider.addEventListener('input', paint);
   paint();
