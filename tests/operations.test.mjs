@@ -84,6 +84,16 @@ test('plan: exact, deterministic, never uses an infeasible option, and beats the
   for (const a of p1.assignments) assert.ok(!a.option || a.option.feasible);
   const nv = naive(s, incs, { now: NOW });
   assert.ok(p1.totals.sorties < nv.sorties && p1.totals.costAed < nv.costAed);
+  // The scenario figures quoted in docs/OPERATIONS_RESEARCH.md section 7.
+  assert.equal(s.observations.filter((o) => o.status !== 'REJECTED').length, 9);
+  assert.equal(incs.length, 7);
+  assert.equal(incs.filter((i) => i.observationIds.length > 1).length, 2);
+  assert.equal(p1.totals.sorties, 1);
+  assert.equal(p1.totals.crewTrips, 1);
+  assert.equal(p1.totals.costAed, 1207);
+  assert.equal(nv.sorties, 5);
+  assert.equal(nv.crewTrips, 5);
+  assert.equal(nv.costAed, 5947);
 });
 
 test('plan: zero-aircraft mode, high wind and heat above 40 °C remove flights, with reasons', () => {

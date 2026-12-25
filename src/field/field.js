@@ -268,7 +268,7 @@ function viewHome(s) {
 
     <div class="fx-tiles">
       ${tile('#/tasks', 'tasks', 'My tasks', active.length ? `${active.length} open` : 'Nothing open', active.length || '', 'navy')}
-      ${tile('#/report', 'report', 'Report an issue', 'Four taps')}
+      ${tile('#/report', 'report', 'Report an issue', 'Three steps')}
     </div>
 
     ${installCard()}

@@ -255,7 +255,7 @@ The ground-response layer: a phone app for municipal crews, inspectors and the p
 - **Drone first, AI live.** Patrols cover the coast on a schedule and the AI flags problems as the drone flies, so finding a problem does not depend on someone walking past.
 - **Automated, with people where they count.** The AI confirms what it is sure of and opens the case itself. People check only the unsure detections, can correct the AI at any time, and the audit log shows whether the AI or a person made each call.
 - **Explainable priority.** Each case score lists its factors and where each one came from.
-- **Built for the field.** The crew app is an installable PWA that keeps working offline. Reporting takes four taps.
+- **Built for the field.** The crew app is an installable PWA that keeps working offline. Reporting takes three short steps: what, details, where.
 - **Drones that fit the budget.** A costed hybrid fleet: Mavic 3E for precise mapping, Mavic 3T for thermal wildlife work and Mini 3 scouts for frequent checks, each with its real connection path (DJI Cloud API or Mobile SDK V5) and its wind and 40 °C heat limits.
 - **Privacy built in.** Wildlife locations are stored at zone level only, public reports need consent, and there is no real personal data in the repo.
 - **Roles and sign-in.** Eight roles, server-side checks on every write, salted password hashes, session limits and lockout.
@@ -317,7 +317,7 @@ python scripts/serve.py            # then open http://localhost:8080
 | Screen | URL | Try this |
 |---|---|---|
 | Command centre | http://localhost:8080/ | Pick **Environment controller** on the sign-in screen |
-| Field app (phone) | http://localhost:8080/field.html | Pick **Visitor**, then report an issue in four taps |
+| Field app (phone) | http://localhost:8080/field.html | Pick **Visitor**, then report an issue in three steps |
 | Flight console | http://localhost:8080/#/fleet/UAV-01/control | Fly with W A S D and the arrow keys, or **Fly auto survey** |
 | Operations wall | http://localhost:8080/wall.html | The big-screen view for a control room. Add `?audience=1` (or press A) for audience mode |
 | Beach poster | http://localhost:8080/poster.html | Print a QR poster for a zone. Printing needs the public link, not localhost |

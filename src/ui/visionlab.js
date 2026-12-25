@@ -75,6 +75,7 @@ function thermalCardHtml() {
     <div class="vl-metrics">
       <div><b>${pct(at.precision)}</b><span>Precision</span><small>Of the boxes it draws, how many are a real person, vehicle or bicycle (right class, IoU 0.5)</small></div>
       <div><b>${pct(at.recall)}</b><span>Recall</span><small>Of the labelled people, vehicles and bicycles, how many it finds</small></div>
+      ${m.map50 != null ? `<div><b>${m.map50.toFixed(2)}</b><span>mAP50, all classes</span><small>Box accuracy averaged over people, vehicles and bicycles</small></div>` : ''}
       ${Object.entries(m.classes).map(([k, v]) => `<div><b>${v.ap50.toFixed(2)}</b><span>AP50, ${k}</span><small>${v.objects} labelled in the test frames</small></div>`).join('')}
     </div>
     <p class="vl-fine">Threshold ${m.threshold}. ${esc(m.note ?? '')}</p>

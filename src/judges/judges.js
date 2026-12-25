@@ -72,7 +72,7 @@ function cards(model, bench, econ, exp) {
 
 const JOURNEY = [
   ['Satellite', 'Pass-to-pass Sentinel-2 change flags places to look', 'index.html?as=controller#/satellite'],
-  ['Report', 'Anyone reports with a photo in three taps; nearby reports merge into one incident', 'field.html?as=public'],
+  ['Report', 'Anyone reports with a photo in three steps; nearby reports merge into one incident', 'field.html?as=public'],
   ['Prioritise', 'Zones not surveyed in time, or with open work, come first', 'index.html?as=controller#/agent'],
   ['Plan and check', 'A mission from one sentence, screened against 14 rules', 'index.html?as=controller#/plan'],
   ['Authorize', 'Prepare the application, submit it on UAE Drones by hand, record the reference', 'index.html?as=controller#/plan'],

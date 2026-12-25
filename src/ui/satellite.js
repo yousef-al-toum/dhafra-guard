@@ -162,7 +162,7 @@ function paint() {
         <div class="sat-src small muted">${provenanceLine(m)} Contains modified Copernicus Sentinel data ${m.latest_acquisition.slice(0, 4)}.</div>
       </div>
       <div class="card sat-side">
-        <div class="card-h"><h3>Candidate areas</h3><span class="meta">${feats.length} found${feats.length > listed.length ? html` · <button type="button" class="linkish" data-sat-all>${ui.showAll ? 'show top' : 'show all'}</button>` : ''}</span></div>
+        <div class="card-h"><h3>Candidate areas</h3><span class="meta">${feats.length} change area${feats.length === 1 ? '' : 's'} found${feats.length > listed.length ? html` · top ${listed.length} shown · <button type="button" class="linkish" data-sat-all>${ui.showAll ? 'show top' : 'show all'}</button>` : ''}</span></div>
         <div class="card-b"><div class="sat-list">${list}</div>${detail}</div>
       </div>
     </div>
