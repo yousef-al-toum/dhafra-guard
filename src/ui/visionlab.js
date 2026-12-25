@@ -2,7 +2,7 @@
 // files (they stay on this device). Shows what the model sees, how fast, and how it was measured.
 
 import { html, raw, esc } from './dom.js';
-import { detectLitter, loadLitterNet, loadNaturalFilter, Tracker, LITTERNET } from './litternet.js';
+import { detectLitter, loadLitterNet, loadNaturalFilter, Tracker, LITTERNET, CASCADE, NATURAL_KINDS } from './litternet.js';
 import { detectThermal, loadThermalNet, THERMALNET, THERMAL_CLASSES } from './thermalnet.js';
 import { act } from './persist.js';
 import { toast } from './components.js';
@@ -13,8 +13,8 @@ const CLIPS = [
   { id: 'litter-pile-live', label: 'Dumped pile on sand' },
   { id: 'litter-rocks-live', label: 'Litter on rocks' },
   { id: 'mangrove-nets-live', label: 'Mangrove edge, nets' },
-  { id: 'oryx-herd-live', label: 'Oryx herd (no litter)' },
   { id: 'dugong-pair-live', label: 'Dugongs (no litter)' },
+  { id: 'oryx-herd-live', label: 'Oryx herd (no litter; hard case, white oryx can still trigger it)' },
 ];
 
 // Real drone thermal frames from the HIT-UAV test split (CC BY 4.0, Suo et al. 2023). The thermal
@@ -95,7 +95,7 @@ export function viewVisionLab(s) {
         <label class="vl-src" hidden>Thermal frame <select id="vl-tclip">${THERMAL.map((c) => html`<option value="${c.id}">${c.label}</option>`)}<option value="__file">Your own thermal file…</option></select></label>
         <button class="btn sm" type="button" id="vl-cam">Use the camera</button>
         <label class="vl-file btn sm">Use your own video or photo<input id="vl-input" type="file" accept="video/*,image/*" hidden></label>
-        <label class="vl-thr">Sensitivity <input id="vl-thr" type="range" min="0.2" max="0.7" step="0.05" value="0.4"><output id="vl-thr-o">0.40</output></label>
+        <label class="vl-thr">Sensitivity <input id="vl-thr" type="range" min="0.15" max="0.6" step="0.05" value="${CASCADE.from}"><output id="vl-thr-o">${CASCADE.from.toFixed(2)}</output></label>
       </div>
       <div class="vl-view" id="vl-view">
         <video id="vl-video" muted loop playsinline crossorigin="anonymous"></video>
@@ -146,7 +146,7 @@ export function mountVisionLab() {
     layer.innerHTML = items.map((b) => {
       const [x1, y1, x2, y2] = b.box;
       const cls = th ? THERMAL_CLASSES[b.cls] : null;
-      const tag = b.natural ? `${b.natural.label}, not litter` : cls ? `${cls.label} ${Math.round(b.score * 100)}%` : `Litter ${Math.round(b.score * 100)}%`;
+      const tag = b.natural ? `${b.natural.label} · not litter, left alone` : cls ? `${cls.label} ${Math.round(b.score * 100)}%` : `Litter ${Math.round(b.score * 100)}%`;
       return `<div class="vl-box${b.natural ? ' nat' : ''}${cls ? ' th' : ''}" style="left:${ox + x1 * sw * k}px;top:${oy + y1 * sh * k}px;width:${(x2 - x1) * sw * k}px;height:${(y2 - y1) * sh * k}px${cls ? `;--bc:${cls.tone}` : ''}"><span>${esc(tag)}</span></div>`;
     }).join('');
     const keep = items.filter((b) => !b.natural);
@@ -154,21 +154,33 @@ export function mountVisionLab() {
       const by = THERMAL_CLASSES.map((c, i) => [c, keep.filter((b) => b.cls === i).length]).filter(([, n]) => n);
       count.textContent = by.length ? by.map(([c, n]) => `${n} ${c.id === 'person' ? (n === 1 ? 'person' : 'people') : c.id === 'vehicle' ? `vehicle${n === 1 ? '' : 's'}` : `bicycle${n === 1 ? '' : 's'}`}`).join(', ') : 'No people or vehicles';
     } else {
-      const nat = items.length - keep.length;
-      count.textContent = `${keep.length} item${keep.length === 1 ? '' : 's'} of litter${nat ? ` · ${nat} set aside as natural` : ''}`;
+      const nat = items.filter((b) => b.natural);
+      const kinds = Object.entries(nat.reduce((a, b) => ({ ...a, [b.natural.kind]: (a[b.natural.kind] ?? 0) + 1 }), {}))
+        .map(([k, n]) => `${n} ${(NATURAL_KINDS[k] ?? 'natural object').toLowerCase()}${n === 1 ? '' : 's'}`.replace('bare grounds', 'bare ground').replace('seaweeds', 'seaweed').replace('coral rubbles', 'coral rubble'));
+      count.textContent = `${keep.length} item${keep.length === 1 ? '' : 's'} of litter${nat.length ? ` · left alone, not litter: ${kinds.join(', ')}` : ''}`;
     }
     last = keep;
     logBtn.disabled = false;
   };
 
+  // Between model runs, boxes follow their items along each track's velocity, once per screen refresh.
+  let painting = false;
+  const paint = () => {
+    if (token !== loopToken || video.hidden || !document.body.contains(video)) { painting = false; return; }
+    draw(tracker.at(video.currentTime), video);
+    requestAnimationFrame(paint);
+  };
   const loop = async () => {
     while (token === loopToken && document.body.contains(video)) {
       if (video.hidden || video.paused || video.readyState < 2) { await new Promise((r) => setTimeout(r, 150)); continue; }
       const t0 = performance.now();
       try {
-        const found = vlMode === 'thermal' ? await detectThermal(video, { width: 640, threshold: thr }) : await detectLitter(video, { width: 640, threshold: thr });
+        const tc = video.currentTime;
+        const found = vlMode === 'thermal' ? await detectThermal(video, { width: 640, threshold: thr }) : await detectLitter(video, { width: 640, threshold: thr, cascade: CASCADE });
         if (token !== loopToken) return;
-        draw(tracker.update(found), video);
+        if (video.currentTime < tc) tracker = new Tracker(); // the clip looped while this frame was analysed
+        tracker.update(found, tc);
+        if (!painting) { painting = true; requestAnimationFrame(paint); }
         speed.textContent = `${Math.round(performance.now() - t0)} ms per frame on this device`;
         state.textContent = 'Smart Vision · live';
       } catch (e) { state.textContent = e.message; await new Promise((r) => setTimeout(r, 1500)); }
@@ -181,7 +193,7 @@ export function mountVisionLab() {
     state.textContent = 'Scanning the photo…';
     const t0 = performance.now();
     try {
-      const found = vlMode === 'thermal' ? await detectThermal(img, { width: 640, threshold: thr }) : await detectLitter(img, { width: 1024, threshold: thr });
+      const found = vlMode === 'thermal' ? await detectThermal(img, { width: 640, threshold: thr }) : await detectLitter(img, { width: 1024, threshold: thr, cascade: CASCADE });
       draw(found, img);
       speed.textContent = `${Math.round(performance.now() - t0)} ms on this device`;
       state.textContent = 'Smart Vision · photo';
@@ -251,7 +263,7 @@ export function mountVisionLab() {
     tracker = new Tracker(); last = []; count.textContent = '';
     legend.innerHTML = m === 'thermal'
       ? `${THERMAL_CLASSES.map((c) => `<span><i style="--bc:${c.tone}"></i>${c.label}</span>`).join('')}<small>Frames: HIT-UAV test split (CC BY 4.0, Suo et al. 2023), never used in training.</small>`
-      : '<span><i class="lit"></i>Litter: the detector found it and the second model agrees</span><span><i class="nat"></i>Set aside: the second model says it belongs on a beach</span>';
+      : `<span><i class="lit"></i>Litter: found by the detector, confirmed by the second model</span><span><i class="nat"></i>Not litter, left alone: shells, rocks, seaweed, driftwood, coral, crabs, mangrove roots</span><small>Both models were also trained on what is not litter: the second on photos of ${Object.values(NATURAL_KINDS).length} natural kinds, the detector on Al Dhafra frames with wildlife and no litter. Lab setting: candidates from ${CASCADE.from.toFixed(2)}, kept when the detector alone is sure (0.40) or the second model agrees it is litter. The scores in the card are for the detector alone at 0.40.</small>`;
     const card = document.getElementById('vl-card');
     if (card) card.outerHTML = m === 'thermal' ? thermalCardHtml() : cardHtml();
     state.textContent = 'Loading the model…';

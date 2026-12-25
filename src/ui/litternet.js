@@ -67,7 +67,26 @@ function pixels(source, width) {
  * Returns [{ box: [x1, y1, x2, y2] normalised 0..1, score, label }], strongest first.
  * `width` is the working resolution: 1024 for photos, about 640 for live video.
  */
-export async function detectLitter(source, { width = 1024, threshold = null, max = 60, layered = true } = {}) {
+// Two-model mode for close-range footage and phone photos. The detector was trained mostly on survey
+// height, so a bottle filling much of the frame scores lower. With a cascade it proposes candidates
+// from a lower bar (`from`), and a candidate stays as litter when the detector alone is sure (its own
+// threshold) or the second model, trained on close-range photos, agrees it is litter (`keep`).
+// Anything the second model calls natural stays visible, set aside. Unsure candidates are dropped.
+export const CASCADE = Object.freeze({ from: 0.2, keep: 0.5 });
+
+const overlap = (a, b) => {
+  const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const i = ix * iy, A = (a[2] - a[0]) * (a[3] - a[1]), B = (b[2] - b[0]) * (b[3] - b[1]);
+  return { iou: i / (A + B - i || 1), inside: i / (Math.min(A, B) || 1) };
+};
+/** One box per item: drop weaker boxes that mostly overlap, or sit inside, a stronger one. */
+export function suppress(items, { iou = 0.4, inside = 0.7 } = {}) {
+  const keep = [];
+  for (const d of items) if (keep.every((k) => { const o = overlap(d.box, k.box); return o.iou < iou && o.inside < inside; })) keep.push(d);
+  return keep;
+}
+
+export async function detectLitter(source, { width = 1024, threshold = null, max = 60, layered = true, cascade = null } = {}) {
   const { ort, session, meta } = await loadLitterNet();
   const { data, w, h } = pixels(source, width);
   const n = w * h;
@@ -77,7 +96,8 @@ export async function detectLitter(source, { width = 1024, threshold = null, max
   const heat = out.heat.data, peak = out.peak.data, wh = out.wh.data, off = out.off.data;
   const [, , gh, gw] = out.heat.dims;
   const m = gh * gw;
-  const thr = threshold ?? meta.threshold ?? 0.4;
+  const sure = meta.threshold ?? 0.4;
+  const thr = cascade ? Math.min(cascade.from, threshold ?? cascade.from) : threshold ?? sure;
   const found = [];
   for (let i = 0; i < m; i++) {
     const v = heat[i];
@@ -88,9 +108,12 @@ export async function detectLitter(source, { width = 1024, threshold = null, max
     found.push({ box: [Math.max(0, (cx - bw / 2) / w), Math.max(0, (cy - bh / 2) / h), Math.min(1, (cx + bw / 2) / w), Math.min(1, (cy + bh / 2) / h)], score: v, label: 'litter' });
   }
   found.sort((a, b) => b.score - a.score);
-  const top = found.slice(0, max);
-  if (layered && top.length) await naturalLayer(top, w, h).catch(() => {}); // the detector's boxes stand if the filter cannot load
-  return top;
+  const top = suppress(found).slice(0, cascade ? Math.max(max, 80) : max);
+  let filtered = false;
+  if ((layered || cascade) && top.length) filtered = await naturalLayer(top, w, h).then(() => true, () => false); // the detector's boxes stand if the filter cannot load
+  if (!cascade) return top;
+  const kept = top.filter((d) => d.natural || d.score >= sure || (filtered && d.pLitter >= cascade.keep));
+  return kept.slice(0, max);
 }
 
 // Layer 2: the natural-object filter. Each box the detector proposes is cropped with some context and
@@ -136,7 +159,9 @@ async function naturalLayer(items, w, h) {
     const pNat = 1 - row[0];
     let best = 1; for (let c = 2; c < C; c++) if (row[c] > row[best]) best = c;
     d.pLitter = row[0];
-    if (pNat >= thr) d.natural = { kind: NAT_CLASSES[best], label: NATURAL_KINDS[NAT_CLASSES[best]], p: pNat };
+    // Name the kind only when the model is fairly sure which one it is; otherwise say what matters: not litter.
+    const named = row[best] >= 0.6;
+    if (pNat >= thr) d.natural = { kind: named ? NAT_CLASSES[best] : 'natural', label: named ? NATURAL_KINDS[NAT_CLASSES[best]] : 'Natural object', p: pNat };
   });
 }
 
@@ -146,7 +171,11 @@ async function naturalLayer(items, w, h) {
  */
 export class Tracker {
   constructor() { this.tracks = []; this.next = 1; }
-  update(dets) {
+  /**
+   * `t` is the video time (seconds) of the frame the detections came from. With it, each track keeps a
+   * velocity, so `at(time)` can place boxes where the items are now while the next frame is analysed.
+   */
+  update(dets, time = null) {
     const iou = (a, b) => {
       const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]), x2 = Math.min(a[2], b[2]), y2 = Math.min(a[3], b[3]);
       const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
@@ -155,14 +184,38 @@ export class Tracker {
     const used = new Set();
     for (const t of this.tracks) {
       let best = -1, bi = -1;
-      dets.forEach((d, i) => { if (!used.has(i)) { const o = iou(t.box, d.box); if (o > best) { best = o; bi = i; } } });
+      const dt0 = time != null && t.t != null ? time - t.t : 0;
+      const guess = dt0 > 0 && dt0 < 2 ? t.box.map((v, j) => v + t.v[j] * dt0) : t.box;
+      // Match by overlap, or by centre distance when the camera zooms or pans fast.
+      const near = (a, b) => Math.hypot((a[0] + a[2] - b[0] - b[2]) / 2, (a[1] + a[3] - b[1] - b[3]) / 2) < 0.6 * Math.max(a[2] - a[0], a[3] - a[1], 0.02);
+      dets.forEach((d, i) => { if (!used.has(i)) { const o = iou(guess, d.box) + (near(guess, d.box) ? 0.2 : 0); if (o > best) { best = o; bi = i; } } });
       if (best > 0.15) {
         const d = dets[bi]; used.add(bi);
-        t.box = t.box.map((v, j) => v * 0.4 + d.box[j] * 0.6); t.score = t.score * 0.5 + d.score * 0.5; t.hits++; t.miss = 0; t.natural = d.natural; t.pLitter = d.pLitter;
+        const dt = time != null && t.t != null ? time - t.t : 0;
+        const prior = dt > 0 && dt < 2 ? t.box.map((v, j) => v + t.v[j] * dt) : t.box;
+        if (dt > 0 && dt < 2) t.v = t.v.map((v, j) => v * 0.5 + ((d.box[j] - t.box[j]) / dt) * 0.5);
+        else t.v = [0, 0, 0, 0];
+        t.t = time;
+        t.box = prior.map((v, j) => v * 0.25 + d.box[j] * 0.75); t.score = t.score * 0.5 + d.score * 0.5; t.hits++; t.miss = 0; t.pLitter = d.pLitter;
+        // Litter or natural is decided over several frames, so a label does not flicker.
+        t.nat = t.nat * 0.6 + (d.natural ? 0.4 : 0);
+        if (d.natural) t.lastNatural = d.natural;
+        t.natural = t.nat >= 0.5 ? t.lastNatural : undefined;
       } else t.miss++;
     }
-    dets.forEach((d, i) => { if (!used.has(i)) this.tracks.push({ id: this.next++, box: d.box, score: d.score, natural: d.natural, pLitter: d.pLitter, hits: 1, miss: 0 }); });
-    this.tracks = this.tracks.filter((t) => t.miss < 4);
-    return this.tracks.filter((t) => t.hits >= 2);
+    dets.forEach((d, i) => { if (!used.has(i)) this.tracks.push({ id: this.next++, box: d.box, v: [0, 0, 0, 0], t: time, score: d.score, natural: d.natural, lastNatural: d.natural, nat: d.natural ? 1 : 0, pLitter: d.pLitter, hits: 1, miss: 0 }); });
+    this.tracks = this.tracks.filter((t) => t.miss < 4); // kept a moment to re-match, not drawn
+    // Only boxes matched in this frame are drawn, so no box is left on empty sand when the camera moves.
+    return this.tracks.filter((t) => t.miss === 0 && (t.hits >= 2 || t.score >= 0.3 || t.natural));
+  }
+
+  /** Shown tracks moved to video time `time` along their velocity (at most 1.5 s ahead). */
+  at(time) {
+    return this.tracks.filter((t) => t.miss === 0 && (t.hits >= 2 || t.score >= 0.3 || t.natural)).map((t) => {
+      const dt = t.t != null ? time - t.t : 0;
+      if (!(dt > 0 && dt < 1.5)) return t;
+      const b = t.box.map((v, j) => v + t.v[j] * dt);
+      return { ...t, box: [Math.max(0, b[0]), Math.max(0, b[1]), Math.min(1, b[2]), Math.min(1, b[3])] };
+    });
   }
 }

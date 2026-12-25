@@ -1093,9 +1093,10 @@ async function onAction(btn) {
       const photo = await new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => bad(new Error('Could not read the photo.')); im.src = src; });
       const ctxP = import('./neural.js').then(({ detectObjects }) => detectObjects(photo, { withContext: true })).then((r) => r.context).catch(() => []);
       try {
-        const { detectLitter } = await import('./litternet.js');
+        const { detectLitter, CASCADE } = await import('./litternet.js');
         btn.textContent = 'Finding litter…';
-        net = (await detectLitter(photo, { width: 1024, max: 12 })).map((d) => ({ bbox: d.box.map((v) => Math.round(v * 1000) / 1000), score: Math.round(d.score * 100) / 100, label: 'litter' }));
+        // Two models: the detector proposes, the second model sets aside shells, rocks and other natural objects.
+        net = (await detectLitter(photo, { width: 1024, max: 12, cascade: CASCADE })).filter((d) => !d.natural).map((d) => ({ bbox: d.box.map((v) => Math.round(v * 1000) / 1000), score: Math.round(d.score * 100) / 100, label: 'litter' }));
       } catch (e) { netErr = e; }
       context = await ctxP;
       const existing = detectionsOf(s, id).map((d) => ({ bbox: detectionBox(s, d), label: d.label ?? '' })).filter((d) => d.bbox);

@@ -11,7 +11,7 @@ import { AIRCRAFT_TYPES, LINKS, OPERATING_MAX_C } from '../domain/aircraft.js';
 import { createFlightWorld, createMiniMap, FLIGHT_HOME } from './flightworld.js';
 import { createSatCam } from './satcam.js';
 import { SOURCES, MISSIONS, recordedSource, liveSource } from './camsource.js';
-import { detectLitter, LITTERNET } from './litternet.js';
+import { detectLitter, LITTERNET, CASCADE } from './litternet.js';
 import { detectThermalAnomalies, THERMAL_DETECTOR } from '../domain/thermaldetect.js';
 import { act, getState, subscribe } from './persist.js';
 import { toast } from './components.js';
@@ -727,7 +727,7 @@ export function mountFlight() {
       const frame = src === 'rec' ? await rec.frame() : world ? await world.capture() : el;
       if (!frame) { toast('No picture yet. Try again in a moment.'); return; }
       const t0 = performance.now();
-      const found = await detectLitter(frame, { width: 1024 });
+      const found = (await detectLitter(frame, { width: 1024, cascade: CASCADE })).filter((d) => !d.natural);
       const ms = Math.round(performance.now() - t0);
       showBoxes(frame, found);
       window.dispatchEvent(new CustomEvent('dg:scan', { detail: { found: found.length } }));
