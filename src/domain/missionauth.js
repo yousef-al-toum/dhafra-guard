@@ -60,7 +60,7 @@ export const LIMITS = { ceilingM: 90, vlosM: 500, maxWindowMin: 120, minVisKm: 5
 
 /** Scenario airspace and environmental zones near Al Mirfa. Illustrative shapes, NOT real airspace data. */
 export const ZONES = [
-  { id: 'R-SIM-1', kind: 'restricted', name: 'Restricted area R-SIM-1 (scenario)', rule: 'No flight without a specific approval (scenario rule).', floorM: 0, ceilM: 9999,
+  { id: 'R-SIM-1', kind: 'restricted', name: 'Restricted area (demo zone)', rule: 'No flight without a specific approval (scenario rule).', floorM: 0, ceilM: 9999,
     poly: [[53.461238, 24.114148], [53.463899, 24.114148], [53.463899, 24.116127], [53.461238, 24.116127]] },
   { id: 'ENV-SIM-1', kind: 'environment', name: 'Shorebird roost buffer (scenario)', rule: 'Stay at or above 60 m and do not hover over the roost (scenario condition).', minAltM: 60,
     poly: [[53.465189, 24.11074], [53.466076, 24.1102], [53.465633, 24.109526], [53.464746, 24.110065]] },

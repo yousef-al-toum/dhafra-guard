@@ -37,7 +37,7 @@ function overlaySvg(plan, pt, m, { layers = {}, hot = [], editing = false, label
     const [cx, cy] = z.poly.map(pt).reduce((a, b) => [a[0] + b[0] / z.poly.length, a[1] + b[1] / z.poly.length], [0, 0]);
     if (z.kind === 'restricted' || layers.environment !== false) {
       s += `<g class="pm-zone pm-${z.kind}${on ? ' is-hot' : ''}"><polygon points="${poly(z.poly)}" fill="url(#${z.kind === 'restricted' ? 'pmHatchR' : 'pmHatchE'})"/><polygon class="edge" points="${poly(z.poly)}" fill="none"/>`
-        + (label ? `<text x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" class="pm-zlabel">${z.kind === 'restricted' ? z.id : 'Roost buffer'}</text>` : '') + '</g>';
+        + (label ? `<text x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" class="pm-zlabel">${z.kind === 'restricted' ? 'Restricted area (demo)' : 'Roost buffer (demo)'}</text>` : '') + '</g>';
     }
   }
   if (layers.vlos !== false) {

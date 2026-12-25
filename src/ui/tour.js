@@ -33,7 +33,7 @@ const STEPS = [
   { title: 'Run automated preflight screening', say: 'Credentials, aircraft, airspace, wildlife zones, VLOS, window, daylight, weather, battery and camera use.',
     done: (s, t) => had(rec(s, t), 'SCREEN_FAILED') || had(rec(s, t), 'SCREENED'),
     run: async (t) => { go(`#/plan/${t.authId}`); const r = step(t.authId, 'SCREEN'); if (!r.ok) toast(r.error, { error: true }); window.dispatchEvent(new CustomEvent('dg:plan', { detail: { tab: 'screen' } })); } },
-  { title: 'Identify and resolve the restrictions', say: 'Lower the altitude under the scenario ceiling and re-route clear of R-SIM-1, then screen again.',
+  { title: 'Identify and resolve the restrictions', say: 'Lower the altitude under the scenario ceiling and re-route clear of the restricted area (a demo zone), then screen again.',
     done: (s, t) => had(rec(s, t), 'SCREENED'),
     run: async (t) => {
       go(`#/plan/${t.authId}`);
