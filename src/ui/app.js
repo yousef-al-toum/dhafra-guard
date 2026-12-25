@@ -41,6 +41,7 @@ import { BLOCKER_KINDS } from '../domain/store.js';
 import { startTracks, TRACKED, LIVE } from './tracks.js';
 import { proposeRegions, fuseDetections, DETECTOR } from './detector.js';
 import { viewSatellite, mountSatellite } from './satellite.js';
+import { fuse, MODALITIES, modalityOf } from '../domain/incidents.js';
 import { DEPLOYMENTS, deploymentOf, usesAircraft, recommendResponse } from '../domain/satellite.js';
 
 const ui = {
@@ -695,6 +696,26 @@ const STEPS = [
   ['CLOSED', 'Closed', 'Outcome recorded'],
 ];
 
+// Shows that several observations of the same thing became one incident and one case, and why they were joined.
+function mergePanel(s, k) {
+  const inc = fuse(s).find((i) => i.caseId === k.id || i.observationIds.some((oid) => k.observationIds.includes(oid)));
+  const ids = inc ? inc.observationIds : k.observationIds;
+  if (ids.length < 2) return '';
+  const obs = ids.map((oid) => byId(s.observations, oid)).filter(Boolean);
+  const item = (o) => {
+    const a = byId(s.assets, o.evidenceAssetId);
+    const M = MODALITIES[modalityOf(s, o)];
+    return html`<li><a href="#/observations/${o.id}">${a?.src ? html`<img src="${a.src}" alt="" loading="lazy">` : html`<span class="mg-noimg"></span>`}
+      <b>${M?.label ?? humanise(o.source ?? 'report')}</b><small>${o.id} · ${fmtTime(o.eventTime)}</small></a></li>`;
+  };
+  return html`<div class="merge-panel">
+    <div class="mg-h"><span class="mg-n">${obs.length} → 1</span><div><b>${obs.length} observations merged into one incident</b>
+      <span class="small muted">One case and one response instead of ${obs.length} separate trips.${inc?.evidence.repeats ? ` ${inc.evidence.repeats} repeat upload${inc.evidence.repeats > 1 ? 's' : ''} counted once.` : ''}</span></div></div>
+    <ul class="mg-list">${obs.map(item)}</ul>
+    ${inc?.links.length ? html`<div class="small"><b>Joined because:</b> ${inc.links.map((l) => l.why).join(' ')}</div>` : ''}
+  </div>`;
+}
+
 function viewCase(s, id) {
   const k = byId(s.cases, id);
   if (!k) return html`<div class="card"><div class="empty"><strong>Case not found.</strong><a href="#/cases">Back to cases</a></div></div>`;
@@ -731,7 +752,7 @@ function viewCase(s, id) {
           : canRecheck ? html`<div class="chain-empty"><strong>Confirm from above</strong><span>Send the drone back over the same spot before closing.</span><button class="btn sm primary" data-action="recheck" data-id="${k.id}">Request drone re-check</button></div>`
           : k.status === 'AWAITING_VERIFICATION' && !firstAsset?.afterSrc ? pending('No drone re-check for this spot', 'Verify from the crew photo, or return the task to the field.') : pending('After the crew photo', 'A reviewer sends the drone back over the site.')}</li>
     </ol>
-    ${k.observationIds.length > 1 ? html`<div class="small" style="margin-top:10px">Also linked: ${k.observationIds.slice(1).map((oid) => html`<a href="#/observations/${oid}">${oid}</a> `)}(duplicate reports)</div>` : ''}
+    ${mergePanel(s, k)}
   </div></div>`;
 
   const LAB = { lab_confirmed_oil: 'Oil confirmed by the lab', lab_not_oil: 'Not oil (lookalike confirmed)', lab_inconclusive: 'Inconclusive' };
